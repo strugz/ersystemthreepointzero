@@ -18,10 +18,10 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-01
 
-- **Maintenance script `create_test_users.sql`** (not yet committed). Creates `test.employee`, `test.l1` (Signatory
+- **Maintenance script `create_test_users.sql`** (PR #86). Creates `test.employee`, `test.l1` (Signatory
   Level 1) and `test.l2` (Signatory Level 2) with by-name scope for `test.employee` only, using a supplied password
   hash. Maintenance script only; no version change.
-- **Help: Introduction video** (not yet committed). A new first Help tab, **Introduction**, for every signed-in
+- **Help: Introduction video** (PR #86). A new first Help tab, **Introduction**, for every signed-in
   user (`public/help/erfweb-intro-guide.mp4`, 6:19, 2.4 MB; HD 6.4 MB, also `Document/ERS Introduction.mp4` for
   training sessions; 11 `intro-*` questions): the goal "reimbursed without delay", where to open ERS, what you get,
   the journey of a report, one slide per role (employee, signatories, Expense Verifier, Finance, System
