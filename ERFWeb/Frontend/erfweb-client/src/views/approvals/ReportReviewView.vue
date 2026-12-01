@@ -33,6 +33,9 @@ import VerificationCard from '@/features/verification/components/VerificationCar
 import VerificationActionDialog from '@/features/verification/components/VerificationActionDialog.vue';
 import type { VerificationActionMode, VerificationActionPayload } from '@/features/verification/components/VerificationActionDialog.vue';
 import type { Verification } from '@/features/verification/types';
+import { financeApi } from '@/features/finance/api';
+import FinanceQueueActions from '@/features/finance/components/FinanceQueueActions.vue';
+import type { FinanceQueueItem } from '@/features/finance/types';
 import { reviewOriginCrumb, reviewPdfLink } from './reviewCrumbs';
 
 // Read-only review of someone else's report, for approvers, Finance, and Expense Verifiers. The API
@@ -58,6 +61,7 @@ async function load() {
   loadError.value = null;
   try {
     report.value = await expensesApi.get(reportId);
+    void loadFinanceItem();
   } catch (err) {
     loadError.value =
       err instanceof ApiError && err.status === 404
@@ -71,6 +75,25 @@ async function load() {
 }
 
 onMounted(load);
+
+// Finance gets the queue's Follow up, Receipts and Clear for payment here too. The queue row carries
+// the tracking row version those actions need; it is found by the reference no. and matched by id.
+const financeItem = ref<FinanceQueueItem | null>(null);
+
+async function loadFinanceItem() {
+  const r = report.value;
+  if (!r?.finance || !r.referenceNo || !session.hasRole('Finance') || r.employeeUserId === session.user?.userId) {
+    financeItem.value = null;
+    return;
+  }
+  try {
+    const page = await financeApi.queue({ page: 1, pageSize: 20, search: r.referenceNo, openOnly: false });
+    financeItem.value = page.items.find((i) => i.reportId === r.id && !i.isOwnReport) ?? null;
+  } catch {
+    // The report stays readable without the buttons; the Finance queue still has them.
+    financeItem.value = null;
+  }
+}
 
 const crumbs = computed<Crumb[]>(() => [
   reviewOriginCrumb(route.query.from),
@@ -374,7 +397,9 @@ async function saveAdjust(amount: number, reason: string) {
 
         <div v-if="!lgAndUp" class="review__two-up">
           <ApprovalTimeline :steps="report.approvalSteps" :status="report.status" :cycle="report.currentCycle" />
-          <FinanceSummaryCard v-if="report.finance" :finance="report.finance" />
+          <FinanceSummaryCard v-if="report.finance" :finance="report.finance">
+            <FinanceQueueActions v-if="financeItem" :item="financeItem" @changed="load" />
+          </FinanceSummaryCard>
           <AttachmentsPanel class="review__span" :report-id="report.id" :attachments="report.attachments" :editable="false" viewable @view="openCheck" />
         </div>
       </div>
@@ -382,7 +407,9 @@ async function saveAdjust(amount: number, reason: string) {
       <aside v-if="lgAndUp" class="review__side">
         <ReportTotalsCard :total="report.totalAmount" :cash-advance="report.cashAdvanceTotal" />
         <ApprovalTimeline :steps="report.approvalSteps" :status="report.status" :cycle="report.currentCycle" />
-        <FinanceSummaryCard v-if="report.finance" :finance="report.finance" />
+        <FinanceSummaryCard v-if="report.finance" :finance="report.finance">
+          <FinanceQueueActions v-if="financeItem" :item="financeItem" @changed="load" />
+        </FinanceSummaryCard>
         <AttachmentsPanel :report-id="report.id" :attachments="report.attachments" :editable="false" viewable @view="openCheck" />
       </aside>
 

@@ -3,7 +3,8 @@ import { formatDateTime } from '@/shared/format';
 import { financeStatusLabel, financeStatusTone } from '../labels';
 import type { FinanceSummary } from '../types';
 
-// Finance receipt tracking for an approved report, as the employee and approvers see it.
+// Finance receipt tracking for an approved report, as the employee and approvers see it. The default
+// slot takes Finance's own actions on the review page.
 defineProps<{ finance: FinanceSummary }>();
 </script>
 
@@ -26,6 +27,7 @@ defineProps<{ finance: FinanceSummary }>();
         <span v-if="finance.receivedAt">Received {{ formatDateTime(finance.receivedAt) }}</span>
         <span v-if="finance.clearedAt">Cleared {{ formatDateTime(finance.clearedAt) }}</span>
       </div>
+      <slot />
     </div>
   </v-card>
 </template>
