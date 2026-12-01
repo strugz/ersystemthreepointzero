@@ -16,6 +16,17 @@ See `../ER System 3.0/CLAUDE.md` context and the project documentation for the f
 Newest first. Every change to ERFWeb adds a line here and updates the matching section below (and the ERFWeb
 section of the root `CLAUDE.md`) in the same change.
 
+### 2026-12-01
+
+- **Report emails link to the report** (PR #85). Every report email (filing, approvals, return,
+  rejection, verification steps, SLA reminders and **Email** from the R47 page) ends with "Open the report in
+  ERFWeb:" and a link `<SPA>/open/{reportId}` when the new optional setting `Smtp:AppUrl` (the SPA address) is set;
+  without it the email says to sign in, as before. The new SPA page `/open/:id` (sign-in required; the login page
+  returns to it) sends the employee who filed the report to their report and a signatory, Finance or Expense
+  Verifier to the review page, so one email to all of them carries one link (Domain `ReportLinkRules`). SMS is
+  unchanged. No database script. API 0.15.0, SPA 0.26.0 (minor); deploy the frontend, then the backend, then set
+  `Smtp:AppUrl` on the server.
+
 ### 2026-11-26
 
 - **Review page side panel scrolls on short windows** (PR #83). The approver review page's sticky
@@ -612,7 +623,7 @@ else. A missing required key stops startup with a clear error naming the key.
 | `ReferenceNumber:Prefix` / `Digits` / `UtcOffsetHours` | ERF reference number series, e.g. `ERF-2026-000142` (prefix, zero-padding, which local year a filing belongs to) |
 | `Lasius:*` (optional) | Notification SMS gateway URL, API key and header (see Notification SMS) |
 | `Crm:*` (optional) | CRM employee and activity lookups: `BaseUrl` (e.g. `https://<crm-host>/api2/erf/v1`), `ApiKey`, `ApiKeyHeaderName` (`X-Api-Key`), `TimeoutSeconds`. Without it the Add User CRM search answers 503, accounts save unlinked, and the line editor hides **From CRM** |
-| `Smtp:*` (optional) | Mail server, sender mailbox and login for report email (see Report email) |
+| `Smtp:*` (optional) | Mail server, sender mailbox and login for report email, and `AppUrl`, the SPA address the emails link to (see Report email) |
 | `Reminders:Enabled` / `RunAt` (optional) | Daily SLA approval reminders; off unless `Enabled` is `true`, run at `RunAt` (`HH:mm`, business time, default `08:00`) on working days (see SLA reminders) |
 | `App:Mode` (optional, default `Production`) | `Test` lets the System Administrator hard-delete test data and sends every SMS and email to `App:TestRecipient` (see Test mode); anything else is production |
 | `App:TestRecipient` (optional) | Username of the account that receives every SMS and email when `App:Mode` is `Test`; empty means nothing is sent |
@@ -1670,11 +1681,19 @@ Configure the gitignored `appsettings.json` (template in `appsettings.Example.js
 `None`, `StartTls` or `SslOnConnect`, and `Username` may be empty for a relay that needs no login:
 
 ```json
-"Smtp": { "Host": "…", "Port": 587, "Security": "StartTls", "Username": "…", "Password": "…", "FromAddress": "erfweb@…", "FromName": "ERFWeb", "TimeoutSeconds": 30 }
+"Smtp": { "Host": "…", "Port": 587, "Security": "StartTls", "Username": "…", "Password": "…", "FromAddress": "erfweb@…", "FromName": "ERFWeb", "TimeoutSeconds": 30, "AppUrl": "https://ersystemthreepointzero.onrender.com" }
 ```
 
 Without `Host` and `FromAddress` the API still starts, the endpoint answers 503 `email_not_configured`, and
 workflow emails are skipped (logged).
+
+**Report link:** with `AppUrl` set (absolute `https`, no query; `http` only for a localhost test), every report
+email, workflow, verification, SLA reminder and manual alike, ends with "Open the report in ERFWeb:" and
+`<AppUrl>/open/{reportId}` (Domain `ReportLinkRules.OpenUrl`). Empty or unusable, the email says "Sign in to
+ERFWeb" as before. The SPA page `/open/:id` (`ReportOpenView.vue`) needs a sign-in (the login page returns to the
+link), loads the report and sends the employee who filed it to `/reports/{id}` and a signatory to `/review/{id}`
+(Finance and Expense Verifiers with their queue as the breadcrumb); a report the reader may not see shows that
+page's own message. The link carries only the report's ID; access is checked by the API as always.
 
 **From:** every email is from the configured mailbox (`FromName` <`FromAddress`>), which must be the account
 `Username` logs in as, or one it may send as. The body names who sent or acted.

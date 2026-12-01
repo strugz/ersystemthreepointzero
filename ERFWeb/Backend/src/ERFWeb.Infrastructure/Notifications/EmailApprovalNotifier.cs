@@ -2,7 +2,9 @@ using ERFWeb.Application.Common;
 using ERFWeb.Application.Features.Approvals;
 using ERFWeb.Application.Features.Notifications;
 using ERFWeb.Application.Features.Verification;
+using ERFWeb.Domain.Notifications;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace ERFWeb.Infrastructure.Notifications;
 
@@ -16,10 +18,14 @@ namespace ERFWeb.Infrastructure.Notifications;
 /// Runs after the workflow has committed and never throws: an email problem is logged, never a failed
 /// action. Keys follow the SMS keys (report, approval cycle, step), so each event emails once.
 /// </para>
+/// <para>
+/// With <c>Smtp:AppUrl</c> set, each email carries the report's <c>/open/{id}</c> link (<see cref="ReportLinkRules"/>).
+/// </para>
 /// </summary>
 public sealed class EmailApprovalNotifier(
     SmsApprovalNotifier inner,
     IReportEmailService email,
+    IOptions<SmtpOptions> smtp,
     ILogger<EmailApprovalNotifier> logger) : IApprovalNotifier
 {
     public const string FiledKind = "ReportFiled";
@@ -28,7 +34,7 @@ public sealed class EmailApprovalNotifier(
     {
         ArgumentNullException.ThrowIfNull(notification);
         await inner.NotifyReportFiledAsync(notification, ct);
-        await SendAsync(notification.ReportId, ComposeFiled(notification), $"filed:{notification.ReportId:N}:{notification.Cycle}");
+        await SendAsync(notification.ReportId, ComposeFiled(notification, LinkFor(notification.ReportId)), $"filed:{notification.ReportId:N}:{notification.Cycle}");
     }
 
     public async Task NotifyWorkflowEventAsync(WorkflowEventNotification notification, CancellationToken ct = default)
@@ -36,11 +42,12 @@ public sealed class EmailApprovalNotifier(
         ArgumentNullException.ThrowIfNull(notification);
         await inner.NotifyWorkflowEventAsync(notification, ct);
 
-        if (ComposeWorkflowEmail(notification) is { } composed)
+        var link = LinkFor(notification.ReportId);
+        if (ComposeWorkflowEmail(notification, link) is { } composed)
         {
             await SendAsync(notification.ReportId, composed.Content, composed.Key);
         }
-        else if (ComposeAddressedEmail(notification) is { } addressed)
+        else if (ComposeAddressedEmail(notification, link) is { } addressed)
         {
             await SendAsync(notification.ReportId, addressed, notification.DeliveryKey!, notification.RecipientUserIds);
         }
@@ -50,7 +57,7 @@ public sealed class EmailApprovalNotifier(
     /// The email for an event addressed to its recipients (a verification step), or null for other
     /// events. One email to all of them. Public for tests.
     /// </summary>
-    public static ReportEmailContent? ComposeAddressedEmail(WorkflowEventNotification n)
+    public static ReportEmailContent? ComposeAddressedEmail(WorkflowEventNotification n, string? reportUrl = null)
     {
         ArgumentNullException.ThrowIfNull(n);
         if (string.IsNullOrWhiteSpace(n.DeliveryKey) || n.RecipientUserIds.Count == 0)
@@ -67,11 +74,11 @@ public sealed class EmailApprovalNotifier(
             VerificationAuditEvents.QueryDecided => $"{reference} - verification query decided",
             _ => $"{reference} - update",
         };
-        return new ReportEmailContent(n.Kind, subject, Body($"{reference} of {n.EmployeeName}: {n.Summary.Trim()}"));
+        return new ReportEmailContent(n.Kind, subject, Body($"{reference} of {n.EmployeeName}: {n.Summary.Trim()}", reportUrl));
     }
 
     /// <summary>The email for a filing or re-filing. Public for tests.</summary>
-    public static ReportEmailContent ComposeFiled(ReportFiledNotification n)
+    public static ReportEmailContent ComposeFiled(ReportFiledNotification n, string? reportUrl = null)
     {
         ArgumentNullException.ThrowIfNull(n);
         var reference = n.ReferenceNo ?? "An expense report";
@@ -79,11 +86,11 @@ public sealed class EmailApprovalNotifier(
         return new ReportEmailContent(
             FiledKind,
             $"{reference} {action} by {n.EmployeeName} - for approval",
-            Body($"{reference} was {action} by {n.EmployeeName} and is waiting for {n.ApproverName}'s approval."));
+            Body($"{reference} was {action} by {n.EmployeeName} and is waiting for {n.ApproverName}'s approval.", reportUrl));
     }
 
     /// <summary>The email for an approval decision, or null for events that do not email. Public for tests.</summary>
-    public static (ReportEmailContent Content, string Key)? ComposeWorkflowEmail(WorkflowEventNotification n)
+    public static (ReportEmailContent Content, string Key)? ComposeWorkflowEmail(WorkflowEventNotification n, string? reportUrl = null)
     {
         ArgumentNullException.ThrowIfNull(n);
         if (n.Cycle is not { } cycle || n.StepOrder is not { } step)
@@ -109,12 +116,17 @@ public sealed class EmailApprovalNotifier(
         };
 
         return mail is { } m
-            ? (new ReportEmailContent(n.Kind, m.Subject, Body(m.Text)), $"{n.Kind}:{n.ReportId:N}:{cycle}:{step}")
+            ? (new ReportEmailContent(n.Kind, m.Subject, Body(m.Text, reportUrl)), $"{n.Kind}:{n.ReportId:N}:{cycle}:{step}")
             : null;
     }
 
-    private static string Body(string text) =>
-        $"Good day,\n\n{text}\n\nThe Expense Report (R47) PDF is attached. Sign in to ERFWeb to view the report.\n\nThis is an automated message; please do not reply.";
+    private static string Body(string text, string? reportUrl)
+    {
+        var open = reportUrl is null ? "Sign in to ERFWeb to view the report." : $"Open the report in ERFWeb:\n{reportUrl}";
+        return $"Good day,\n\n{text}\n\nThe Expense Report (R47) PDF is attached. {open}\n\nThis is an automated message; please do not reply.";
+    }
+
+    private string? LinkFor(Guid reportId) => ReportLinkRules.OpenUrl(smtp.Value.AppUrl, reportId);
 
     /// <param name="userIds">The people to email; null for the report's claimant and signatories.</param>
     private async Task SendAsync(Guid reportId, ReportEmailContent content, string key, IReadOnlyList<long>? userIds = null)

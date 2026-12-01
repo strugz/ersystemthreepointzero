@@ -27,6 +27,9 @@ public sealed class SmtpOptions
 
     public int TimeoutSeconds { get; set; } = 30;
 
+    /// <summary>The SPA address report emails link to (<c>ReportLinkRules.OpenUrl</c>); empty sends no link.</summary>
+    public string? AppUrl { get; set; }
+
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(Host)
         && Port is > 0 and <= 65535

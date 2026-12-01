@@ -31,6 +31,29 @@ public class EmailApprovalNotifierTests
     }
 
     [Fact]
+    public async Task WithAnAppUrl_EveryEmailLinksToTheReport()
+    {
+        var email = new FakeEmail();
+        var notifier = Create(email, new FakeSms(), appUrl: "https://erf.example.test/");
+        await notifier.NotifyReportFiledAsync(Filed(cycle: 1, isRefile: false));
+        await notifier.NotifyWorkflowEventAsync(Decision(ApprovalAuditEvents.FullyApproved, step: 2));
+        await notifier.NotifyWorkflowEventAsync(new WorkflowEventNotification(VerificationAuditEvents.Found, ReportId, "ERF-2026-000001",
+            "Jay Bryan Abaoag", [21], "summary", DeliveryKey: "Found:1"));
+
+        var bodies = email.Calls.Select(c => c.Content.Body).Concat(email.UserCalls.Select(c => c.Content.Body)).ToList();
+        Assert.Equal(3, bodies.Count);
+        Assert.All(bodies, b => Assert.Contains("Open the report in ERFWeb:\nhttps://erf.example.test/open/3f2b8c1e-6a4d-4f0e-9b7a-2c1d5e6f7a8b", b));
+    }
+
+    [Fact]
+    public void WithoutAnAppUrl_TheEmailSaysToSignIn()
+    {
+        var body = EmailApprovalNotifier.ComposeFiled(Filed(cycle: 1, isRefile: false)).Body;
+        Assert.Contains("Sign in to ERFWeb to view the report.", body);
+        Assert.DoesNotContain("/open/", body);
+    }
+
+    [Fact]
     public async Task Return_QuotesTheRemarks()
     {
         var email = new FakeEmail();
@@ -116,10 +139,11 @@ public class EmailApprovalNotifierTests
         Assert.Equal(EmailGatewayStatus.Rejected, result.Status);
     }
 
-    private static EmailApprovalNotifier Create(IReportEmailService email, ISmsService sms) =>
+    private static EmailApprovalNotifier Create(IReportEmailService email, ISmsService sms, string? appUrl = null) =>
         new(
             new SmsApprovalNotifier(new LoggingApprovalNotifier(NullLogger<LoggingApprovalNotifier>.Instance), sms, NullLogger<SmsApprovalNotifier>.Instance),
             email,
+            Options.Create(new SmtpOptions { AppUrl = appUrl }),
             NullLogger<EmailApprovalNotifier>.Instance);
 
     private static ReportFiledNotification Filed(int cycle, bool isRefile) =>
