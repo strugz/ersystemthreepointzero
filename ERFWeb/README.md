@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-01
 
-- **Finance actions on the review page** (not yet committed). Finance opening a report from the queue gets the
+- **Finance actions on the review page** (PR #87). Finance opening a report from the queue gets the
   queue's **Follow up**, **Receipts** and **Clear for payment** in the report's **Finance** card (new shared
   `features/finance/components/FinanceQueueActions.vue`, used by the queue too). No API or database change.
   SPA 0.28.0 (minor).
