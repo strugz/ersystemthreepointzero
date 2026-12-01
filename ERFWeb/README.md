@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-01
 
-- **Report emails link to the report** (not yet committed). Every report email (filing, approvals, return,
+- **Report emails link to the report** (PR #85). Every report email (filing, approvals, return,
   rejection, verification steps, SLA reminders and **Email** from the R47 page) ends with "Open the report in
   ERFWeb:" and a link `<SPA>/open/{reportId}` when the new optional setting `Smtp:AppUrl` (the SPA address) is set;
   without it the email says to sign in, as before. The new SPA page `/open/:id` (sign-in required; the login page
