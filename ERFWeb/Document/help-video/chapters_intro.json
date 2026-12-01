@@ -1,0 +1,67 @@
+[
+ {
+  "scene": "title",
+  "caption": "Reimbursed without delay",
+  "start": 0.0
+ },
+ {
+  "scene": "slide:goal",
+  "caption": "The goal",
+  "start": 18.3
+ },
+ {
+  "scene": "slide:open",
+  "caption": "Where to open ERS",
+  "start": 42.1
+ },
+ {
+  "scene": "slide:get",
+  "caption": "What you get",
+  "start": 57.5
+ },
+ {
+  "scene": "slide:journey",
+  "caption": "The journey of a report",
+  "start": 85.5
+ },
+ {
+  "scene": "slide:employee",
+  "caption": "Employee",
+  "start": 132.0
+ },
+ {
+  "scene": "slide:signatory",
+  "caption": "Signatories",
+  "start": 182.3
+ },
+ {
+  "scene": "slide:verifier",
+  "caption": "Expense Verifier",
+  "start": 221.6
+ },
+ {
+  "scene": "slide:finance",
+  "caption": "Finance",
+  "start": 247.9
+ },
+ {
+  "scene": "slide:admin",
+  "caption": "System Administrator",
+  "start": 283.3
+ },
+ {
+  "scene": "slide:paper",
+  "caption": "Your paper is still needed",
+  "start": 303.7
+ },
+ {
+  "scene": "slide:help",
+  "caption": "Need help?",
+  "start": 347.2
+ },
+ {
+  "scene": "end",
+  "caption": "Reimbursed without delay",
+  "start": 374.0
+ }
+]

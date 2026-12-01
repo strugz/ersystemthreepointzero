@@ -8,6 +8,7 @@ const props = defineProps<{ videos: HelpVideoKey[]; topicId: string | null }>();
 const emit = defineEmits<{ 'update:topicId': [id: string | null] }>();
 
 const SEARCH_HINTS: Record<HelpVideoKey, string> = {
+  intro: 'Search, e.g. what you get, Finance, paper',
   filing: 'Search, e.g. Representation, OR no., cash advance',
   approving: 'Search, e.g. return, override, delegate',
   finance: 'Search, e.g. receipts, clear, verify, signature',
@@ -15,7 +16,7 @@ const SEARCH_HINTS: Record<HelpVideoKey, string> = {
   admin: 'Search, e.g. new user, scope, rates, rules',
 };
 
-const tab = ref<HelpVideoKey>(props.videos[0] ?? 'filing');
+const tab = ref<HelpVideoKey>(props.videos[0] ?? 'intro');
 // Standard plays by default; the 1080p file is fetched only when the viewer picks HD.
 const hd = ref(false);
 const hdSrc = computed(() => safeVideoUrl(HELP_VIDEOS[tab.value].hd.url));

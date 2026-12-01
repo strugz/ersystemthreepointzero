@@ -17,6 +17,7 @@ const topicId = computed(() => (typeof route.query.topic === 'string' ? route.qu
 // Each role video shows only to that role; they hold nothing secret, this only keeps Help relevant.
 const isSignatory = computed(() => session.hasRole('SignatoryLevel1') || session.hasRole('SignatoryLevel2'));
 const videos = computed<HelpVideoKey[]>(() => [
+  'intro',
   'filing',
   ...(isSignatory.value ? (['approving'] as const) : []),
   ...(session.hasRole('Finance') ? (['finance'] as const) : []),
@@ -34,7 +35,7 @@ function setTopic(id: string | null) {
     <div v-if="!compact" class="d-flex align-baseline ga-3 flex-wrap mb-5">
       <h1 class="page-title">Help</h1>
       <span class="text-body-2 text-medium-emphasis">
-        {{ videos.length > 1 ? 'How to file an expense report, what each category needs, and how to do your other work in ERFWeb.' : 'How to file an expense report, and what each expense category needs.' }}
+        {{ videos.length > 2 ? 'How ERFWeb works, how to file an expense report, and how to do your other work in ERFWeb.' : 'How ERFWeb works, how to file an expense report, and what each expense category needs.' }}
       </span>
     </div>
     <HelpContent :videos="videos" :topic-id="topicId" @update:topic-id="setTopic" />

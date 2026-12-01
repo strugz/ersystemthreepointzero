@@ -18,6 +18,26 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-01
 
+- **Maintenance script `create_test_users.sql`** (not yet committed). Creates `test.employee`, `test.l1` (Signatory
+  Level 1) and `test.l2` (Signatory Level 2) with by-name scope for `test.employee` only, using a supplied password
+  hash. Maintenance script only; no version change.
+- **Help: Introduction video** (not yet committed). A new first Help tab, **Introduction**, for every signed-in
+  user (`public/help/erfweb-intro-guide.mp4`, 6:19, 2.4 MB; HD 6.4 MB, also `Document/ERS Introduction.mp4` for
+  training sessions; 11 `intro-*` questions): the goal "reimbursed without delay", where to open ERS, what you get,
+  the journey of a report, one slide per role (employee, signatories, Expense Verifier, Finance, System
+  Administrator), Finance crediting the reimbursement once a report is fully approved (no wait for the paper) and
+  then monitoring and clearing it, the printed R47 signed by the employee and their manager plus the original
+  receipts still going to Finance (Finance strictly monitors it), and whom to contact (IMS for ERS, Finance for
+  receipts). Slides only, with no app screenshots, since new staff do not know the screens yet. It calls the
+  application the **Expense Report System (ERS)** (narration spells "E R S"; ERFWeb appears only in small text on
+  the title card), uses the app's "Ledger" palette (brass accent, one colour per role, amber numbered paper rules
+  with an R47 drawing) and is paced for first-time viewers: crossfades, each slide item revealed as it is spoken, a
+  2 to 3 second hold after each slide and a progress bar. Build kit: `build.py intro`, `scenes_intro.py` (`PACED`,
+  `SLIDES`), `chapters_intro.json`. Same change: the report's **Finance** card (`FinanceSummaryCard.vue`) no longer
+  says payment waits for the receipts or a verification; it says the reimbursement does not wait for the signed R47
+  and receipts, Finance monitors every report until they arrive, and clears it once a verification is done. The
+  **Clear for payment** button and the **Cleared for payment** status keep their names. Frontend only, SPA 0.27.0
+  (minor).
 - **Report emails link to the report** (PR #85). Every report email (filing, approvals, return,
   rejection, verification steps, SLA reminders and **Email** from the R47 page) ends with "Open the report in
   ERFWeb:" and a link `<SPA>/open/{reportId}` when the new optional setting `Smtp:AppUrl` (the SPA address) is set;
@@ -730,6 +750,15 @@ account without an active `SystemAdministrator` role instead of one username (e.
 everyone); inactive accounts stay inactive and `delete_reports` is refused in that mode. The script header has a
 query that lists who it changes.
 
+**Test accounts.** `Database/maintenance/create_test_users.sql` creates `test.employee` (Employee), `test.l1`
+(Signatory Level 1) and `test.l2` (Signatory Level 2), all active in the department set by `department_code`
+(default `IMS`), job grade Staff, with `must_change_password` true, plus two by-name (Individual) scope assignments
+making `test.l1` Level 1 and `test.l2` Level 2 for `test.employee` only (by-name beats by-department, so no one
+else's routing changes). Roles and scope are recorded as granted by `admin_username` (default `admin`).
+`skip_cooling_period` (default true) dates the accounts 30 days back so `test.employee` can file at once. Fill
+`new_password_hash` with a PBKDF2 hash as for `unlock_user.sql`; never commit it. Safe to re-run (existing accounts,
+roles and scope stay); one `Users.TestUsersCreatedByScript` event is written. The header has the rollback.
+
 ### Database setup — Option B: EF Core migrations (when EF tooling is available)
 
 The DbContext and entities are migration-ready. Generate and apply the initial schema:
@@ -834,7 +863,8 @@ is kept per user in the browser's `localStorage` (`erfweb.dailyQuote.<userId>`),
 **Help page:** `/help` (`views/HelpView.vue`, signed-in users; **Help** in the rail and on the phone More page) plays a
 narrated video beside a searchable list of questions (`features/help/topics.ts`: video, question, written answer,
 start time, optional Level 1 / Level 2 badge; `features/help/components/HelpContent.vue`). Everyone sees the
-**Filing a report** tab (`public/help/erfweb-filing-guide.mp4`); Level 1 and Level 2 signatories also see
+**Introduction** tab first (`public/help/erfweb-intro-guide.mp4`, `intro-*`: what ERS is, what you get, every
+role, the paper still submitted to Finance, contacts) and the **Filing a report** tab (`public/help/erfweb-filing-guide.mp4`); Level 1 and Level 2 signatories also see
 **Approving reports** (`public/help/erfweb-approving-guide.mp4`, `approve-*` questions), Finance **Finance**
 (`public/help/erfweb-finance-guide.mp4`, `finance-*`) and Expense Verifiers **Expense Verifier**
 (`public/help/erfweb-verifier-guide.mp4`, `verifier-*`), and System Administrators **System Administrator**
