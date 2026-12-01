@@ -7,6 +7,7 @@ using ERFWeb.Domain.Notifications;
 using ERFWeb.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace ERFWeb.Infrastructure.Notifications;
 
@@ -29,6 +30,7 @@ public sealed class ReportEmailService(
     IExpenseReportDocumentLoader loader,
     IExpenseReportPdfRenderer renderer,
     IWorkflowAuditWriter audit,
+    IOptions<SmtpOptions> smtp,
     ILogger<ReportEmailService> logger) : IReportEmailService
 {
     public const string ManualKind = "R47";
@@ -60,6 +62,9 @@ public sealed class ReportEmailService(
 
         var reference = report.ReferenceNo ?? "Expense report";
         var sender = SenderName();
+        var open = ReportLinkRules.OpenUrl(smtp.Value.AppUrl, report.Id) is { } link
+            ? $"Open the report and its receipts in ERFWeb:\n{link}"
+            : "Sign in to ERFWeb to view the report and its receipts.";
         var content = new ReportEmailContent(
             ManualKind,
             $"{reference} - Expense Report (R47) of {report.EmployeeName}",
@@ -69,7 +74,7 @@ public sealed class ReportEmailService(
             {sender} sent you the Expense Report (R47) {reference} of {report.EmployeeName} from ERFWeb.
             Status: {StatusText(report.Status)}.
 
-            The R47 PDF is attached. Sign in to ERFWeb to view the report and its receipts.
+            The R47 PDF is attached. {open}
 
             This is an automated message; please do not reply.
             """);

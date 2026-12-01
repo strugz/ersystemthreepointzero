@@ -37,6 +37,7 @@ public sealed class ApprovalReminderService(
     IExpenseReportDocumentLoader loader,
     IExpenseReportPdfRenderer renderer,
     IWorkflowAuditWriter audit,
+    IOptions<SmtpOptions> smtp,
     ILogger<ApprovalReminderService> logger) : IApprovalReminderService
 {
     public const string ApproverAudience = "Approver";
@@ -208,7 +209,10 @@ public sealed class ApprovalReminderService(
                 var document = await loader.LoadAsync(plan.Step.ReportId, CancellationToken.None);
                 var pdf = renderer.Render(document, clock.UtcNow);
                 var fileName = $"ExpenseReport-{(plan.Step.ReferenceNo is { Length: > 0 } r ? r : plan.Step.ReportId.ToString("N"))}.pdf";
-                var body = $"Good day,\n\n{text.EmailBody}\n\nThe Expense Report (R47) PDF is attached. Sign in to ERFWeb to act on the report.\n\nThis is an automated reminder; please do not reply.";
+                var open = ReportLinkRules.OpenUrl(smtp.Value.AppUrl, plan.Step.ReportId) is { } link
+                    ? $"Open the report in ERFWeb to act on it:\n{link}"
+                    : "Sign in to ERFWeb to act on the report.";
+                var body = $"Good day,\n\n{text.EmailBody}\n\nThe Expense Report (R47) PDF is attached. {open}\n\nThis is an automated reminder; please do not reply.";
                 var result = await emailGateway.SendAsync(
                     new EmailMessage(to, text.Subject, body, [new EmailAttachment(fileName, "application/pdf", pdf)]),
                     CancellationToken.None);
