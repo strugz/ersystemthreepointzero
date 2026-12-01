@@ -2,24 +2,20 @@
 import { onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useLayoutMode } from '@/shared/composables/useLayoutMode';
+import { useSnackbar } from '@/shared/composables/useSnackbar';
 import AuthenticatedLayout from '@/layouts/AuthenticatedLayout.vue';
 import AppEmptyState from '@/shared/ui/AppEmptyState.vue';
-import AppConfirmDialog from '@/shared/ui/AppConfirmDialog.vue';
 import AppExportButton from '@/shared/ui/AppExportButton.vue';
 import { formatDateTime, formatMoney } from '@/shared/format';
 import { saveFile, type ExportFormat } from '@/shared/download';
-import { describeError, useSnackbar } from '@/shared/composables/useSnackbar';
-import { ApiError } from '@/shared/api/client';
 import { financeStatusLabel, financeStatusTone } from '@/features/expenses/labels';
 import type { FinanceStatus, PagedResult } from '@/features/expenses/types';
 import { financeApi } from '@/features/finance/api';
-import ReceiptsDialog from '@/features/finance/components/ReceiptsDialog.vue';
-import type { FinanceAging, FinanceQueueItem, ReceiptStatus } from '@/features/finance/types';
-import { smsApi } from '@/features/notifications/api';
-import SendSmsDialog from '@/features/notifications/components/SendSmsDialog.vue';
+import FinanceQueueActions from '@/features/finance/components/FinanceQueueActions.vue';
+import type { FinanceAging, FinanceQueueItem } from '@/features/finance/types';
 
 // The physical-receipt queue: approved reports wait here until Finance confirms the receipts and
-// clears them for payment. The API refuses out-of-order steps (409) and Finance's own reports (403).
+// clears them for payment (FinanceQueueActions).
 const router = useRouter();
 const snack = useSnackbar();
 const { compact } = useLayoutMode();
@@ -123,121 +119,8 @@ function open(item: FinanceQueueItem) {
   router.push({ name: 'report-review', params: { id: item.reportId }, query: { from: 'finance' } });
 }
 
-const awaitsReceipts = (item: FinanceQueueItem) => item.status === 'Pending' || item.status === 'ReceiptsIncomplete';
-
-// A 409 means the row moved on (someone else recorded it); reload so the queue is current.
-async function onActionError(err: unknown, fallback: string) {
-  snack.fromError(err, fallback);
-  if (err instanceof ApiError && (err.status === 409 || err.status === 404)) {
-    await load();
-  }
-}
-
-// ---- receipts ------------------------------------------------------------------
-const recording = ref<FinanceQueueItem | null>(null);
-const savingReceipts = ref(false);
-const receiptsError = ref<string | null>(null);
-
-function startReceipts(item: FinanceQueueItem) {
-  receiptsError.value = null;
-  recording.value = item;
-}
-
-async function saveReceipts(next: ReceiptStatus, remarks: string | null) {
-  const item = recording.value;
-  if (!item) return;
-  savingReceipts.value = true;
-  receiptsError.value = null;
-  try {
-    await financeApi.recordReceipts(item.reportId, next, remarks, item.rowVersion);
-    recording.value = null;
-    snack.success(`${item.referenceNo}: ${financeStatusLabel[next].toLowerCase()}.`);
-    await load();
-  } catch (err) {
-    if (err instanceof ApiError && err.status === 400) {
-      receiptsError.value = describeError(err);
-    } else {
-      recording.value = null;
-      await onActionError(err, 'Unable to record the receipts.');
-    }
-  } finally {
-    savingReceipts.value = false;
-  }
-}
-
-// ---- clear for payment -----------------------------------------------------------
-const clearing = ref<FinanceQueueItem | null>(null);
-const clearRemarks = ref('');
+// Only one row acts at a time; the busy row is dimmed.
 const busyId = ref<string | null>(null);
-
-function startClear(item: FinanceQueueItem) {
-  clearRemarks.value = '';
-  clearing.value = item;
-}
-
-async function confirmClear() {
-  const item = clearing.value;
-  if (!item) return;
-  busyId.value = item.reportId;
-  try {
-    await financeApi.clear(item.reportId, clearRemarks.value.trim() || null, item.rowVersion);
-    clearing.value = null;
-    snack.success(`${item.referenceNo} cleared for payment.`);
-    await load();
-  } catch (err) {
-    clearing.value = null;
-    await onActionError(err, 'Unable to clear the report for payment.');
-  } finally {
-    busyId.value = null;
-  }
-}
-
-// ---- follow-up ----------------------------------------------------------------------
-// Follow up = an SMS to the claimant and the report's Level 1 and Level 2 signatories (whoever has a
-// mobile number on file; the server picks them), then the follow-up is counted on the report. The SMS endpoint never sends the same message twice for one idempotency key, so a retry
-// from the dialog is safe.
-const followingUp = ref<FinanceQueueItem | null>(null);
-const sendingSms = ref(false);
-const smsError = ref<string | null>(null);
-
-function startFollowUp(item: FinanceQueueItem) {
-  smsError.value = null;
-  followingUp.value = item;
-}
-
-const followUpMessage = (item: FinanceQueueItem) =>
-  `Hi ${item.employeeName}, Finance has not yet received the original receipts for ${item.referenceNo ?? 'your expense report'}. Please submit them to Finance. Thank you.`;
-
-async function sendFollowUp(message: string, idempotencyKey: string) {
-  const item = followingUp.value;
-  if (!item) return;
-  sendingSms.value = true;
-  smsError.value = null;
-  try {
-    const sent = await smsApi.send({ contactId: item.employeeUserId, message, idempotencyKey, reportId: item.reportId });
-    followingUp.value = null;
-    if (sent.replayed) {
-      snack.info(`That SMS was already sent to ${item.employeeName}.`);
-      return;
-    }
-    busyId.value = item.reportId;
-    try {
-      const updated = await financeApi.followUp(item.reportId, null);
-      snack.success(`SMS sent to ${sent.recipientCount} number${sent.recipientCount === 1 ? '' : 's'} (${updated.followUpCount} follow-up${updated.followUpCount === 1 ? '' : 's'} so far).`);
-    } catch (err) {
-      snack.info(`SMS sent to ${item.employeeName}, but the follow-up could not be recorded on the report.`);
-      await onActionError(err, 'Unable to record the follow-up.');
-    } finally {
-      busyId.value = null;
-    }
-    await load();
-  } catch (err) {
-    // Keep the dialog open with the server's message (not configured, no mobile number, gateway down...).
-    smsError.value = describeError(err, 'Unable to send the SMS.');
-  } finally {
-    sendingSms.value = false;
-  }
-}
 </script>
 
 <template>
@@ -332,12 +215,13 @@ async function sendFollowUp(message: string, idempotencyKey: string) {
           </button>
           <div class="item__side">
             <span class="mono item__amt">{{ formatMoney(item.totalAmount) }}</span>
-            <div v-if="!item.isOwnReport" class="item__actions">
-              <v-btn v-if="awaitsReceipts(item)" class="press" size="small" variant="text" prepend-icon="mdi-bell-ring-outline" :disabled="busyId !== null" @click="startFollowUp(item)">Follow up</v-btn>
-              <v-btn v-if="awaitsReceipts(item)" class="press" size="small" variant="outlined" color="primary" :disabled="busyId !== null" @click="startReceipts(item)">Receipts</v-btn>
-              <v-btn v-if="item.status === 'ReceiptsReceived' && !item.openVerifications" class="press" size="small" variant="flat" color="success" prepend-icon="mdi-cash-check" :loading="busyId === item.reportId" @click="startClear(item)">Clear for payment</v-btn>
-              <span v-else-if="item.status === 'ReceiptsReceived'" class="text-caption text-medium-emphasis">Clear after the verification is resolved</span>
-            </div>
+            <FinanceQueueActions
+              v-if="!item.isOwnReport"
+              :item="item"
+              :disabled="busyId !== null && busyId !== item.reportId"
+              @busy="(b: boolean) => (busyId = b ? item.reportId : null)"
+              @changed="load"
+            />
           </div>
         </div>
       </div>
@@ -347,32 +231,6 @@ async function sendFollowUp(message: string, idempotencyKey: string) {
       </div>
     </v-card>
 
-    <ReceiptsDialog :item="recording" :saving="savingReceipts" :error="receiptsError" @close="recording = null" @save="saveReceipts" />
-
-    <SendSmsDialog
-      :open="followingUp !== null"
-      :recipient-name="followingUp?.employeeName ?? ''"
-      :context="followingUp?.referenceNo ?? null"
-      recipient-note="Also sent to the report's Level 1 and Level 2 signatories. Only people with a mobile number on file receive it."
-      :initial-message="followingUp ? followUpMessage(followingUp) : ''"
-      :sending="sendingSms"
-      :error="smsError"
-      @close="followingUp = null"
-      @send="sendFollowUp"
-    />
-
-    <AppConfirmDialog
-      :model-value="clearing !== null"
-      title="Clear this report for payment?"
-      :message="clearing ? `${clearing.referenceNo} · ${clearing.employeeName} · ${formatMoney(clearing.totalAmount)}\n\nClearing is final.` : ''"
-      confirm-text="Clear for payment"
-      confirm-color="success"
-      :loading="busyId !== null"
-      @update:model-value="(v: boolean) => !v && (clearing = null)"
-      @confirm="confirmClear"
-    >
-      <v-textarea v-model="clearRemarks" label="Remarks (optional)" rows="2" auto-grow counter="1000" maxlength="1000" />
-    </AppConfirmDialog>
   </AuthenticatedLayout>
 </template>
 
@@ -500,12 +358,6 @@ async function sendFollowUp(message: string, idempotencyKey: string) {
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
-}
-.item__actions {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  justify-content: flex-end;
 }
 @media (max-width: 959.98px) {
   .item {

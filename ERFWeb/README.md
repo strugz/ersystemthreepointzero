@@ -18,6 +18,10 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-01
 
+- **Finance actions on the review page** (not yet committed). Finance opening a report from the queue gets the
+  queue's **Follow up**, **Receipts** and **Clear for payment** in the report's **Finance** card (new shared
+  `features/finance/components/FinanceQueueActions.vue`, used by the queue too). No API or database change.
+  SPA 0.28.0 (minor).
 - **Maintenance script `create_test_users.sql`** (PR #86). Creates `test.employee`, `test.l1` (Signatory
   Level 1) and `test.l2` (Signatory Level 2) with by-name scope for `test.employee` only, using a supplied password
   hash. Maintenance script only; no version change.
@@ -1522,7 +1526,9 @@ shows **Late** (see Weekly processing cutoff).
 `GET /api/reports/{id}` now also returns `review` (what the viewer may do as an approver, from the same rules)
 and `finance` (receipt status). SPA screens: **Approvals** (`/approvals`) and the review page (`/review/{id}`)
 for signatories, **Finance queue** (`/finance`) for Finance. The R47 PDF opened from a review also shows
-**Approve** when the viewer may approve (`review.canApprove`). Workflow notifications go through
+**Approve** when the viewer may approve (`review.canApprove`). For Finance (not on their own report) the review
+page's **Finance** card has the queue's **Follow up**, **Receipts** and **Clear for payment** buttons
+(`FinanceQueueActions`, shared with the queue; the card finds the queue row by the reference no.). Workflow notifications go through
 `IApprovalNotifier.NotifyWorkflowEventAsync`, which logs every event and sends the SMS and email described below.
 
 ## Verification & queries (plan Phase 6, Flow 6)
