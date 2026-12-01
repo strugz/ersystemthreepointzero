@@ -11,6 +11,20 @@ of the live site plus a narration read by Microsoft's online voices.
   finance    scenes_finance.py    erfweb-finance-guide.mp4     chapters_finance.json     Finance
   verifier   scenes_verifier.py   erfweb-verifier-guide.mp4    chapters_verifier.json    Expense Verifier
   admin      scenes_admin.py      erfweb-admin-guide.mp4       chapters_admin.json       System Administrator
+  intro      scenes_intro.py      erfweb-intro-guide.mp4       chapters_intro.json       everyone (first tab)
+
+The intro video is slides only, with no app screens (new staff would not recognise them): a scene
+keyed "slide:<name>" draws SLIDES[<name>] from its scenes file (a title plus "lines", or a "flow" of boxes with an
+optional "note"), plus the title and end cards. Its scenes file sets PACED = True, which builds it differently
+(main_paced in build.py): scenes crossfade, a slide's narration is a list of pieces (an optional first piece over
+the title alone, then one per item) so each item appears as it is spoken while earlier ones dim, and a scene may
+take a fourth item {"hold": seconds after the narration}. A thin progress bar runs along the bottom. It uses the
+app's Ledger palette (ROLES, TONES in build.py); a slide spec may set tone, marker (dot, check, number), dots (a
+role or tone per line; "Role: text" lines show the role in its colour), alert_last and art ("r47"). The narration
+spells the app name "E R S" so the voice reads the letters.
+Delete out\<name>\*.mp3 when narration changes (paced scenes use <scene>_<piece>.mp3 for slide pieces).
+Its HD copy is also kept as Document/ERS Introduction.mp4 for training sessions; copy it again after a
+rebuild.
 
 Files
   scenes*.py     one entry per scene: (screenshot file, caption, narration text), in play order
@@ -52,11 +66,11 @@ Sharp screenshots (1920x1080; every video uses them since 2026-11-26)
   the picture, so read box positions off an 800x450 preview. Close that Chrome when done.
 
 Voice: en-US-AndrewNeural, rate -8%. Video: 1280x720 at 5 fps (H.264 CRF 30), mono AAC 32 kbps;
-about 3.8 MB for the 7:00 filing video, 3.0 MB for the 6:06 approving video and 1.8 MB for the 3:26 Finance video and 1.2 MB for the 2:31 Expense Verifier video, 5.1 MB for the 9:01 System Administrator video. Keep them small:
+about 3.8 MB for the 7:00 filing video, 3.0 MB for the 6:06 approving video and 1.8 MB for the 3:26 Finance video and 1.2 MB for the 2:31 Expense Verifier video, 5.1 MB for the 9:01 System Administrator video, 2.4 MB for the 6:19 intro. Keep them small:
 users on slow or mobile links download only what they play.
 HD copy (the HD switch under the Help player, fetched only when picked): 1920x1080 at 5 fps (H.264 CRF 22), mono
 AAC 96 kbps; 13.5 MB filing, 10.2 MB approving, 6.0 MB Finance and
-4.1 MB Expense Verifier and 17.9 MB System Administrator.
+4.1 MB Expense Verifier, 17.9 MB System Administrator and 6.4 MB intro.
 
 Test data for the approving video (2026-11-24, kept for the Expense Verifier and Finance videos):
 ERF-2026-000005 (approved), -000006 (waiting Level 2), -000007 (waiting Level 1), purpose "TEST ...

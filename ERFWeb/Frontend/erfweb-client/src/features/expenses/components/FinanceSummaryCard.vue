@@ -15,10 +15,11 @@ defineProps<{ finance: FinanceSummary }>();
         <span class="pill" :class="financeStatusTone[finance.status]">{{ financeStatusLabel[finance.status] }}</span>
       </div>
       <p v-if="finance.status === 'Pending'" class="text-body-2 text-medium-emphasis mb-0">
-        Submit the original receipts to Finance. The report is paid once Finance confirms them.
+        Submit the signed R47 and the original receipts to Finance. Your reimbursement does not wait for them, but Finance
+        monitors every report until they arrive.
       </p>
       <v-alert v-if="finance.underVerification" type="warning" variant="tonal" density="compact" icon="mdi-magnify-scan">
-        A line is being verified. Payment waits until the check is done.
+        A line is being verified. Finance clears the report once the check is done.
       </v-alert>
       <div v-if="finance.remarks" class="fin__remarks">{{ finance.remarks }}</div>
       <div class="fin__meta">

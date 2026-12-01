@@ -1,4 +1,4 @@
-export type HelpVideoKey = 'filing' | 'approving' | 'finance' | 'verifier' | 'admin';
+export type HelpVideoKey = 'intro' | 'filing' | 'approving' | 'finance' | 'verifier' | 'admin';
 
 /**
  * The narrated videos (rebuilt from ERFWeb/Document/help-video, see its README.txt). Each url is a path inside the
@@ -7,6 +7,11 @@ export type HelpVideoKey = 'filing' | 'approving' | 'finance' | 'verifier' | 'ad
  * Raise ?v= whenever a file is replaced under the same name, so browsers fetch the new copy.
  */
 export const HELP_VIDEOS: Record<HelpVideoKey, { title: string; url: string; hd: { url: string; size: string } }> = {
+  intro: {
+    title: 'Introduction',
+    url: `${import.meta.env.BASE_URL}help/erfweb-intro-guide.mp4?v=1`,
+    hd: { url: `${import.meta.env.BASE_URL}help/erfweb-intro-guide-hd.mp4?v=1`, size: '6.4 MB' },
+  },
   filing: {
     title: 'Filing a report',
     url: `${import.meta.env.BASE_URL}help/erfweb-filing-guide.mp4?v=3`,
@@ -59,6 +64,122 @@ export interface HelpTopic {
 }
 
 type TopicEntry = Omit<HelpTopic, 'video'>;
+
+const introTopics: TopicEntry[] = [
+  {
+    id: 'intro-what',
+    group: 'About ERS',
+    question: 'What is ERS, and why do we use it?',
+    start: 18.3,
+    answer: [
+      "The Expense Report System (ERS), the company's online expense report system. Its goal is to get your expenses reimbursed and credited to you without delay.",
+      'You file online, your approvers are alerted right away, and Finance sees your report the moment it is approved.',
+    ],
+    keywords: 'what is ers erfweb goal purpose why reimbursement delay',
+  },
+  {
+    id: 'intro-open',
+    group: 'About ERS',
+    question: 'Where do I open ERS?',
+    start: 42.1,
+    answer: ['In Chrome or Edge, on your computer or your phone; there is no app to install. Sign in with the account from your administrator.'],
+    keywords: 'open browser chrome edge phone app sign in',
+  },
+  {
+    id: 'intro-get',
+    group: 'About ERS',
+    question: 'What do I get from ERS?',
+    start: 57.5,
+    answer: [
+      'Filing anytime from anywhere, receipt photos with your phone, lines filled from CRM and your rates, a checklist before you file, and a text and email at every step.',
+      'Approvers check your receipts on screen, the R47 is generated for you, and every role has a Help video.',
+    ],
+    keywords: 'benefits features what you get',
+  },
+  {
+    id: 'intro-journey',
+    group: 'About ERS',
+    question: 'What happens to my report after I file it?',
+    start: 85.5,
+    answer: [
+      'Your Level 1 signatory reviews and approves it, then the Level 2 when the report needs it.',
+      'Once the report is fully approved, Finance credits your reimbursement without waiting for the paper. Each next person is told by text and email.',
+      'Your signed R47 and original receipts follow; Finance monitors them and clears the report when they are complete.',
+    ],
+    keywords: 'journey flow steps level 1 level 2 finance credit',
+  },
+  {
+    id: 'intro-employee',
+    group: 'Each role',
+    question: 'What does the employee do?',
+    start: 132.0,
+    answer: [
+      'Create the report, add a line per expense (or pick it From CRM), upload a photo of every receipt, check the list and file it.',
+      'The Filing a report tab explains each step.',
+    ],
+    keywords: 'employee file report lines receipts',
+  },
+  {
+    id: 'intro-signatories',
+    group: 'Each role',
+    question: 'What do the signatories do?',
+    start: 182.3,
+    answer: [
+      'Open the report on the Approvals page, check the receipts side by side, and approve it or return it with what must be fixed.',
+      'Approve promptly: every day a report waits is a day the employee waits for their money.',
+    ],
+    keywords: 'signatory approver level 1 level 2 approve return',
+  },
+  {
+    id: 'intro-verifier',
+    group: 'Each role',
+    question: 'What does the Expense Verifier do?',
+    start: 221.6,
+    answer: ['Checks the facts of a line when Finance asks, and every Gas or Vehicle emergency purchase line, then records the finding.'],
+    keywords: 'expense verifier verification gas vehicle',
+  },
+  {
+    id: 'intro-finance',
+    group: 'Each role',
+    question: 'What does Finance do?',
+    start: 247.9,
+    answer: [
+      'Credits your reimbursement once the report is fully approved.',
+      'Then receives the signed R47 and the original receipts, records them as received, and clears the report when the paper is complete.',
+    ],
+    keywords: 'finance credit reimbursement receipts received clear',
+  },
+  {
+    id: 'intro-admin',
+    group: 'Each role',
+    question: 'What does the System Administrator do?',
+    start: 283.3,
+    answer: ['Sets up accounts and roles, decides who signs for whom, and keeps the rates and rules up to date.'],
+    keywords: 'administrator users scope rates rules',
+  },
+  {
+    id: 'intro-paper',
+    group: 'Paper',
+    question: 'Is paper still needed?',
+    start: 303.7,
+    answer: [
+      'Yes. After filing, print the R47, sign it, have your manager sign it, and submit it to Finance with all your original receipts.',
+      'Uploaded photos do not replace the originals. Your reimbursement is credited once the report is approved, but Finance clears the report only after receiving them, and strictly monitors this step.',
+    ],
+    keywords: 'paper original receipts printed r47 sign submit online',
+  },
+  {
+    id: 'intro-next',
+    group: 'Getting help',
+    question: 'What should I watch next, and whom do I contact?',
+    start: 347.2,
+    answer: [
+      'Watch the video for your role on the Help page.',
+      'For help with ERS or signing in, contact IMS. For receipts and reimbursements, contact Finance.',
+    ],
+    keywords: 'next help contact ims finance support',
+  },
+];
 
 const filingTopics: TopicEntry[] = [
   {
@@ -1003,6 +1124,7 @@ const adminTopics: TopicEntry[] = [
 ];
 
 export const helpTopics: HelpTopic[] = [
+  ...introTopics.map((t) => ({ ...t, video: 'intro' as const })),
   ...filingTopics.map((t) => ({ ...t, video: 'filing' as const })),
   ...approvingTopics.map((t) => ({ ...t, video: 'approving' as const })),
   ...financeTopics.map((t) => ({ ...t, video: 'finance' as const })),
