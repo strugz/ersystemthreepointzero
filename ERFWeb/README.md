@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-03
 
-- **Screenshots on Contact IMS concerns** (not yet committed). **Report a problem** (the message icon in the header,
+- **Screenshots on Contact IMS concerns** (PR #89). **Report a problem** (the message icon in the header,
   desktop and phone, while Contact IMS is on) captures the page as the user sees it and opens the Contact IMS form
   with it attached; the form also takes **Add image** and pasted screenshots (Ctrl+V), up to 3, shrunk in the browser
   to JPEG (≤1600 px). They go **only as attachments of the IMS email** and are never stored in ERS; the SMS says how
