@@ -43,6 +43,9 @@ onMounted(async () => {
 });
 
 const byId = computed(() => new Map(users.value.map((u) => [u.id, u])));
+const noEmailRecipient = computed(
+  () => props.modelValue.enabled && props.modelValue.recipients.length > 0 && !props.modelValue.recipients.some((r) => r.email),
+);
 
 function itemsFor(current: number) {
   const taken = new Set(props.modelValue.recipients.map((r) => r.userId));
@@ -133,6 +136,9 @@ function removeRecipient(index: number) {
     <v-btn class="press mb-1" variant="text" prepend-icon="mdi-plus" :disabled="modelValue.recipients.length >= MAX_RECIPIENTS" @click="addRecipient">
       Add recipient
     </v-btn>
+    <div v-if="noEmailRecipient" class="text-caption text-warning mb-2">
+      No recipient has Email ticked: screenshots users attach go by email only, so nobody will see them.
+    </div>
     <div v-if="fieldErrors('supportConcerns.recipients') || localError" class="text-caption text-error mb-2">
       {{ fieldErrors('supportConcerns.recipients')?.[0] ?? localError }}
     </div>

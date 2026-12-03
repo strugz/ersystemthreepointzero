@@ -88,8 +88,11 @@ public interface ISupportConcernService
 
     Task<SupportOptionsDto> GetOptionsAsync(CancellationToken ct = default);
 
-    /// <summary>Saves the concern, then sends it to its recipients; a failed send never fails the request.</summary>
-    Task<SupportConcernDto> SubmitAsync(SubmitConcernRequest request, CancellationToken ct = default);
+    /// <summary>
+    /// Saves the concern, then sends it to its recipients; a failed send never fails the request. The screenshots
+    /// (optional) go only as attachments of the recipients' email and are not stored.
+    /// </summary>
+    Task<SupportConcernDto> SubmitAsync(SubmitConcernRequest request, IReadOnlyList<byte[]>? screenshots = null, CancellationToken ct = default);
 
     Task<PagedResult<SupportConcernListItemDto>> ListAsync(ConcernListQuery query, CancellationToken ct = default);
 

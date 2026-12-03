@@ -14,7 +14,8 @@ public sealed record ConcernFacts(
     string SenderName,
     string? ReportReferenceNo,
     string? Page,
-    string? AppVersion);
+    string? AppVersion,
+    int ScreenshotCount = 0);
 
 /// <summary>
 /// The texts of Contact IMS messages. The SMS is a short notice (long subjects, replies and names are cut to
@@ -35,7 +36,13 @@ public static class SupportConcernTexts
     {
         ArgumentNullException.ThrowIfNull(facts);
         var label = SupportConcernRules.CategoryLabel(facts.Category);
-        var sms = FitTail($"ERS concern {facts.ReferenceNo} ({label}) from {Short(facts.SenderName, 60)}: ", facts.Subject, " Open ERS > Concerns.");
+        var shots = facts.ScreenshotCount switch
+        {
+            <= 0 => string.Empty,
+            1 => " (1 screenshot by email)",
+            var n => $" ({n} screenshots by email)",
+        };
+        var sms = FitTail($"ERS concern {facts.ReferenceNo} ({label}) from {Short(facts.SenderName, 60)}: ", facts.Subject, $"{shots} Open ERS > Concerns.");
 
         var lines = new List<string>
         {
@@ -50,6 +57,7 @@ public static class SupportConcernTexts
         if (facts.ReportReferenceNo is { Length: > 0 } report) lines.Add($"Report: {report}");
         if (facts.Page is { Length: > 0 } page) lines.Add($"Page: {page}");
         if (facts.AppVersion is { Length: > 0 } version) lines.Add($"ERS version: {version}");
+        if (facts.ScreenshotCount > 0) lines.Add($"Screenshots: {facts.ScreenshotCount} attached (not kept in ERS; save them if needed).");
         lines.Add(string.Empty);
         lines.Add("Message:");
         lines.Add(facts.Message);

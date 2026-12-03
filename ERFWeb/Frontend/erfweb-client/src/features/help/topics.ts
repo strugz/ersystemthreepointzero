@@ -177,6 +177,7 @@ const introTopics: TopicEntry[] = [
       'Watch the video for your role on the Help page.',
       'For help with ERS or signing in, contact IMS. For receipts and reimbursements, contact Finance.',
       'To reach IMS from ERS, select Contact IMS at the top of the Help page; their replies come by SMS and email and under Concerns.',
+      'To show IMS a problem, open that page and select Report a problem at the top: it captures the page and opens the same form. You can also add or paste your own screenshots.',
     ],
     keywords: 'next help contact ims finance support concern',
   },
