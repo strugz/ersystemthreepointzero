@@ -77,7 +77,7 @@ SLIDES = {
     "help": {"title": "Need help?", "dots": ["brass", "brass", "navy", "green"], "lines": [
         "Help page: questions for every step",
         "Your role: watch its video on the Help page",
-        "ERS questions or sign-in problems: contact IMS",
+        "ERS questions or problems: Report a problem, at the top of any page",
         "Receipts and reimbursements: contact Finance",
     ]},
 }
@@ -174,7 +174,8 @@ SCENES = [
         "File on time, keep your receipts, and submit them to Finance.",
         "The Help page has questions for every step.",
         "Next, watch the video for your role on the Help page.",
-        "For help with E R S, contact IMS.",
+        "For help with E R S, select Report a problem at the top of any page. It sends I M S a picture of the page, "
+        "and their answer comes back by text and email.",
         "For receipts and reimbursements, contact Finance.",
     ], {"hold": 2.0}),
     ("end", "Reimbursed without delay", "Thank you for watching."),

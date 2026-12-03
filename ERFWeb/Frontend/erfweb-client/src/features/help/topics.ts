@@ -9,13 +9,13 @@ export type HelpVideoKey = 'intro' | 'filing' | 'approving' | 'finance' | 'verif
 export const HELP_VIDEOS: Record<HelpVideoKey, { title: string; url: string; hd: { url: string; size: string } }> = {
   intro: {
     title: 'Introduction',
-    url: `${import.meta.env.BASE_URL}help/erfweb-intro-guide.mp4?v=1`,
-    hd: { url: `${import.meta.env.BASE_URL}help/erfweb-intro-guide-hd.mp4?v=1`, size: '6.4 MB' },
+    url: `${import.meta.env.BASE_URL}help/erfweb-intro-guide.mp4?v=2`,
+    hd: { url: `${import.meta.env.BASE_URL}help/erfweb-intro-guide-hd.mp4?v=2`, size: '6.6 MB' },
   },
   filing: {
     title: 'Filing a report',
-    url: `${import.meta.env.BASE_URL}help/erfweb-filing-guide.mp4?v=3`,
-    hd: { url: `${import.meta.env.BASE_URL}help/erfweb-filing-guide-hd.mp4?v=2`, size: '13.5 MB' },
+    url: `${import.meta.env.BASE_URL}help/erfweb-filing-guide.mp4?v=4`,
+    hd: { url: `${import.meta.env.BASE_URL}help/erfweb-filing-guide-hd.mp4?v=3`, size: '15.1 MB' },
   },
   approving: {
     title: 'Approving reports',
@@ -34,8 +34,8 @@ export const HELP_VIDEOS: Record<HelpVideoKey, { title: string; url: string; hd:
   },
   admin: {
     title: 'System Administrator',
-    url: `${import.meta.env.BASE_URL}help/erfweb-admin-guide.mp4?v=1`,
-    hd: { url: `${import.meta.env.BASE_URL}help/erfweb-admin-guide-hd.mp4?v=1`, size: '17.9 MB' },
+    url: `${import.meta.env.BASE_URL}help/erfweb-admin-guide.mp4?v=2`,
+    hd: { url: `${import.meta.env.BASE_URL}help/erfweb-admin-guide-hd.mp4?v=2`, size: '19.7 MB' },
   },
 };
 
@@ -490,6 +490,25 @@ const filingTopics: TopicEntry[] = [
       'ERFWeb notifies you by text message and email when it is approved or returned.',
     ],
     keywords: 'status for approval approved returned my reports notification',
+  },
+  {
+    id: 'help-report-problem',
+    group: 'Getting help',
+    question: 'How do I report a problem to IMS?',
+    start: 411.9,
+    answer: [
+      'On the page with the problem, select Report a problem (the speech bubble at the top). ERFWeb takes a picture of the page and opens the Contact IMS window with it attached.',
+      'Choose what it is about, enter a subject and describe what happened, then select Send to IMS. You can add up to 3 pictures with Add image or Ctrl+V; they go only to IMS by email and are not kept in ERFWeb.',
+    ],
+    keywords: 'help problem error contact ims concern screenshot support',
+  },
+  {
+    id: 'help-concerns',
+    group: 'Getting help',
+    question: 'Where do I see the answer from IMS?',
+    start: 457.7,
+    answer: ['Open Concerns in the menu (on a phone, under More). Open a concern to read the replies and add details. You also get a text and an email when IMS replies.'],
+    keywords: 'concerns reply ims answer follow up',
   },
 ];
 
@@ -1108,10 +1127,18 @@ const adminTopics: TopicEntry[] = [
     keywords: 'notifications email sms lockout domains',
   },
   {
+    id: 'admin-contact-ims',
+    group: 'Rules',
+    question: 'Who receives the concerns users send?',
+    start: 477.8,
+    answer: ['Rules, Notifications and sign-in tab, Contact IMS (concerns): switch it on, add recipients with SMS, Email and their categories (none = all), and set the daily limit and the IMS office phone. Tick Email for at least one recipient: screenshots go by email only.'],
+    keywords: 'contact ims concerns recipients sms email support',
+  },
+  {
     id: 'admin-r47-designer',
     group: 'R47 designer',
     question: 'How do I change the R47 layout?',
-    start: 485.5,
+    start: 513.2,
     answer: ['Open the R47 designer from the R47 tab. Set sizes in each section or drag a divider, select Preview PDF to check, then Save layout. Reset to standard brings back the original.'],
     keywords: 'r47 designer layout preview',
   },
@@ -1119,9 +1146,17 @@ const adminTopics: TopicEntry[] = [
     id: 'admin-audit',
     group: 'Audit log',
     question: 'Where do I see who changed what?',
-    start: 520.9,
+    start: 548.6,
     answer: ['Open Audit. Filter by event and dates or show administration only, and expand a row for details. Entries cannot be changed.'],
     keywords: 'audit log history changes',
+  },
+  {
+    id: 'admin-answer-concern',
+    group: 'Concerns',
+    question: 'How do I answer or close a concern?',
+    start: 561.0,
+    answer: ['Open Concerns, Open tab. Open a concern, type your answer and select Send reply; the sender gets it by text and email. Select Close concern when it is resolved; any text in the box goes to the sender as the closing note.'],
+    keywords: 'concerns answer reply close ims',
   },
 ];
 

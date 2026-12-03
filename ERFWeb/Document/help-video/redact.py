@@ -150,6 +150,9 @@ BOXES.update({
     "ad-37-rules-notifications.jpg": [(348, 221, 544, 237)],
     "ad-38-rules-signin.jpg": [(348, 66, 544, 82)],
     "ad-42-audit.jpg": [(486, 158, 727, 450)],
+    # Contact IMS (2026-12-03): recipient accounts on the Rules card, a real sender in the Open list.
+    "ad-37b-rules-contact-ims.jpg": [(196, 211, 340, 232), (196, 257, 350, 278)],
+    "ad-43-concerns-open.jpg": [(188, 170, 242, 184)],
 })
 
 

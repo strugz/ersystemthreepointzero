@@ -180,33 +180,53 @@
   "start": 465.7
  },
  {
+  "scene": "ad-37b-rules-contact-ims.jpg",
+  "caption": "Contact IMS (concerns)",
+  "start": 477.8
+ },
+ {
   "scene": "ad-38-rules-signin.jpg",
   "caption": "Account email domains",
-  "start": 477.8
+  "start": 505.5
  },
  {
   "scene": "ad-40-r47-designer-grid.jpg",
   "caption": "R47 designer",
-  "start": 485.5
+  "start": 513.2
  },
  {
   "scene": "ad-39-r47-designer.jpg",
   "caption": "Column widths and sizes",
-  "start": 498.6
+  "start": 526.3
  },
  {
   "scene": "ad-41-r47-preview.jpg",
   "caption": "Preview the R47",
-  "start": 506.3
+  "start": 534.0
  },
  {
   "scene": "ad-42-audit.jpg",
   "caption": "Audit log",
-  "start": 520.9
+  "start": 548.6
+ },
+ {
+  "scene": "ad-43-concerns-open.jpg",
+  "caption": "Concerns",
+  "start": 561.0
+ },
+ {
+  "scene": "ad-44-concern-reply.jpg",
+  "caption": "Answer a concern",
+  "start": 573.3
+ },
+ {
+  "scene": "ad-45-concern-thread.jpg",
+  "caption": "Close a concern",
+  "start": 588.1
  },
  {
   "scene": "end",
   "caption": "Thank you",
-  "start": 533.3
+  "start": 598.9
  }
 ]

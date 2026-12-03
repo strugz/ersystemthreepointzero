@@ -107,6 +107,11 @@ SCENES = [
     ("ad-37-rules-notifications.jpg", "Notifications and sign-in",
      "On the last tab, switch email and text messages on or off and set the sender address. "
      "Sign-in security sets how many failed sign-ins lock a username and for how long."),
+    ("ad-37b-rules-contact-ims.jpg", "Contact IMS (concerns)",
+     "Contact IMS decides who receives the concerns users send from ERFWeb. Switch it on, then add each recipient: "
+     "pick the account, tick S M S, Email or both, and choose the categories they answer, or leave Categories empty for all. "
+     "Set how many concerns one user may send in a day, and the IMS office phone and hours. "
+     "Screenshots go by email only, so tick Email for at least one recipient."),
     ("ad-38-rules-signin.jpg", "Account email domains",
      "Account email domains lists the domains offered on the user form; the first one is the default for new accounts."),
 
@@ -122,6 +127,15 @@ SCENES = [
     ("ad-42-audit.jpg", "Audit log",
      "The Audit log records who did what and when. Entries cannot be changed. Filter by event and dates, "
      "or show only administration changes, and expand a row to see its details."),
+    ("ad-43-concerns-open.jpg", "Concerns",
+     "Concerns sent to IMS are listed under Concerns. The Open tab shows the ones waiting, oldest first. "
+     "You see every concern; other recipients see only their categories."),
+    ("ad-44-concern-reply.jpg", "Answer a concern",
+     "Open a concern to read it, with the page and version it was sent from. Type your answer and select Send reply. "
+     "The sender receives it by text message and email. Messages sent lists every text and email for the concern."),
+    ("ad-45-concern-thread.jpg", "Close a concern",
+     "Your reply appears in the conversation. When the concern is resolved, select Close concern. "
+     "Any text in the box is sent to the sender as the closing note."),
     ("end", "Thank you",
      "For complete details, refer to the ERFWeb System Administrator Guide. Thank you for watching."),
 ]
