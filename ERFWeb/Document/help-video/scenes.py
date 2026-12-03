@@ -92,6 +92,20 @@ SCENES = [
     ("15-my-reports.jpg", "After filing",
      "Your reports are listed under My reports. A filed report shows its ERF reference number and the status For Approval. "
      "ERFWeb notifies you by text message and email when the report is approved or returned."),
+    ("16-report-problem.jpg", "Getting help: Report a problem",
+     "If something does not work, or you are not sure what to do, contact IMS from inside ERFWeb. "
+     "On the page where the problem is, select Report a problem, the speech bubble at the top of the page. "
+     "ERFWeb takes a picture of the page."),
+    ("17-contact-ims.jpg", "Contact IMS",
+     "The Contact IMS window opens with that picture attached. Choose what the concern is about, enter a short subject, "
+     "and describe what happened. If it concerns one of your reports, select it under Report."),
+    ("17b-contact-ims-shots.jpg", "Screenshots",
+     "You can attach up to three pictures. Select Add image, or paste a screenshot with Control V. "
+     "The pictures go only to IMS by email and are not kept in ERFWeb, so check that they show nothing private. "
+     "Then select Send to IMS."),
+    ("18-concerns.jpg", "Follow your concern",
+     "IMS receives your concern by text message and email. Your concerns are listed under Concerns in the menu. "
+     "Open one to read the replies from IMS and to add more details. You are notified by text message and email when IMS replies."),
     ("end", "Thank you",
      "This concludes the guide. For complete details, please refer to the ERFWeb Employee Filing Guide."),
 ]

@@ -205,6 +205,8 @@ function close() {
             v-model="form.reportId"
             :items="reports"
             item-props
+            item-value="id"
+            item-title="title"
             label="Report (optional)"
             hint="Pick the report the concern is about, if any."
             persistent-hint

@@ -18,6 +18,21 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-03
 
+- **Help videos cover Contact IMS** (not yet committed). The filing video gets a **Getting help** part (Report a
+  problem, the Contact IMS form, screenshots, Concerns; now 8:02), the System Administrator video the **Contact IMS
+  (concerns)** Rules card and answering a concern (now 10:07), and the Introduction's Need help? slide names Report a
+  problem (6:26; `Document/ERS Introduction.mp4` copied again). New Help topics `help-report-problem`, `help-concerns`,
+  `admin-contact-ims`, `admin-answer-concern`; admin start times from R47 designer on moved; `?v=` raised for the three
+  videos. Shots from the live site (names blurred); one real TEST concern was sent for them, SUP-2026-000003 (delete it
+  with `delete_support_concerns.sql`). Same change fixes the Contact IMS form's **Report** picker, which sent the
+  report's name instead of its ID (400 "not valid for ReportId"). Frontend only, SPA 0.30.1 (patch).
+- **Role guides cover Contact IMS** (not yet committed). `Document/ERFWeb Employee Filing Guide` gets a **Getting help:
+  Contact IMS** section (Report a problem, Add image and paste, following replies under Concerns) and three Common
+  problems rows; the **Administrator Guide** gets **Rules → Contact IMS (concerns)** (recipients, categories, limit,
+  office phone), **Answer a concern** under Everyday tasks and three Common problems rows; the Signatory, Finance and
+  Expense Verifier guides get a short **Need help?** note (Finance: answering as a recipient). The Employee Filing
+  and Administrator guides carry screenshots of the live screens (names blurred). Word and PDF re-exported (PDFs now
+  all from Word).
 - **Screenshots on Contact IMS concerns** (PR #89). **Report a problem** (the message icon in the header,
   desktop and phone, while Contact IMS is on) captures the page as the user sees it and opens the Contact IMS form
   with it attached; the form also takes **Add image** and pasted screenshots (Ctrl+V), up to 3, shrunk in the browser

@@ -66,11 +66,11 @@ Sharp screenshots (1920x1080; every video uses them since 2026-11-26)
   the picture, so read box positions off an 800x450 preview. Close that Chrome when done.
 
 Voice: en-US-AndrewNeural, rate -8%. Video: 1280x720 at 5 fps (H.264 CRF 30), mono AAC 32 kbps;
-about 3.8 MB for the 7:00 filing video, 3.0 MB for the 6:06 approving video and 1.8 MB for the 3:26 Finance video and 1.2 MB for the 2:31 Expense Verifier video, 5.1 MB for the 9:01 System Administrator video, 2.4 MB for the 6:19 intro. Keep them small:
+about 4.3 MB for the 8:02 filing video, 3.0 MB for the 6:06 approving video and 1.8 MB for the 3:26 Finance video and 1.2 MB for the 2:31 Expense Verifier video, 5.6 MB for the 10:07 System Administrator video, 2.4 MB for the 6:26 intro. Keep them small:
 users on slow or mobile links download only what they play.
 HD copy (the HD switch under the Help player, fetched only when picked): 1920x1080 at 5 fps (H.264 CRF 22), mono
-AAC 96 kbps; 13.5 MB filing, 10.2 MB approving, 6.0 MB Finance and
-4.1 MB Expense Verifier, 17.9 MB System Administrator and 6.4 MB intro.
+AAC 96 kbps; 15.1 MB filing, 10.2 MB approving, 6.0 MB Finance and
+4.1 MB Expense Verifier, 19.7 MB System Administrator and 6.6 MB intro.
 
 Test data for the approving video (2026-11-24, kept for the Expense Verifier and Finance videos):
 ERF-2026-000005 (approved), -000006 (waiting Level 2), -000007 (waiting Level 1), purpose "TEST ...
@@ -91,3 +91,10 @@ the two From CRM shots, a TEST draft as ALEXANDER H ANCLOTE (Nov 16-20); both dr
 File report dialog was cancelled, and nothing was filed or sent. The receipt is a made-up image marked as test data.
 The System Administrator video (2026-11-26, ad- shots, account admin) only filled forms and cancelled them; nothing
 was saved. Password fields were left empty. The user page shown is ALEXANDER H ANCLOTE's (blurred).
+Contact IMS scenes (2026-12-03, ERS 0.30.0): filing shots 16-18 as test.employee, admin shots ad-37b and ad-43 to ad-45
+as admin. One real TEST concern was sent, SUP-2026-000003 ("TEST - Total shows 0.00 after adding a line"), so its
+SMS and email went to the Contact IMS recipients, and the admin's TEST reply went to test.employee; it was left Open.
+Its Report field was cleared before sending (the picker bug fixed in SPA 0.30.1); shot 17 still shows a report picked.
+The Rules card shows the real recipient names and the Open list a real sender, both blurred in redact.py. Delete the
+concern afterwards with Database/maintenance/delete_support_concerns.sql (target reference, SUP-2026-000003).
+The intro's Need help? slide now names Report a problem; Document/ERS Introduction.mp4 was copied again.

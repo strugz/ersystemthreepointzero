@@ -150,8 +150,28 @@
   "start": 397.0
  },
  {
+  "scene": "16-report-problem.jpg",
+  "caption": "Getting help: Report a problem",
+  "start": 411.9
+ },
+ {
+  "scene": "17-contact-ims.jpg",
+  "caption": "Contact IMS",
+  "start": 428.0
+ },
+ {
+  "scene": "17b-contact-ims-shots.jpg",
+  "caption": "Screenshots",
+  "start": 441.7
+ },
+ {
+  "scene": "18-concerns.jpg",
+  "caption": "Follow your concern",
+  "start": 457.7
+ },
+ {
   "scene": "end",
   "caption": "Thank you",
-  "start": 411.9
+  "start": 474.3
  }
 ]
