@@ -10,6 +10,15 @@ import AppErsMark from '@/shared/ui/AppErsMark.vue';
 import AppSnackbar from '@/shared/ui/AppSnackbar.vue';
 import { appVersionLabel } from '@/shared/appVersion';
 import { isTestMode } from '@/shared/appMode';
+import { formatDate } from '@/shared/format';
+import { useSnackbar } from '@/shared/composables/useSnackbar';
+import { expensesApi } from '@/features/expenses/api';
+import { reportStatusLabel, reportTypeLabel } from '@/features/expenses/labels';
+import ContactImsHost from '@/features/support/components/ContactImsHost.vue';
+import { capturePage } from '@/features/support/screenshots';
+import type { ConcernReportOption } from '@/features/support/types';
+import { useContactIms } from '@/features/support/useContactIms';
+import { useSupportOptions } from '@/features/support/useSupportOptions';
 import { themeOptions, useAppNavigation } from './useAppNavigation';
 
 /**
@@ -44,6 +53,38 @@ const route = useRoute();
 const { compact } = useLayoutMode();
 
 const { nav, navGroups, roleSummary, initials, logout } = useAppNavigation();
+
+// Report a problem: capture the page as the user sees it, then open the Contact IMS form with it attached.
+const snack = useSnackbar();
+const { options: supportOptions } = useSupportOptions();
+const contact = useContactIms();
+const capturing = ref(false);
+
+async function reportProblem() {
+  if (capturing.value) return;
+  capturing.value = true;
+  let shot: Blob | null = null;
+  try {
+    shot = await capturePage();
+  } catch {
+    snack.info('The page could not be captured. Add a screenshot with Add image instead.');
+  } finally {
+    capturing.value = false;
+  }
+  contact.openContact({ page: route.fullPath, screenshots: shot ? [shot] : [] });
+}
+
+/** The sender's own reports for the form's Report picker (the latest 50). */
+async function loadMyReports(): Promise<ConcernReportOption[]> {
+  const list = await expensesApi.list({ page: 1, pageSize: 50 });
+  return list.items.map((r) => ({
+    id: r.id,
+    title: r.referenceNo ?? `Draft ${reportTypeLabel[r.reportType]}`,
+    subtitle: [reportStatusLabel[r.status], r.dateFrom ? `${formatDate(r.dateFrom)} to ${formatDate(r.dateTo)}` : null, r.purpose]
+      .filter(Boolean)
+      .join(' · '),
+  }));
+}
 
 const entitlementRouteNames = new Set(['scope', 'rate-profiles', 'rate-profile', 'approvals', 'delegations', 'report-review', 'finance-queue', 'verifications', 'cost-center-budgets', 'daily-meal-claims', 'random-quotes', 'more', 'change-password', 'concerns']);
 
@@ -232,6 +273,16 @@ const lastCrumb = computed(() => props.crumbs[props.crumbs.length - 1]);
         </slot>
       </div>
       <v-spacer />
+      <v-btn
+        v-if="supportOptions?.enabled"
+        class="press"
+        icon="mdi-message-alert-outline"
+        variant="text"
+        size="small"
+        aria-label="Report a problem"
+        :loading="capturing"
+        @click="reportProblem"
+      />
       <slot name="actions-mobile" />
     </template>
 
@@ -248,6 +299,20 @@ const lastCrumb = computed(() => props.crumbs[props.crumbs.length - 1]);
       <span v-if="session.user" class="text-body-2 text-medium-emphasis mr-3 d-none d-md-inline">
         {{ session.user.fullName }}
       </span>
+      <v-tooltip v-if="supportOptions?.enabled" text="Report a problem to IMS (captures this page)" location="bottom" open-delay="300">
+        <template #activator="{ props: tip }">
+          <v-btn
+            v-bind="tip"
+            class="press mr-2"
+            icon="mdi-message-alert-outline"
+            variant="text"
+            size="small"
+            aria-label="Report a problem"
+            :loading="capturing"
+            @click="reportProblem"
+          />
+        </template>
+      </v-tooltip>
       <v-tooltip :text="theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'" location="bottom" open-delay="300">
         <template #activator="{ props: tip }">
           <button
@@ -292,6 +357,7 @@ const lastCrumb = computed(() => props.crumbs[props.crumbs.length - 1]);
   </v-bottom-navigation>
 
   <AppSnackbar />
+  <ContactImsHost :load-reports="loadMyReports" />
   <!-- First signed-in page of the day; not while a password change is forced or on the page that already shows it. -->
   <DailyQuoteDialog
     v-if="session.user && !session.user.mustChangePassword && route.name !== 'random-quotes'"

@@ -115,6 +115,42 @@ public class SupportConcernRulesTests
     }
 
     [Fact]
+    public void Screenshots_TypeComesFromTheBytes()
+    {
+        Assert.Equal("image/png", SupportScreenshotRules.ContentTypeOf([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0]));
+        Assert.Equal("image/jpeg", SupportScreenshotRules.ContentTypeOf([0xFF, 0xD8, 0xFF, 0xE0]));
+        Assert.Equal("image/webp", SupportScreenshotRules.ContentTypeOf("RIFF\0\0\0\0WEBPVP8 "u8.ToArray()));
+        Assert.Null(SupportScreenshotRules.ContentTypeOf("%PDF-1.7"u8.ToArray()));
+        Assert.Null(SupportScreenshotRules.ContentTypeOf([]));
+    }
+
+    [Fact]
+    public void Screenshots_CountSizeAndTypeAreChecked()
+    {
+        byte[] jpeg = [0xFF, 0xD8, 0xFF, 0xE0];
+        Assert.Null(SupportScreenshotRules.Error([]));
+        Assert.Null(SupportScreenshotRules.Error([jpeg, jpeg, jpeg]));
+        Assert.Equal(SupportScreenshotRules.TooManyMessage, SupportScreenshotRules.Error([jpeg, jpeg, jpeg, jpeg]));
+        Assert.Equal(SupportScreenshotRules.TooLargeMessage, SupportScreenshotRules.Error([new byte[SupportScreenshotRules.MaxBytes + 1]]));
+        Assert.NotNull(SupportScreenshotRules.Error(["GIF89a"u8.ToArray()]));
+        Assert.Equal("SUP-2026-000012-screenshot-2.png", SupportScreenshotRules.FileName("SUP-2026-000012", 2, "image/png"));
+    }
+
+    [Fact]
+    public void Texts_NameTheScreenshotsAndStillFitOneSms()
+    {
+        var facts = new ConcernFacts("SUP-2026-000012", ConcernCategory.ReportStuck, new string('S', 120), "m",
+            new string('N', 90), null, null, null, ScreenshotCount: 3);
+
+        var message = SupportConcernTexts.NewConcern(facts, null);
+
+        Assert.True(message.Sms.Length <= SmsRules.MaxMessageLength);
+        Assert.Contains("(3 screenshots by email)", message.Sms, StringComparison.Ordinal);
+        Assert.Contains("Screenshots: 3 attached", message.EmailBody, StringComparison.Ordinal);
+        Assert.DoesNotContain("screenshot", SupportConcernTexts.NewConcern(facts with { ScreenshotCount = 0 }, null).Sms, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Texts_EmailCarriesTheWholeMessageAndTheLinkWhenSet()
     {
         var facts = new ConcernFacts("SUP-2026-000012", ConcernCategory.Error, "Cannot file", "The File button does nothing.",

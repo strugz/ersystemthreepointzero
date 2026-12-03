@@ -6,6 +6,7 @@ import { useLayoutMode } from '@/shared/composables/useLayoutMode';
 import AuthenticatedLayout from '@/layouts/AuthenticatedLayout.vue';
 import HelpContent from '@/features/help/components/HelpContent.vue';
 import type { HelpVideoKey } from '@/features/help/topics';
+import { useContactIms } from '@/features/support/useContactIms';
 import { useSupportOptions } from '@/features/support/useSupportOptions';
 
 const route = useRoute();
@@ -31,6 +32,7 @@ function setTopic(id: string | null) {
 }
 
 const { options: support } = useSupportOptions();
+const contact = useContactIms();
 </script>
 
 <template>
@@ -44,14 +46,15 @@ const { options: support } = useSupportOptions();
     <div v-if="support?.enabled" class="contact mb-4">
       <v-icon icon="mdi-message-alert-outline" class="text-medium-emphasis" />
       <span class="text-body-2">
-        Still stuck? Send IMS a concern; they answer by SMS and email.
+        Still stuck? Send IMS a concern; they answer by SMS and email. To include a picture of the problem, open that
+        page and use Report a problem (<v-icon icon="mdi-message-alert-outline" size="16" />) at the top.
         <template v-if="support.officePhone">
           Urgent: call <a :href="`tel:${support.officePhone.replace(/[^\d+]/g, '')}`">{{ support.officePhone }}</a>
           <span v-if="support.officeHours" class="text-medium-emphasis"> ({{ support.officeHours }})</span>.
         </template>
       </span>
       <v-spacer />
-      <v-btn class="press" variant="tonal" color="primary" :to="{ name: 'concerns', query: { new: '1', from: route.fullPath } }">Contact IMS</v-btn>
+      <v-btn class="press" variant="tonal" color="primary" @click="contact.openContact({ page: route.path })">Contact IMS</v-btn>
     </div>
     <HelpContent :videos="videos" :topic-id="topicId" @update:topic-id="setTopic" />
   </AuthenticatedLayout>

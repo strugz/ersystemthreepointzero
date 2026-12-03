@@ -11,14 +11,15 @@ using Microsoft.Extensions.Logging;
 
 namespace ERFWeb.Infrastructure.Support;
 
-/// <summary>One Contact IMS message to send: who gets it by SMS and by email, and the text.</summary>
+/// <summary>One Contact IMS message to send: who gets it by SMS and by email, the text, and the email's attachments (screenshots).</summary>
 public sealed record SupportNotice(
     long ConcernId,
     string EventKey,
     string Audience,
     IReadOnlyList<long> SmsUserIds,
     IReadOnlyList<long> EmailUserIds,
-    SupportMessage Message);
+    SupportMessage Message,
+    IReadOnlyList<EmailAttachment>? Attachments = null);
 
 /// <summary>
 /// Sends Contact IMS messages through the SMS and SMTP gateways, as the SLA reminders do (there is no report
@@ -104,7 +105,7 @@ public sealed class SupportConcernNotifier(
             else
             {
                 var result = await emailGateway.SendAsync(
-                    new EmailMessage(to, notice.Message.EmailSubject, notice.Message.EmailBody, []), CancellationToken.None);
+                    new EmailMessage(to, notice.Message.EmailSubject, notice.Message.EmailBody, notice.Attachments ?? []), CancellationToken.None);
                 status = Status(result.Status == EmailGatewayStatus.Accepted, result.Status == EmailGatewayStatus.Rejected);
                 failureCode = result.SmtpStatusCode?.ToString(CultureInfo.InvariantCulture);
             }
@@ -135,7 +136,16 @@ public sealed class SupportConcernNotifier(
                 auditEvent,
                 null,
                 null,
-                JsonSerializer.Serialize(new { concernId = notice.ConcernId, deliveryId, eventKey = notice.EventKey, channel, audience = notice.Audience, recipientCount = to.Count })),
+                JsonSerializer.Serialize(new
+                {
+                    concernId = notice.ConcernId,
+                    deliveryId,
+                    eventKey = notice.EventKey,
+                    channel,
+                    audience = notice.Audience,
+                    recipientCount = to.Count,
+                    attachmentCount = isSms ? 0 : notice.Attachments?.Count ?? 0,
+                })),
             CancellationToken.None);
 
         logger.LogInformation("{Channel} for concern {ConcernId} ({EventKey}, {Audience}) to {RecipientCount} recipient(s): {Status}.",

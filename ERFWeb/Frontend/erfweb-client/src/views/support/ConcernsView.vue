@@ -3,29 +3,25 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useSessionStore } from '@/app/stores/session';
 import AuthenticatedLayout from '@/layouts/AuthenticatedLayout.vue';
-import { APP_VERSION } from '@/shared/appVersion';
 import { useLayoutMode } from '@/shared/composables/useLayoutMode';
 import { describeError, useSnackbar } from '@/shared/composables/useSnackbar';
-import { formatDate } from '@/shared/format';
 import AppEmptyState from '@/shared/ui/AppEmptyState.vue';
-import { expensesApi } from '@/features/expenses/api';
-import { reportStatusLabel, reportTypeLabel } from '@/features/expenses/labels';
 import type { PagedResult } from '@/features/expenses/types';
 import { supportApi } from '@/features/support/api';
 import ConcernDetailDialog from '@/features/support/components/ConcernDetailDialog.vue';
 import ConcernList from '@/features/support/components/ConcernList.vue';
-import ContactImsDialog from '@/features/support/components/ContactImsDialog.vue';
-import type { Concern, ConcernListItem, ConcernListView, ConcernReportOption, SubmitConcernInput } from '@/features/support/types';
+import type { Concern, ConcernListItem, ConcernListView } from '@/features/support/types';
+import { useContactIms } from '@/features/support/useContactIms';
 import { useSupportOptions } from '@/features/support/useSupportOptions';
 
 // Contact IMS: everyone follows their own concerns here; the Rules page recipients and the System Administrator
-// also answer the open ones. ?new=1 opens the form (the Help page's button), ?id=<id> a concern (email links).
+// also answer the open ones. ?id=<id> opens a concern (email links).
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
 const snack = useSnackbar();
 const { compact } = useLayoutMode();
-const { options, ensure, refresh } = useSupportOptions();
+const { options, ensure } = useSupportOptions();
 
 const canAnswer = computed(() => options.value?.canAnswer ?? false);
 const views = computed<ConcernListView[]>(() => (canAnswer.value ? ['Open', 'Closed', 'Mine'] : ['Mine']));
@@ -57,11 +53,6 @@ onMounted(async () => {
   ready = true;
   await load();
   if (typeof route.query.id === 'string' && Number(route.query.id) > 0) void openConcern(Number(route.query.id));
-  if (route.query.new === '1') {
-    if (typeof route.query.from === 'string') fromPage.value = route.query.from.slice(0, 200);
-    void router.replace({ query: { ...route.query, new: undefined, from: undefined } });
-    openForm();
-  }
 });
 watch(page, load);
 watch(view, (v) => {
@@ -78,55 +69,14 @@ const empty: Record<ConcernListView, { title: string; hint: string }> = {
 };
 const viewLabel: Record<ConcernListView, string> = { Open: 'Open', Closed: 'Closed', Mine: 'My concerns' };
 
-// ---- the form ----
-const formOpen = ref(false);
-const sending = ref(false);
-const formError = ref<string | null>(null);
-const reports = ref<ConcernReportOption[]>([]);
-// The page the user came from (?from= on the Help button), else this page.
-const fromPage = ref(route.path);
+// ---- the form (hosted by the layout) ----
+const contact = useContactIms();
 
-async function loadReports() {
-  try {
-    const list = await expensesApi.list({ page: 1, pageSize: 50 });
-    reports.value = list.items.map((r) => ({
-      id: r.id,
-      title: r.referenceNo ?? `Draft ${reportTypeLabel[r.reportType]}`,
-      subtitle: [reportStatusLabel[r.status], r.dateFrom ? `${formatDate(r.dateFrom)} to ${formatDate(r.dateTo)}` : null, r.purpose].filter(Boolean).join(' · '),
-    }));
-  } catch {
-    reports.value = [];
-  }
-}
-
-function openForm() {
-  formError.value = null;
-  formOpen.value = true;
-  void refresh();
-  void loadReports();
-}
-
-function contactFromHere() {
-  fromPage.value = route.path;
-  openForm();
-}
-
-async function submit(input: SubmitConcernInput) {
-  sending.value = true;
-  formError.value = null;
-  try {
-    const concern = await supportApi.submit(input);
-    formOpen.value = false;
-    snack.success(`Sent to IMS as ${concern.referenceNo}.`);
-    void refresh();
-    if (view.value === 'Mine') await load();
-    else view.value = 'Mine';
-  } catch (err) {
-    formError.value = describeError(err, 'Unable to send the concern.');
-  } finally {
-    sending.value = false;
-  }
-}
+// A concern just sent from anywhere shows up under My concerns.
+watch(contact.submitted, () => {
+  if (view.value === 'Mine') void load();
+  else view.value = 'Mine';
+});
 
 // ---- one concern ----
 const detailOpen = ref(false);
@@ -197,7 +147,7 @@ watch(detailOpen, (open) => {
         </v-btn-toggle>
         <span v-if="result" class="card-meta">{{ result.total }} concern{{ result.total === 1 ? '' : 's' }}</span>
         <v-spacer />
-        <v-btn v-if="options?.enabled" class="press" color="primary" variant="flat" prepend-icon="mdi-message-alert-outline" @click="contactFromHere">
+        <v-btn v-if="options?.enabled" class="press" color="primary" variant="flat" prepend-icon="mdi-message-alert-outline" @click="contact.openContact({ page: route.path })">
           Contact IMS
         </v-btn>
       </div>
@@ -224,16 +174,6 @@ watch(detailOpen, (open) => {
       </div>
     </v-card>
 
-    <ContactImsDialog
-      v-model="formOpen"
-      :options="options"
-      :reports="reports"
-      :page="fromPage"
-      :app-version="APP_VERSION"
-      :saving="sending"
-      :error="formError"
-      @submit="submit"
-    />
     <ConcernDetailDialog
       v-model="detailOpen"
       :concern="detail"

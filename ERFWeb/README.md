@@ -18,6 +18,14 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-03
 
+- **Screenshots on Contact IMS concerns** (not yet committed). **Report a problem** (the message icon in the header,
+  desktop and phone, while Contact IMS is on) captures the page as the user sees it and opens the Contact IMS form
+  with it attached; the form also takes **Add image** and pasted screenshots (Ctrl+V), up to 3, shrunk in the browser
+  to JPEG (≤1600 px). They go **only as attachments of the IMS email** and are never stored in ERS; the SMS says how
+  many came by email. `POST /api/support/concerns` also accepts `multipart/form-data` with `screenshots` (PNG, JPEG or
+  WebP by their bytes, ≤2 MB each, Domain `SupportScreenshotRules`); the JSON form still works. The form now opens
+  from any page (one shared form in the layout). New SPA dependency `html-to-image` pinned to 1.11.11 (MIT). No
+  database script. API 0.17.0, SPA 0.30.0 (minor); deploy the backend, then the frontend.
 - **Contact IMS (concerns)** (PR #88). A signed-in user sends IMS a concern from the Help page
   (**Contact IMS**: category, subject, message, optionally one of their own reports; the page and ERS version go
   along). It is saved first, then sent by SMS (Lasius) and email (SMTP) to the recipients the System Administrator
@@ -1029,6 +1037,7 @@ the two that only read PDFs. QuestPDF is never removed.
 | **Work on PDF files that already exist**: merge or append (e.g. an R47 plus PDF receipts), split, import or reorder pages, overlay on a page ERFWeb did not make, page count | **PDFsharp** (QuestPDF cannot open existing PDFs) |
 | **Read the text of an uploaded PDF** (only the attendance sheet's form code, `Infrastructure/Expenses/PdfFormCodeReader`) | **PdfPig** (Apache-2.0); PDFsharp cannot extract text |
 | **Show a PDF receipt in the browser on phones and tablets** (SPA only, `src/shared/pdfPreview.ts`; desktop frames the PDF) | **pdf.js** (`pdfjs-dist`, Apache-2.0), pinned to exactly 4.10.38: 5.x needs newer browsers than some Android phones have. Loaded only when a PDF receipt is shown, in its own chunk with its worker; scripts in a PDF never run (`isEvalSupported: false`) |
+| **Capture the page for a Contact IMS concern** (SPA only, `features/support/screenshots.ts`) | **html-to-image** (MIT), pinned to exactly 1.11.11. Loaded only when Report a problem is selected; draws the page's own DOM in the browser, nothing leaves the page until the user sends the form |
 
 Switching the R47 engine: **Rules → Expense report (R47) → Format of the R47 → PDF engine**, then **Save rules**; the
 next R47 uses it, with no restart. Nothing else changes: same URL, same layout and pagination, same signature rule.
@@ -1816,6 +1825,17 @@ and result. "No run recorded yet" until the first run after this was deployed.
 Users reach IMS from inside ERS. **Help → Contact IMS** opens a form (category, subject, message, optionally one of
 their own reports); the page they came from and the ERS version are sent along. Script `033` must be applied first.
 
+**Screenshots:** **Report a problem** (message icon in the header on every signed-in page while Contact IMS is on)
+captures the visible part of the page (`features/support/screenshots.ts`, `html-to-image`; pop-ups and
+`data-no-capture` elements are left out; videos, PDF previews and images from other sites may come out blank) and opens
+the same form with it attached. In the form the user can also **Add image** or paste (Ctrl+V), up to 3 in all; each is
+shrunk in the browser to a JPEG at most 1600 px wide. They are sent with the concern as `multipart/form-data`, checked
+by Domain `SupportScreenshotRules` (PNG, JPEG or WebP by their bytes, ≤2 MB each, ≤3) and go **only as attachments of the
+recipients' email**: they are never stored, so recipients with SMS only do not see them (the SMS says "N screenshots by
+email"), and a failed email loses them while the concern itself is kept. The Rules card warns when no recipient has
+Email. The form is one shared component in the layout (`ContactImsHost`, `useContactIms`), opened from the header, the
+Help page and the Concerns page.
+
 **Setting it up (System Administrator):** **Rules → Notifications and sign-in → Contact IMS (concerns)**, stored as
 one JSON row `Support.ConcernRouting` in `app_settings` (Domain `SupportConcernRouting`, validated by
 `SupportConcernRoutingRules`, audited `SettingsChanged`). Off by default.
@@ -1844,7 +1864,7 @@ read from the Rules page on every request, so removing a recipient takes their a
 |---|---|---|
 | `GET /api/support/contact` | anyone (sign-in page) | Office phone and hours; empty while Contact IMS is off |
 | `GET /api/support/options` | signed in | On/off, office line, whether the caller answers concerns, daily limit and how many sent |
-| `POST /api/support/concerns` | signed in | Send a concern (503 `support_disabled` while off, 400 past the daily limit) |
+| `POST /api/support/concerns` | signed in | Send a concern: JSON, or `multipart/form-data` with up to 3 `screenshots` (emailed, not stored) (503 `support_disabled` while off, 400 past the daily limit or on a bad screenshot) |
 | `GET /api/support/concerns?view=Mine\|Open\|Closed` | signed in; Open/Closed for recipients and the System Administrator | List, paged |
 | `GET /api/support/concerns/{id}` | the sender, or who answers its category | The concern with its replies (and, for IMS, the messages sent) |
 | `POST /api/support/concerns/{id}/replies` | the sender, or who answers | Add to the thread; 409 once closed |

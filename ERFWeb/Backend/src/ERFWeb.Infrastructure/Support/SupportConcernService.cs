@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ERFWeb.Application.Common;
 using ERFWeb.Application.Features.Administration;
+using ERFWeb.Application.Features.Notifications;
 using ERFWeb.Application.Features.Support;
 using ERFWeb.Domain;
 using ERFWeb.Domain.Support;
@@ -55,7 +56,7 @@ public sealed class SupportConcernService(
             sent);
     }
 
-    public async Task<SupportConcernDto> SubmitAsync(SubmitConcernRequest request, CancellationToken ct = default)
+    public async Task<SupportConcernDto> SubmitAsync(SubmitConcernRequest request, IReadOnlyList<byte[]>? screenshots = null, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(request);
         var routing = await settings.GetSupportConcernRoutingAsync(ct);
@@ -64,10 +65,16 @@ public sealed class SupportConcernService(
             throw new ServiceUnavailableException("Contact IMS is switched off. Please call IMS.", "support_disabled");
         }
 
-        var errors = SupportConcernRules.Validate(request.Category, request.Subject, request.Message);
+        var shots = screenshots ?? [];
+        var errors = SupportConcernRules.Validate(request.Category, request.Subject, request.Message).ToDictionary(e => e.Key, e => new[] { e.Value });
+        if (SupportScreenshotRules.Error(shots) is { } screenshotError)
+        {
+            errors["screenshots"] = [screenshotError];
+        }
+
         if (errors.Count > 0)
         {
-            throw new ValidationException(errors.ToDictionary(e => e.Key, e => new[] { e.Value }));
+            throw new ValidationException(errors);
         }
 
         string? reportReferenceNo = null;
@@ -107,7 +114,7 @@ public sealed class SupportConcernService(
             await db.SaveChangesAsync(token);
             await audit.WriteAsync(new WorkflowAuditEntry(
                 SupportAuditEvents.ConcernSubmitted, null, user.UserId,
-                JsonSerializer.Serialize(new { concernId = row.Id, category = row.Category.ToString() })), token);
+                JsonSerializer.Serialize(new { concernId = row.Id, category = row.Category.ToString(), screenshots = shots.Count })), token);
             return row;
         }, ct);
 
@@ -115,12 +122,19 @@ public sealed class SupportConcernService(
         var link = SupportConcernTexts.ConcernUrl(smtp.Value.AppUrl, concern.Id);
         var recipients = SupportConcernRoutingRules.RecipientsFor(routing, concern.Category);
         var facts = new ConcernFacts(reference, concern.Category, concern.Subject, concern.Message, user.FullName,
-            reportReferenceNo, concern.Page, concern.AppVersion);
+            reportReferenceNo, concern.Page, concern.AppVersion, shots.Count);
+        // The screenshots exist only in this request: they go with the recipients' email and are then dropped.
+        var attachments = shots.Select((s, i) =>
+        {
+            var type = SupportScreenshotRules.ContentTypeOf(s)!;
+            return new EmailAttachment(SupportScreenshotRules.FileName(reference, i + 1, type), type, s);
+        }).ToList();
         await notifier.DeliverAsync(new SupportNotice(
             concern.Id, NewEvent, SupportConcernNotifier.RecipientsAudience,
             recipients.Where(r => r.Sms).Select(r => r.UserId).ToList(),
             recipients.Where(r => r.Email).Select(r => r.UserId).ToList(),
-            SupportConcernTexts.NewConcern(facts, link)));
+            SupportConcernTexts.NewConcern(facts, link),
+            attachments));
         if (routing.ConfirmToSender)
         {
             await notifier.DeliverAsync(new SupportNotice(
