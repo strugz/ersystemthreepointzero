@@ -6,6 +6,7 @@ import { useLayoutMode } from '@/shared/composables/useLayoutMode';
 import AuthenticatedLayout from '@/layouts/AuthenticatedLayout.vue';
 import HelpContent from '@/features/help/components/HelpContent.vue';
 import type { HelpVideoKey } from '@/features/help/topics';
+import { useSupportOptions } from '@/features/support/useSupportOptions';
 
 const route = useRoute();
 const router = useRouter();
@@ -28,6 +29,8 @@ const videos = computed<HelpVideoKey[]>(() => [
 function setTopic(id: string | null) {
   void router.replace({ query: { ...route.query, topic: id ?? undefined } });
 }
+
+const { options: support } = useSupportOptions();
 </script>
 
 <template>
@@ -38,6 +41,31 @@ function setTopic(id: string | null) {
         {{ videos.length > 2 ? 'How ERFWeb works, how to file an expense report, and how to do your other work in ERFWeb.' : 'How ERFWeb works, how to file an expense report, and what each expense category needs.' }}
       </span>
     </div>
+    <div v-if="support?.enabled" class="contact mb-4">
+      <v-icon icon="mdi-message-alert-outline" class="text-medium-emphasis" />
+      <span class="text-body-2">
+        Still stuck? Send IMS a concern; they answer by SMS and email.
+        <template v-if="support.officePhone">
+          Urgent: call <a :href="`tel:${support.officePhone.replace(/[^\d+]/g, '')}`">{{ support.officePhone }}</a>
+          <span v-if="support.officeHours" class="text-medium-emphasis"> ({{ support.officeHours }})</span>.
+        </template>
+      </span>
+      <v-spacer />
+      <v-btn class="press" variant="tonal" color="primary" :to="{ name: 'concerns', query: { new: '1', from: route.fullPath } }">Contact IMS</v-btn>
+    </div>
     <HelpContent :videos="videos" :topic-id="topicId" @update:topic-id="setTopic" />
   </AuthenticatedLayout>
 </template>
+
+<style scoped>
+.contact {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+</style>

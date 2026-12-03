@@ -570,3 +570,43 @@ public class EmailDelivery
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
 }
+
+/// <summary>A Contact IMS concern (script 033).</summary>
+public class SupportConcern
+{
+    public long Id { get; set; }
+    public long UserId { get; set; }
+    public ERFWeb.Domain.Support.ConcernCategory Category { get; set; }
+    public string Subject { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
+    public Guid? ReportId { get; set; }
+    public string? Page { get; set; }
+    public string? AppVersion { get; set; }
+    public ERFWeb.Domain.Support.ConcernStatus Status { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? ClosedAt { get; set; }
+    public long? ClosedByUserId { get; set; }
+}
+
+public class SupportConcernReply
+{
+    public long Id { get; set; }
+    public long ConcernId { get; set; }
+    public long UserId { get; set; }
+    public string Message { get; set; } = string.Empty;
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>One message sent about a concern, claimed once per (concern, event, channel, audience).</summary>
+public class SupportConcernDelivery
+{
+    public long Id { get; set; }
+    public long ConcernId { get; set; }
+    public string EventKey { get; set; } = string.Empty;
+    public string Channel { get; set; } = string.Empty;
+    public string Audience { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public int RecipientCount { get; set; }
+    public DateTimeOffset? SentAt { get; set; }
+    public string? FailureCode { get; set; }
+}

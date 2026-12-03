@@ -1,4 +1,5 @@
 import type { UserRole } from '@/features/auth/types';
+import type { ConcernCategory } from '@/shared/concernCategories';
 
 export type RoleGrantStatus = 'Active' | 'Revoked';
 
@@ -466,6 +467,29 @@ export interface SystemSettingsInput {
   loginLockoutMinutes: number;
   financeRules: FinanceRules;
   multiDepartment: MultiDepartmentSettings;
+  supportConcerns: SupportConcernRouting;
+}
+
+/** One account that receives Contact IMS concerns, by SMS, email or both, for some or all categories. */
+export interface SupportRecipient {
+  userId: number;
+  sms: boolean;
+  email: boolean;
+  /** Empty: every category. */
+  categories: ConcernCategory[];
+}
+
+/** Contact IMS (Rules page, one JSON row on the server). */
+export interface SupportConcernRouting {
+  enabled: boolean;
+  recipients: SupportRecipient[];
+  /** Send the sender an "IMS received your concern" SMS and email. */
+  confirmToSender: boolean;
+  /** Concerns one user may send in 24 hours (1 to 20). */
+  dailyLimitPerUser: number;
+  /** Shown on the form and the sign-in page. */
+  officePhone: string;
+  officeHours: string;
 }
 
 /** Reports charged to another department (for accounts allowed to on the user form). */

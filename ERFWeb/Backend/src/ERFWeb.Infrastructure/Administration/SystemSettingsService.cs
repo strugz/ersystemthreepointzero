@@ -7,6 +7,7 @@ using ERFWeb.Domain.Authentication;
 using ERFWeb.Domain.Expenses;
 using ERFWeb.Domain.Reporting;
 using ERFWeb.Domain.Scope;
+using ERFWeb.Domain.Support;
 using ERFWeb.Infrastructure.Persistence;
 using ERFWeb.Infrastructure.Reporting;
 using Microsoft.EntityFrameworkCore;
@@ -40,6 +41,9 @@ public static class SystemSettingKeys
 
     /// <summary>The Finance rules, one JSON row (<see cref="FinanceRuleSet"/>).</summary>
     public const string FinanceRules = "Business.FinanceRules";
+
+    /// <summary>Contact IMS, one JSON row (<see cref="SupportConcernRouting"/>).</summary>
+    public const string SupportConcernRouting = "Support.ConcernRouting";
 
     // The R47 format (Rules page). No built-in defaults: a key never saved falls back to the server's
     // R47Report settings in appsettings.json, so they are not in Defaults.
@@ -80,6 +84,7 @@ public static class SystemSettingKeys
         [FinanceRules] = FinanceRulesJson.Serialize(FinanceRuleSet.Default),
         [MultiDepartmentByName] = MultiDepartmentSettings.Default.ByName.ToString(),
         [MultiDepartmentRates] = MultiDepartmentSettings.Default.Rates.ToString(),
+        [SupportConcernRouting] = SupportConcernRoutingJson.Serialize(Domain.Support.SupportConcernRouting.Default),
     };
 }
 
@@ -129,7 +134,8 @@ public sealed class SystemSettingsService(
             Int(values, SystemSettingKeys.LoginMaxFailedAttempts),
             Int(values, SystemSettingKeys.LoginLockoutMinutes),
             FinanceRulesJson.Parse(Raw(values, SystemSettingKeys.FinanceRules)),
-            MultiDepartmentFrom(values));
+            MultiDepartmentFrom(values),
+            SupportConcernRoutingJson.Parse(Raw(values, SystemSettingKeys.SupportConcernRouting)));
     }
 
     public async Task<SystemSettingsDto> UpdateAsync(UpdateSystemSettingsRequest request, CancellationToken ct = default)
@@ -210,6 +216,19 @@ public sealed class SystemSettingsService(
         {
             incoming[SystemSettingKeys.MultiDepartmentByName] = multiDepartment.ByName.ToString();
             incoming[SystemSettingKeys.MultiDepartmentRates] = multiDepartment.Rates.ToString();
+        }
+
+        // And one that predates Contact IMS. Every recipient must be an existing account.
+        if (request.SupportConcerns is { } supportConcerns)
+        {
+            var routing = SupportConcernRoutingRules.Normalize(supportConcerns);
+            var ids = routing.Recipients.Select(r => r.UserId).ToList();
+            if (ids.Count > 0 && await db.Users.CountAsync(u => ids.Contains(u.Id), ct) != ids.Count)
+            {
+                throw new ValidationException("supportConcerns.recipients", "A recipient's account no longer exists; pick another.");
+            }
+
+            incoming[SystemSettingKeys.SupportConcernRouting] = SupportConcernRoutingJson.Serialize(routing);
         }
 
         await tx.ExecuteAsync(async token =>
@@ -315,6 +334,15 @@ public sealed class SystemSettingsService(
         return MultiDepartmentFrom(values);
     }
 
+    public async Task<SupportConcernRouting> GetSupportConcernRoutingAsync(CancellationToken ct = default)
+    {
+        var value = await db.AppSettings.AsNoTracking()
+            .Where(s => s.Key == SystemSettingKeys.SupportConcernRouting)
+            .Select(s => s.Value)
+            .FirstOrDefaultAsync(ct);
+        return SupportConcernRoutingJson.Parse(value);
+    }
+
     /// <summary>The saved multi-department rules; a value never saved or unknown is the default.</summary>
     private static MultiDepartmentSettings MultiDepartmentFrom(IReadOnlyDictionary<string, string> values) =>
         new(
@@ -392,6 +420,14 @@ public sealed class SystemSettingsService(
         if (r.FinanceRules is { } financeRules)
         {
             foreach (var (field, message) in FinanceRuleSetRules.Validate(financeRules))
+            {
+                errors[field] = [message];
+            }
+        }
+
+        if (r.SupportConcerns is { } supportConcerns)
+        {
+            foreach (var (field, message) in SupportConcernRoutingRules.Validate(supportConcerns))
             {
                 errors[field] = [message];
             }

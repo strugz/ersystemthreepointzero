@@ -1,10 +1,11 @@
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import type { RouteLocationRaw } from 'vue-router';
 import { useSessionStore } from '@/app/stores/session';
 import type { ThemePreference } from '@/app/theme';
 import { roleLabel } from '@/features/auth/labels';
 import { entitlementReaderRoles, hasAnyRole, rateNavRoles } from '@/features/entitlements/access';
+import { useSupportOptions } from '@/features/support/useSupportOptions';
 
 export interface NavItem {
   title: string;
@@ -32,7 +33,8 @@ const approvalsItem: NavItem = { title: 'Approvals', icon: 'mdi-check-decagram-o
 
 // Open to every signed-in user; kept out of the main nav so the phone bottom bar stays at four items.
 const wellnessNav: NavItem[] = [{ title: 'Healthy living', icon: 'mdi-heart-pulse', to: { name: 'random-quotes' }, exact: true }];
-const helpNav: NavItem[] = [{ title: 'Help', icon: 'mdi-help-circle-outline', to: { name: 'help' }, exact: true }];
+const helpItem: NavItem = { title: 'Help', icon: 'mdi-help-circle-outline', to: { name: 'help' }, exact: true };
+const concernsItem: NavItem = { title: 'Concerns', icon: 'mdi-message-text-outline', to: { name: 'concerns' }, exact: false };
 
 export const themeOptions: { value: ThemePreference; label: string; icon: string }[] = [
   { value: 'light', label: 'Light', icon: 'mdi-white-balance-sunny' },
@@ -47,6 +49,14 @@ export const themeOptions: { value: ThemePreference; label: string; icon: string
 export function useAppNavigation() {
   const session = useSessionStore();
   const router = useRouter();
+  const support = useSupportOptions();
+  watch(() => session.user?.userId, (id) => void support.ensure(id), { immediate: true });
+
+  // Concerns shows while Contact IMS is on, and always to those who answer concerns.
+  const helpNav = computed<NavItem[]>(() => {
+    const o = support.options.value;
+    return o && (o.enabled || o.canAnswer) ? [helpItem, concernsItem] : [helpItem];
+  });
 
   const isSignatory = computed(() => session.hasRole('SignatoryLevel1') || session.hasRole('SignatoryLevel2'));
 
@@ -111,7 +121,7 @@ export function useAppNavigation() {
       { label: 'Signatory structure', items: entitlementNav.value },
       { label: 'Administration', items: adminNav.value },
       { label: 'Wellness', items: wellnessNav },
-      { label: 'Help', items: helpNav },
+      { label: 'Help', items: helpNav.value },
     ].filter((g) => g.items.length > 0),
   );
 

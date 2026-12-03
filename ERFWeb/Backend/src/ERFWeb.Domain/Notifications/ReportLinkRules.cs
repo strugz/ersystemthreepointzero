@@ -14,10 +14,13 @@ public static class ReportLinkRules
     /// is set: it must be absolute https (http only for a loopback test host), without a query, fragment
     /// or login. A path such as <c>https://host/erfweb</c> is kept.
     /// </summary>
-    public static string? OpenUrl(string? appUrl, Guid reportId)
+    public static string? OpenUrl(string? appUrl, Guid reportId) =>
+        reportId == Guid.Empty || AppRoot(appUrl) is not { } root ? null : $"{root}/{OpenPath}/{reportId:D}";
+
+    /// <summary>The SPA address without a trailing slash, or null when it is not usable (rules as for <see cref="OpenUrl"/>).</summary>
+    public static string? AppRoot(string? appUrl)
     {
-        if (reportId == Guid.Empty
-            || !Uri.TryCreate(appUrl?.Trim(), UriKind.Absolute, out var root)
+        if (!Uri.TryCreate(appUrl?.Trim(), UriKind.Absolute, out var root)
             || !(root.Scheme == Uri.UriSchemeHttps || (root.Scheme == Uri.UriSchemeHttp && root.IsLoopback))
             || root.Query.Length > 0
             || root.Fragment.Length > 0
@@ -26,6 +29,6 @@ public static class ReportLinkRules
             return null;
         }
 
-        return $"{root.GetLeftPart(UriPartial.Path).TrimEnd('/')}/{OpenPath}/{reportId:D}";
+        return root.GetLeftPart(UriPartial.Path).TrimEnd('/');
     }
 }

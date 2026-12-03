@@ -16,6 +16,20 @@ See `../ER System 3.0/CLAUDE.md` context and the project documentation for the f
 Newest first. Every change to ERFWeb adds a line here and updates the matching section below (and the ERFWeb
 section of the root `CLAUDE.md`) in the same change.
 
+### 2026-12-03
+
+- **Contact IMS (concerns)** (not yet committed). A signed-in user sends IMS a concern from the Help page
+  (**Contact IMS**: category, subject, message, optionally one of their own reports; the page and ERS version go
+  along). It is saved first, then sent by SMS (Lasius) and email (SMTP) to the recipients the System Administrator
+  picks on **Rules → Notifications and sign-in → Contact IMS (concerns)** (per account: SMS, Email, categories;
+  on/off, sender confirmation, daily limit per user, office phone and hours). Everyone follows their own concerns on
+  the new **Concerns** page (`/concerns`, Help group in the navigation); recipients and the System Administrator
+  answer and close the open ones, and each reply reaches the other side by SMS and email. The sign-in page shows the
+  office phone while Contact IMS is on. Script `033` (`support_concerns`, `support_concern_replies`,
+  `support_concern_deliveries`; `SchemaVersion.Required` 33). API 0.16.0, SPA 0.29.0 (minor); apply `033`, deploy
+  the backend, then the frontend, then switch it on and add recipients on the Rules page. Maintenance script
+  `Database/maintenance/delete_support_concerns.sql` deletes test concerns (one, one sender's, or all).
+
 ### 2026-12-01
 
 - **Finance actions on the review page** (PR #87). Finance opening a report from the queue gets the
@@ -700,6 +714,7 @@ psql -d erfweb -f Database/029_user_vehicle.sql                # users.vehicle_m
 psql -d erfweb -f Database/030_expense_line_work_with_user_ids.sql # expense_lines.work_with_user_ids: accounts a line tags as Work With
 psql -d erfweb -f Database/031_user_fleet_card.sql             # users.has_fleet_card: Gas only for the fleet card reasons
 psql -d erfweb -f Database/032_multi_department_reports.sql     # reports charged to another department (user switch + report choice)
+psql -d erfweb -f Database/033_support_concerns.sql            # Contact IMS concerns, their replies and the SMS/email sent
 ```
 
 Run the scripts in order on a new database. `004` inserts into the `users.role` column that `006` drops, so it
@@ -753,6 +768,14 @@ Safe to re-run. `all_except_sysadmin` (default false) applies the lockout clear 
 account without an active `SystemAdministrator` role instead of one username (e.g. a common starting password for
 everyone); inactive accounts stay inactive and `delete_reports` is refused in that mode. The script header has a
 query that lists who it changes.
+
+**Deleting Contact IMS test concerns.** `Database/maintenance/delete_support_concerns.sql` (needs script `033`)
+deletes concerns with their replies and sent-message rows: set `target` in its `DECLARE` block to `reference` (one
+concern, `reference_no` such as `SUP-2026-000012`), `username` (every concern that account sent) or `all`.
+`delete_audit` (default true) also deletes the `Support.*` audit rows of those concerns; `turn_off` (default false)
+also deletes the `Support.ConcernRouting` setting, so Contact IMS is off with no recipients again. SMS and emails
+already sent cannot be called back. One `Support.ConcernsDeletedByScript` event is written and the result shows as a
+NOTICE; the header has a query that lists the concerns with their references. Safe to re-run, no rollback.
 
 **Test accounts.** `Database/maintenance/create_test_users.sql` creates `test.employee` (Employee), `test.l1`
 (Signatory Level 1) and `test.l2` (Signatory Level 2), all active in the department set by `department_code`
@@ -1272,7 +1295,7 @@ Rules enforced by the API (Domain `RoleRules` / `AccountRules`, unit-tested):
 | `GET/POST /api/admin/users`, `GET/PUT …/{id}`, `POST …/{id}/active`, `…/password`, `GET/POST/DELETE …/signature` (SystemAdministrator) | Register and maintain accounts; load or remove the signature printed on the R47 |
 | `POST /api/admin/users/{id}/roles` · `POST …/roles/{role}/revoke` (SystemAdministrator) | Grant, revoke |
 | `GET/POST/PUT /api/admin/master-data/{departments,cost-centers,currencies,sites,job-grades,fare-modes}` · `GET …/expense-categories` | Master data (deactivate, never delete). A job grade's code is fixed once created. Fare modes replace the legacy `dbo.tbFare` list. A cost center needs a department and carries `budgets` (`[{ year, amount }]`); saving sends the years to set or clear (`amount: null`) |
-| `GET/PUT /api/admin/settings` | Workflow rules (Level 2 threshold, SLAs, escalation), business rules (filing cut-off, receipt threshold, cooling period), notification switches, account email domains, the R47 REVIEWED BY and signature rule (`r47SignatureMode`: `ESignature` or `StatusOnly`), the sign-in lockout (`loginMaxFailedAttempts`, `loginLockoutMinutes`); stored in `app_settings` |
+| `GET/PUT /api/admin/settings` | Workflow rules (Level 2 threshold, SLAs, escalation), business rules (filing cut-off, receipt threshold, cooling period), notification switches, account email domains, the R47 REVIEWED BY and signature rule (`r47SignatureMode`: `ESignature` or `StatusOnly`), the sign-in lockout (`loginMaxFailedAttempts`, `loginLockoutMinutes`), Contact IMS (`supportConcerns`, see [Contact IMS](#contact-ims-concerns)); stored in `app_settings` |
 | `GET /api/signatures?status=Pending\|Approved` · `GET …/{userId}/image` · `POST …/{userId}/approve` · `POST …/{userId}/reject` (Finance) | Finance's review of signature images. Approve and reject send `{ uploadedAt, note? }` (the upload reviewed; a newer one answers 409). Rejecting removes the image. Your own signature answers 403 |
 | `GET /api/admin/crm/employees?search&includeInactive` · `GET …/{employeeId}` (SystemAdministrator) | CRM employee lookup for the user form (see CRM employee link) |
 | `GET /api/admin/audit?event&actorUserId&from&to` (SystemAdministrator, Finance) | Append-only audit trail |
@@ -1787,6 +1810,45 @@ type only). The **SLA reminders** card on the System Administrator's **Rules** p
 `GET /api/admin/reminders/status`) shows whether the server runs reminders (`Reminders:Enabled` and a valid
 `RunAt`), the run time and next run, whether email (`Smtp`) and SMS (`Lasius`) are set up, and the last run's time
 and result. "No run recorded yet" until the first run after this was deployed.
+
+## Contact IMS (concerns)
+
+Users reach IMS from inside ERS. **Help → Contact IMS** opens a form (category, subject, message, optionally one of
+their own reports); the page they came from and the ERS version are sent along. Script `033` must be applied first.
+
+**Setting it up (System Administrator):** **Rules → Notifications and sign-in → Contact IMS (concerns)**, stored as
+one JSON row `Support.ConcernRouting` in `app_settings` (Domain `SupportConcernRouting`, validated by
+`SupportConcernRoutingRules`, audited `SettingsChanged`). Off by default.
+
+- **Recipients:** up to 10 accounts, each with **SMS**, **Email** (at least one) and **Categories** (none = all:
+  Sign-in or account, Error or problem, Rates and rules, Report stuck, Other). Numbers and addresses come from the
+  account (`users.mobile_no`, `users.email`); the card warns when one is missing. Switching on needs a recipient.
+- **Tell the sender IMS received it** (on by default): an SMS and email confirmation with the reference.
+- **Concerns per user in 24 hours** (1 to 20, default 5): past it the form asks the user to call.
+- **IMS office phone and hours:** shown on the form, the Help page and the sign-in page while Contact IMS is on.
+
+**Flow:** the concern is saved with a reference `SUP-<year>-<id>` (Domain `SupportConcernRules`), then sent by SMS and
+email to the recipients of its category, as the SLA reminders send (gateways directly, sender `ERFWeb`, `Smtp:AppUrl`
+gives the email a link to `/concerns?id=<id>`). Each message is claimed once per (concern, event, channel, audience) in
+`support_concern_deliveries`, so a retried request never sends twice; a gateway not set up or down never fails the
+request, and the concern stays on the Concerns page. Logs and `workflow_audit` (`Support.*` events) hold ids and
+counts only, never the text, numbers or addresses. Test mode (`App:Mode` `Test`) sends everything to `App:TestRecipient`.
+
+**Concerns page** (`/concerns`, in the Help group of the navigation while Contact IMS is on or for those who answer):
+everyone sees **My concerns**; recipients see **Open** (oldest first) and **Closed** for their categories, and the System
+Administrator sees all. A concern opens as a conversation: the sender and IMS write in the same box and the other side
+gets each reply by SMS and email; IMS closes it (optionally with a closing note sent to the sender). Who may answer is
+read from the Rules page on every request, so removing a recipient takes their access away at once.
+
+| Endpoint | Who | Purpose |
+|---|---|---|
+| `GET /api/support/contact` | anyone (sign-in page) | Office phone and hours; empty while Contact IMS is off |
+| `GET /api/support/options` | signed in | On/off, office line, whether the caller answers concerns, daily limit and how many sent |
+| `POST /api/support/concerns` | signed in | Send a concern (503 `support_disabled` while off, 400 past the daily limit) |
+| `GET /api/support/concerns?view=Mine\|Open\|Closed` | signed in; Open/Closed for recipients and the System Administrator | List, paged |
+| `GET /api/support/concerns/{id}` | the sender, or who answers its category | The concern with its replies (and, for IMS, the messages sent) |
+| `POST /api/support/concerns/{id}/replies` | the sender, or who answers | Add to the thread; 409 once closed |
+| `POST /api/support/concerns/{id}/close` | who answers | Close with an optional note; 409 when already closed |
 
 ## Test mode (test-only deletes)
 

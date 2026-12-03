@@ -45,7 +45,7 @@ const { compact } = useLayoutMode();
 
 const { nav, navGroups, roleSummary, initials, logout } = useAppNavigation();
 
-const entitlementRouteNames = new Set(['scope', 'rate-profiles', 'rate-profile', 'approvals', 'delegations', 'report-review', 'finance-queue', 'verifications', 'cost-center-budgets', 'daily-meal-claims', 'random-quotes', 'more', 'change-password']);
+const entitlementRouteNames = new Set(['scope', 'rate-profiles', 'rate-profile', 'approvals', 'delegations', 'report-review', 'finance-queue', 'verifications', 'cost-center-budgets', 'daily-meal-claims', 'random-quotes', 'more', 'change-password', 'concerns']);
 
 
 // Open/closed navigation pane: a per-browser convenience, so storage failures just fall back to closed.

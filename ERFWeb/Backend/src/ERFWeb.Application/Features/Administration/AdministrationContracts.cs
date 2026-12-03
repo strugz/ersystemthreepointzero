@@ -6,6 +6,7 @@ using ERFWeb.Domain.Authentication;
 using ERFWeb.Domain.Expenses;
 using ERFWeb.Domain.Reporting;
 using ERFWeb.Domain.Scope;
+using ERFWeb.Domain.Support;
 
 namespace ERFWeb.Application.Features.Administration;
 
@@ -251,7 +252,8 @@ public sealed record SystemSettingsDto(
     int LoginMaxFailedAttempts,
     int LoginLockoutMinutes,
     FinanceRuleSet FinanceRules,
-    MultiDepartmentSettings MultiDepartment);
+    MultiDepartmentSettings MultiDepartment,
+    SupportConcernRouting SupportConcerns);
 
 public sealed record UpdateSystemSettingsRequest(
     decimal Level2ThresholdAmount,
@@ -272,7 +274,8 @@ public sealed record UpdateSystemSettingsRequest(
     int? LoginMaxFailedAttempts = null,
     int? LoginLockoutMinutes = null,
     FinanceRuleSet? FinanceRules = null,
-    MultiDepartmentSettings? MultiDepartment = null);
+    MultiDepartmentSettings? MultiDepartment = null,
+    SupportConcernRouting? SupportConcerns = null);
 
 public interface ISystemSettingsService
 {
@@ -296,6 +299,9 @@ public interface ISystemSettingsService
 
     /// <summary>The rules for reports charged to another department: saved values, else the defaults.</summary>
     Task<MultiDepartmentSettings> GetMultiDepartmentSettingsAsync(CancellationToken ct = default);
+
+    /// <summary>Contact IMS (on/off, recipients, limits, office line): saved values, else the defaults (off).</summary>
+    Task<SupportConcernRouting> GetSupportConcernRoutingAsync(CancellationToken ct = default);
 }
 
 // ---------- R47 designer ----------
