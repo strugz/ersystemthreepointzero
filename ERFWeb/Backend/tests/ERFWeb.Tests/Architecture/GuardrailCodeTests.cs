@@ -90,6 +90,15 @@ public class GuardrailCodeTests
         Assert.False(new AppModeOptions().IsTest, "App:Mode must default to Production.");
     }
 
+    [Fact]
+    public void Contact_IMS_needs_a_sign_in_except_the_office_line()
+    {
+        var type = Api.GetTypes().Single(t => t.Name == "SupportConcernsController");
+        Assert.NotEmpty(type.GetCustomAttributes<AuthorizeAttribute>());
+        var anonymous = Actions(type).Where(m => m.GetCustomAttributes<AllowAnonymousAttribute>().Any()).Select(m => m.Name);
+        Assert.Equal(["Contact"], anonymous);
+    }
+
     private static string[] RolesOf(string policy)
     {
         var options = new AuthorizationOptions();

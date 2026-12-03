@@ -11,9 +11,11 @@ import { adminApi } from '@/features/admin/api';
 import SettingsForm from '@/features/admin/components/SettingsForm.vue';
 import ReminderStatusCard from '@/features/admin/components/ReminderStatusCard.vue';
 import { rulesSectionOf } from '@/features/admin/types';
+import { useSupportOptions } from '@/features/support/useSupportOptions';
 import type { ReminderStatus, RulesSection, SystemSettings, SystemSettingsInput } from '@/features/admin/types';
 
 const snack = useSnackbar();
+const support = useSupportOptions();
 const { smAndDown } = useDisplay();
 const { compact } = useLayoutMode();
 const route = useRoute();
@@ -74,6 +76,8 @@ async function save(input: SystemSettingsInput) {
   try {
     settings.value = await adminApi.updateSettings(input);
     snack.success('Rules saved.');
+    // Contact IMS on/off and recipients drive the Concerns entry in the navigation.
+    void support.refresh();
   } catch (err) {
     snack.fromError(err, 'Unable to save the rules.');
     if (err instanceof ApiError) {

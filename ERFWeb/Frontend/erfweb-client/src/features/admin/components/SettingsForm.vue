@@ -6,10 +6,12 @@ import type {
   LodgingRateBasis,
   R47Format,
   RulesSection,
+  SupportConcernRouting,
   SystemSettings,
   SystemSettingsInput,
   WorkWithScope,
 } from '../types';
+import SupportConcernsSettings from './SupportConcernsSettings.vue';
 
 /** Workflow rules (approval thresholds, SLAs, filing cut-off, Finance rules, R47 reviewer and format, notifications, sign-in lockout). The parent owns the save. */
 const props = withDefaults(
@@ -47,7 +49,13 @@ const blank = (): SystemSettingsInput => ({
   loginLockoutMinutes: LOCKOUT.minutes.default,
   financeRules: blankFinanceRules(),
   multiDepartment: { byName: 'DepartmentWins', rates: 'MainDepartment' },
+  supportConcerns: blankSupportConcerns(),
 });
+
+// Same defaults as the server (Domain SupportConcernRouting.Default): off, no recipients.
+function blankSupportConcerns(): SupportConcernRouting {
+  return { enabled: false, recipients: [], confirmToSender: true, dailyLimitPerUser: 5, officePhone: '', officeHours: '' };
+}
 
 const BY_NAME_ITEMS = [
   { value: 'DepartmentWins', title: "The other department's approvers" },
@@ -179,6 +187,8 @@ function load(value: SystemSettings | null) {
       financeRules: { ...blankFinanceRules(), ...value.financeRules },
       // And for an API older than the multi-department rules.
       multiDepartment: { ...blank().multiDepartment, ...value.multiDepartment },
+      // And for an API older than Contact IMS.
+      supportConcerns: { ...blankSupportConcerns(), ...value.supportConcerns },
     } satisfies SystemSettingsInput);
   }
   snapshot = JSON.stringify(form);
@@ -241,9 +251,20 @@ const minutesError = computed(() => rangeError(form.loginLockoutMinutes, LOCKOUT
 const formatInvalid = computed(() => FORMAT_FIELDS.some((f) => formatError(f.key, f.max) !== null));
 // Same shape the server accepts (FinanceRuleSetRules): 24-hour HH:mm.
 const cutoffTimeError = computed(() => (/^([01]\d|2[0-3]):[0-5]\d$/.test(form.financeRules.cutoffTime.trim()) ? null : 'Enter a time, e.g. 12:00.'));
+// Same rules as the server (SupportConcernRoutingRules); the server is the authority.
+const supportError = computed(() => {
+  const s = form.supportConcerns;
+  if (s.recipients.some((r) => !r.userId)) return 'Pick an account for every recipient.';
+  if (s.recipients.some((r) => !r.sms && !r.email)) return 'Tick SMS, Email or both for every recipient.';
+  if (s.enabled && s.recipients.length === 0) return 'Add at least one recipient before switching Contact IMS on.';
+  return null;
+});
+const supportLimitError = computed(() => rangeError(form.supportConcerns.dailyLimitPerUser, { min: 1, max: 20 }, 'concerns'));
 const canSubmit = computed(
   () =>
     isDirty.value &&
+    !supportError.value &&
+    !supportLimitError.value &&
     !props.saving &&
     !localInvalid.value &&
     !fromInvalid.value &&
@@ -277,6 +298,13 @@ function submit() {
     out.r47Format[f.key] = form.r47Format[f.key].trim();
   }
   out.multiDepartment = { ...form.multiDepartment };
+  out.supportConcerns = {
+    ...form.supportConcerns,
+    recipients: form.supportConcerns.recipients.map((r) => ({ ...r, categories: [...r.categories] })),
+    dailyLimitPerUser: Number(form.supportConcerns.dailyLimitPerUser) || 0,
+    officePhone: form.supportConcerns.officePhone.trim(),
+    officeHours: form.supportConcerns.officeHours.trim(),
+  };
   emit('submit', out);
 }
 
@@ -794,6 +822,17 @@ defineExpose({ isDirty });
             />
           </v-col>
         </v-row>
+      </div>
+    </v-card>
+
+    <v-card v-show="shows('access')" class="mb-4">
+      <div class="card-h"><span class="card-t">Contact IMS (concerns)</span></div>
+      <div class="pa-4">
+        <SupportConcernsSettings
+          v-model="form.supportConcerns"
+          :field-errors="fieldErrors"
+          :local-error="supportError ?? supportLimitError"
+        />
       </div>
     </v-card>
 

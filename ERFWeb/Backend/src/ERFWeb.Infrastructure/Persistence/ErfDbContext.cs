@@ -34,6 +34,9 @@ public class ErfDbContext(DbContextOptions<ErfDbContext> options) : DbContext(op
     public DbSet<ReceiptAttachment> ReceiptAttachments => Set<ReceiptAttachment>();
     public DbSet<VerificationRequest> VerificationRequests => Set<VerificationRequest>();
     public DbSet<ReminderDelivery> ReminderDeliveries => Set<ReminderDelivery>();
+    public DbSet<SupportConcern> SupportConcerns => Set<SupportConcern>();
+    public DbSet<SupportConcernReply> SupportConcernReplies => Set<SupportConcernReply>();
+    public DbSet<SupportConcernDelivery> SupportConcernDeliveries => Set<SupportConcernDelivery>();
     public DbSet<SmsDelivery> SmsDeliveries => Set<SmsDelivery>();
     public DbSet<EmailDelivery> EmailDeliveries => Set<EmailDelivery>();
     public DbSet<LoginSecurity> LoginSecurities => Set<LoginSecurity>();
@@ -65,6 +68,8 @@ public class ErfDbContext(DbContextOptions<ErfDbContext> options) : DbContext(op
         builder.Properties<ExpenseCategory>().HaveConversion<string>().HaveMaxLength(24);
         builder.Properties<AttachmentDocumentType>().HaveConversion<string>().HaveMaxLength(32);
         builder.Properties<FormCodeCheck>().HaveConversion<string>().HaveMaxLength(16);
+        builder.Properties<Domain.Support.ConcernCategory>().HaveConversion<string>().HaveMaxLength(24);
+        builder.Properties<Domain.Support.ConcernStatus>().HaveConversion<string>().HaveMaxLength(16);
 
         // Money defaults to numeric(14,2) across the model.
         builder.Properties<decimal>().HavePrecision(14, 2);
@@ -343,6 +348,37 @@ public class ErfDbContext(DbContextOptions<ErfDbContext> options) : DbContext(op
             e.Property(x => x.Audience).HasMaxLength(16);
             e.Property(x => x.Status).HasMaxLength(16);
             e.HasOne<ExpenseReport>().WithMany().HasForeignKey(x => x.ReportId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<SupportConcern>(e =>
+        {
+            e.ToTable("support_concerns");
+            e.Property(x => x.Subject).HasMaxLength(120);
+            e.Property(x => x.Page).HasMaxLength(200);
+            e.Property(x => x.AppVersion).HasMaxLength(40);
+            e.HasIndex(x => new { x.Status, x.CreatedAt });
+            e.HasIndex(x => new { x.UserId, x.CreatedAt });
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<ExpenseReport>().WithMany().HasForeignKey(x => x.ReportId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.ClosedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<SupportConcernReply>(e =>
+        {
+            e.ToTable("support_concern_replies");
+            e.HasOne<SupportConcern>().WithMany().HasForeignKey(x => x.ConcernId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<SupportConcernDelivery>(e =>
+        {
+            e.ToTable("support_concern_deliveries");
+            e.HasIndex(x => new { x.ConcernId, x.EventKey, x.Channel, x.Audience }).IsUnique();
+            e.Property(x => x.EventKey).HasMaxLength(32);
+            e.Property(x => x.Channel).HasMaxLength(16);
+            e.Property(x => x.Audience).HasMaxLength(16);
+            e.Property(x => x.Status).HasMaxLength(16);
+            e.HasOne<SupportConcern>().WithMany().HasForeignKey(x => x.ConcernId).OnDelete(DeleteBehavior.Cascade);
         });
 
         b.Entity<SmsDelivery>(e =>

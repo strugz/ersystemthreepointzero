@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useSessionStore } from '@/app/stores/session';
 import { useThemeStore } from '@/app/stores/theme';
@@ -7,6 +7,8 @@ import { ApiError } from '@/shared/api/client';
 import { describeError } from '@/shared/composables/useSnackbar';
 import { appVersionLabel } from '@/shared/appVersion';
 import AppErsMark from '@/shared/ui/AppErsMark.vue';
+import { supportApi } from '@/features/support/api';
+import type { SupportContact } from '@/features/support/types';
 
 const session = useSessionStore();
 const theme = useThemeStore();
@@ -20,6 +22,16 @@ const loading = ref(false);
 const error = ref<string | null>(null);
 // The company crest's frame is navy; its light variant (white frame, same gold) is for navy and dark surfaces.
 const crestSrc = computed(() => (theme.isDark ? '/mdmpi-crest-light.png' : '/mdmpi-crest.png'));
+
+// The IMS office line, shown only while Contact IMS is on and a number is set; a failed load just hides it.
+const contact = ref<SupportContact | null>(null);
+onMounted(async () => {
+  try {
+    contact.value = await supportApi.contact();
+  } catch {
+    contact.value = null;
+  }
+});
 
 async function submit() {
   error.value = null;
@@ -108,6 +120,10 @@ async function submit() {
         <router-link class="login__health" :to="{ name: 'random-quotes' }">
           <v-icon icon="mdi-heart-pulse" size="16" /> Healthy living: today's quote
         </router-link>
+        <p v-if="contact?.officePhone" class="login__contact">
+          Cannot sign in? Call IMS at <a :href="`tel:${contact.officePhone.replace(/[^\d+]/g, '')}`">{{ contact.officePhone }}</a>
+          <span v-if="contact.officeHours"> ({{ contact.officeHours }})</span>
+        </p>
       </div>
 
       <div class="login__footer">
@@ -293,6 +309,12 @@ async function submit() {
 .login__health:hover {
   color: var(--navy);
   text-decoration: underline;
+}
+.login__contact {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-2);
 }
 .login__sub {
   margin: 4px 0 24px;

@@ -9,6 +9,7 @@ using ERFWeb.Application.Features.Expenses;
 using ERFWeb.Application.Features.Lookups;
 using ERFWeb.Application.Features.Notifications;
 using ERFWeb.Application.Features.Reporting;
+using ERFWeb.Application.Features.Support;
 using ERFWeb.Application.Features.Testing;
 using ERFWeb.Application.Features.Verification;
 using ERFWeb.Infrastructure.Administration;
@@ -23,6 +24,7 @@ using ERFWeb.Infrastructure.Notifications;
 using ERFWeb.Infrastructure.Persistence;
 using ERFWeb.Infrastructure.Reporting;
 using ERFWeb.Infrastructure.Services;
+using ERFWeb.Infrastructure.Support;
 using ERFWeb.Infrastructure.Testing;
 using ERFWeb.Infrastructure.Verification;
 using Microsoft.EntityFrameworkCore;
@@ -138,6 +140,10 @@ public static class DependencyInjection
         services.AddOptions<ReminderOptions>();
         services.AddScoped<IApprovalReminderService, ApprovalReminderService>();
         services.AddScoped<IReminderStatusService, ReminderStatusService>();
+
+        // Contact IMS: concerns to the Rules page recipients by SMS and email.
+        services.AddScoped<SupportConcernNotifier>();
+        services.AddScoped<ISupportConcernService, SupportConcernService>();
 
         // Test-only deletes of test data; refused unless App:Mode is Test.
         services.AddOptions<AppModeOptions>();

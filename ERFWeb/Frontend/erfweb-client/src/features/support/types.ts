@@ -1,0 +1,91 @@
+import type { ConcernCategory } from '@/shared/concernCategories';
+
+export type ConcernStatus = 'Open' | 'Closed';
+
+/** Mine: my own concerns. Open and Closed: the concerns I answer (Rules page recipient or System Administrator). */
+export type ConcernListView = 'Mine' | 'Open' | 'Closed';
+
+/** The IMS office line for the sign-in page; both null while Contact IMS is off. */
+export interface SupportContact {
+  officePhone: string | null;
+  officeHours: string | null;
+}
+
+export interface SupportOptions {
+  enabled: boolean;
+  officePhone: string | null;
+  officeHours: string | null;
+  /** A recipient on the Rules page, or the System Administrator. */
+  canAnswer: boolean;
+  dailyLimit: number;
+  sentLast24Hours: number;
+}
+
+export interface SubmitConcernInput {
+  category: ConcernCategory;
+  subject: string;
+  message: string;
+  reportId: string | null;
+  page: string | null;
+  appVersion: string | null;
+}
+
+export interface ConcernListItem {
+  id: number;
+  referenceNo: string;
+  category: ConcernCategory;
+  subject: string;
+  status: ConcernStatus;
+  senderName: string;
+  reportReferenceNo: string | null;
+  replyCount: number;
+  createdAt: string;
+  lastReplyAt: string | null;
+}
+
+export interface ConcernReply {
+  id: number;
+  authorName: string;
+  fromSender: boolean;
+  message: string;
+  createdAt: string;
+}
+
+/** One message sent about the concern: counts and status only. */
+export interface ConcernDelivery {
+  eventKey: string;
+  channel: 'SMS' | 'Email';
+  audience: 'Recipients' | 'Sender';
+  status: 'Sending' | 'Sent' | 'Failed' | 'Unconfirmed' | 'Skipped';
+  recipientCount: number;
+  sentAt: string | null;
+}
+
+export interface Concern {
+  id: number;
+  referenceNo: string;
+  category: ConcernCategory;
+  subject: string;
+  message: string;
+  status: ConcernStatus;
+  senderName: string;
+  senderPosition: string | null;
+  isMine: boolean;
+  reportId: string | null;
+  reportReferenceNo: string | null;
+  page: string | null;
+  appVersion: string | null;
+  createdAt: string;
+  closedAt: string | null;
+  closedByName: string | null;
+  canAnswer: boolean;
+  replies: ConcernReply[];
+  deliveries: ConcernDelivery[];
+}
+
+/** One of the sender's own reports, offered in the form. */
+export interface ConcernReportOption {
+  id: string;
+  title: string;
+  subtitle?: string;
+}
