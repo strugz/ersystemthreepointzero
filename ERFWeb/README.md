@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-03
 
-- **Help videos cover Contact IMS** (not yet committed). The filing video gets a **Getting help** part (Report a
+- **Help videos cover Contact IMS** (PR #90). The filing video gets a **Getting help** part (Report a
   problem, the Contact IMS form, screenshots, Concerns; now 8:02), the System Administrator video the **Contact IMS
   (concerns)** Rules card and answering a concern (now 10:07), and the Introduction's Need help? slide names Report a
   problem (6:26; `Document/ERS Introduction.mp4` copied again). New Help topics `help-report-problem`, `help-concerns`,
@@ -26,7 +26,7 @@ section of the root `CLAUDE.md`) in the same change.
   videos. Shots from the live site (names blurred); one real TEST concern was sent for them, SUP-2026-000003 (delete it
   with `delete_support_concerns.sql`). Same change fixes the Contact IMS form's **Report** picker, which sent the
   report's name instead of its ID (400 "not valid for ReportId"). Frontend only, SPA 0.30.1 (patch).
-- **Role guides cover Contact IMS** (not yet committed). `Document/ERFWeb Employee Filing Guide` gets a **Getting help:
+- **Role guides cover Contact IMS** (PR #90). `Document/ERFWeb Employee Filing Guide` gets a **Getting help:
   Contact IMS** section (Report a problem, Add image and paste, following replies under Concerns) and three Common
   problems rows; the **Administrator Guide** gets **Rules → Contact IMS (concerns)** (recipients, categories, limit,
   office phone), **Answer a concern** under Everyday tasks and three Common problems rows; the Signatory, Finance and
