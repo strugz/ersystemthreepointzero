@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-03
 
-- **Contact IMS (concerns)** (not yet committed). A signed-in user sends IMS a concern from the Help page
+- **Contact IMS (concerns)** (PR #88). A signed-in user sends IMS a concern from the Help page
   (**Contact IMS**: category, subject, message, optionally one of their own reports; the page and ERS version go
   along). It is saved first, then sent by SMS (Lasius) and email (SMTP) to the recipients the System Administrator
   picks on **Rules → Notifications and sign-in → Contact IMS (concerns)** (per account: SMS, Email, categories;
