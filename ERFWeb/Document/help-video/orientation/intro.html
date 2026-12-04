@@ -1,0 +1,42 @@
+<section id="intro">
+<style>
+#intro { justify-content: center; align-items: center; padding: 0; background: radial-gradient(ellipse at 50% 45%, #1A2848 0%, #0B101C 65%); }
+#intro .i-wrap { display: flex; flex-direction: column; align-items: center; }
+#intro .i-lockup { display: flex; align-items: center; gap: 56px; }
+#intro .i-logo { display: block; width: 230px; height: 230px; overflow: visible; }
+#intro .i-logo * { transform-box: fill-box; }
+#intro .i-logo .v { transform-origin: 50% 0; }
+#intro .i-logo .h { transform-origin: 0 50%; }
+#intro .i-logo .tile { transform-origin: 50% 50%; }
+#intro .i-mark { display: flex; gap: 6px; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 240px; font-weight: 700; line-height: 1; color: #F0F4FF; }
+#intro .i-mark span { display: block; }
+#intro .i-mark span:last-child { color: #E2B765; }
+#intro .i-line { width: 960px; height: 4px; margin-top: 56px; border-radius: 2px; background: linear-gradient(90deg, transparent, #E2B765 18%, #E2B765 82%, transparent); }
+#intro .i-sub { margin: 36px 0 0; font-family: 'Space Grotesk', Arial, sans-serif; font-size: 56px; font-weight: 600; color: #F0F4FF; white-space: nowrap; }
+#intro .i-roles { display: flex; gap: 10px; margin-top: 44px; }
+#intro .i-roles i { display: block; width: 150px; height: 10px; border-radius: 5px; transform-origin: left center; }
+</style>
+<div class="i-wrap">
+<div class="i-lockup">
+<!-- The app's "Ledger E" (Frontend AppErsMark.vue): navy tile, three white bars of an E, gold middle line. -->
+<svg class="i-logo" viewBox="0 0 64 64" aria-hidden="true">
+<defs>
+<clipPath id="i-clip"><rect width="64" height="64" rx="15"/></clipPath>
+<linearGradient id="i-shine" x1="0" x2="1" y1="0" y2="0">
+<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+</linearGradient>
+</defs>
+<rect class="tile" width="64" height="64" rx="15" fill="#16294a" stroke="#2C4372" stroke-width="0.8"/>
+<rect class="v" x="16" y="15" width="8" height="34" rx="1.5" fill="#fff"/>
+<rect class="h top" x="16" y="15" width="32" height="8" rx="1.5" fill="#fff"/>
+<rect class="h bottom" x="16" y="41" width="32" height="8" rx="1.5" fill="#fff"/>
+<rect class="gold" x="28" y="28" width="16" height="8" rx="1.5" fill="#e2b765"/>
+<g clip-path="url(#i-clip)"><rect class="shine" x="-40" y="-20" width="24" height="104" fill="url(#i-shine)" transform="rotate(20 32 32)"/></g>
+</svg>
+<div class="i-mark"><span>E</span><span>R</span><span>S</span></div>
+</div>
+<div class="i-line"></div>
+<p class="i-sub">Expense Report System</p>
+<div class="i-roles"><i style="background:#9CB8EF"></i><i style="background:#E2B765"></i><i style="background:#6FC7C0"></i><i style="background:#7FCF9A"></i><i style="background:#A3ABBD"></i></div>
+</div>
+</section>

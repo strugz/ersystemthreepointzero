@@ -52,6 +52,17 @@ section of the root `CLAUDE.md`) in the same change.
   `support_concern_deliveries`; `SchemaVersion.Required` 33). API 0.16.0, SPA 0.29.0 (minor); apply `033`, deploy
   the backend, then the frontend, then switch it on and add recipients on the Rules page. Maintenance script
   `Database/maintenance/delete_support_concerns.sql` deletes test concerns (one, one sender's, or all).
+- **ERS orientation video** (PR #91). `Document/ERS Orientation.mp4` is a narrated 1920x1080 video of
+  the 14-slide ERS orientation deck for training sessions: each item rises in as it is spoken, earlier ones dim,
+  and slides change with fades and slides. Same content as the Help page Introduction, in the deck's look; its "Where to get help" slide points to
+  **Contact IMS** on the Help page and the **Concerns** page for replies. Build
+  kit: `Document/help-video/orientation/` (`deck/` copy of the slides, `narration.py`, `render.js`, `frames.mjs`
+  drives a headless Chrome or Edge frame by frame, `make_video.py`). It opens with a 9.6-second animated title
+  (`intro.html`: the app's Ledger E logo builds bar by bar, then the ERS wordmark, title and role colours, music only). The logo also sits above the cover
+  title and in the top-right corner of every other slide (deck and video); in the video it glides from the opening
+  to the cover and from the cover to the corner instead of fading. Background music (a supplied stock
+  track through `MUSIC`, or `music.py`'s synthesized one) ducks under the voice. Not on the Help page; docs only, no version
+  change.
 
 ### 2026-12-01
 
@@ -932,6 +943,13 @@ by `Document/help-video/redact.py` before the build. To change a video, follow `
 are set: built from Vite's base path, or a full `https://` URL to a file server or CDN. `safeVideoUrl` plays only a same-site path or an `https://` URL; anything else
 shows "Video coming soon", and a file that fails to load shows "This video could not be loaded"; the written answers
 stay in both cases. Nothing is sent to the API.
+
+`Document/ERS Orientation.mp4` is a separate narrated video of the ERS orientation deck for training sessions,
+not played on the Help page. It is built by `Document/help-video/orientation/make_video.py` from the slides in
+`orientation/deck/` (`--stills` renders one picture per slide to check the layout first); its narration is in
+`orientation/narration.py`, one piece per slide item. It opens with an animated title (`orientation/intro.html`, drawn by `intro()` in `render.js`). Background music comes from `orientation/music.py` (or your
+own track in the `MUSIC` environment variable, repeated with crossfades; the current video uses a supplied stock track) and is lowered while the voice speaks; `--music-only` remixes it
+without rebuilding the frames.
 
 ## Reporting — R47 "EXPENSE REPORT" (plan Phase 3)
 

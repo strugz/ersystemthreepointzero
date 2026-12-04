@@ -26,6 +26,23 @@ Delete out\<name>\*.mp3 when narration changes (paced scenes use <scene>_<piece>
 Its HD copy is also kept as Document/ERS Introduction.mp4 for training sessions; copy it again after a
 rebuild.
 
+Orientation video (orientation/, not on the Help page): Document/ERS Orientation.mp4 narrates the ERS
+Orientation slide deck in the deck's own look. orientation/deck/ is a copy of the deck's files (deck.json,
+deck.css, slides/*.html; copy them again when the deck changes), narration.py holds one piece per slide item,
+render.js draws a slide at any moment of an item's entrance, frames.mjs screenshots it frame by frame in a
+headless Chrome or Edge (Node 22+), and make_video.py adds the voice, joins the slides with transitions and
+writes the video. From orientation/: python make_video.py --stills (one picture per slide in out/stills, to
+check the layout), then python make_video.py. Delete out\voice\<slide>_*.mp3 when that slide's narration changes.
+Background music: music.py writes an upbeat 112 bpm track from synthesized tones and drums (no licence needed); set MUSIC to an audio file to
+use your own (repeated with 4 s crossfades, no echo added). The current video uses a stock track the user
+supplied, "Uplifting and Inspiring Background Music For Videos & Presentations.mp3" (kept outside the repo). It sits at -21 LUFS and ducks under the voice (MUSIC_LUFS in make_video.py).
+The video opens with a 9.6-second animated title (intro.html, animated by intro() in render.js; INTRO in
+make_video.py), music only: the app's Ledger E logo (AppErsMark.vue) builds bar by bar, then the ERS wordmark,
+line, title and role colours; then it fades into the cover slide. The deck's slides carry the logo (cover-logo above the
+cover title, corner-logo top right on the others; deck.css); render.js glides it from the opening to the cover
+and, as the cover ends, into the corner, so it never fades between two places.
+python make_video.py --music-only mixes it again over out/narrated.mp4 without redrawing frames.
+
 Files
   scenes*.py     one entry per scene: (screenshot file, caption, narration text), in play order
   redact.py      blur boxes per screenshot (names, initials, approver, ERF no., CRM client, serial no.);
