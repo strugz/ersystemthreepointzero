@@ -52,7 +52,7 @@ section of the root `CLAUDE.md`) in the same change.
   `support_concern_deliveries`; `SchemaVersion.Required` 33). API 0.16.0, SPA 0.29.0 (minor); apply `033`, deploy
   the backend, then the frontend, then switch it on and add recipients on the Rules page. Maintenance script
   `Database/maintenance/delete_support_concerns.sql` deletes test concerns (one, one sender's, or all).
-- **ERS orientation video** (not yet committed). `Document/ERS Orientation.mp4` is a narrated 1920x1080 video of
+- **ERS orientation video** (PR #91). `Document/ERS Orientation.mp4` is a narrated 1920x1080 video of
   the 14-slide ERS orientation deck for training sessions: each item rises in as it is spoken, earlier ones dim,
   and slides change with fades and slides. Same content as the Help page Introduction, in the deck's look; its "Where to get help" slide points to
   **Contact IMS** on the Help page and the **Concerns** page for replies. Build
