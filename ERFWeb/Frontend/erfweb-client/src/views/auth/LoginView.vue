@@ -7,6 +7,7 @@ import { ApiError } from '@/shared/api/client';
 import { describeError } from '@/shared/composables/useSnackbar';
 import { appVersionLabel } from '@/shared/appVersion';
 import AppErsMark from '@/shared/ui/AppErsMark.vue';
+import AppMovedNotice from '@/shared/ui/AppMovedNotice.vue';
 import { supportApi } from '@/features/support/api';
 import type { SupportContact } from '@/features/support/types';
 
@@ -95,6 +96,7 @@ async function submit() {
             <span class="login__tagline">Expense Report System</span>
           </div>
         </div>
+        <AppMovedNotice />
         <h1 class="login__title">Sign in</h1>
         <p class="login__sub">Use your ER System username and password.</p>
 

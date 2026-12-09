@@ -18,6 +18,18 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-09
 
+- **New-address notice on the old site** (PR #95). Opened at `ersystemthreepointzero.onrender.com`,
+  the sign-in page and every signed-in page show **ERS has a new address: erf.mdmpi.com.ph** with a
+  **Go to erf.mdmpi.com.ph** button that opens the same page there (an old email link still lands on its
+  report). Nothing shows at the new address. `shared/siteAddress.ts`, `shared/ui/AppMovedNotice.vue`. Remove
+  both once the old address is switched off. Frontend only, SPA 0.31.0 (minor).
+- **Frontend live at https://erf.mdmpi.com.ph** (PR #95). Render custom domain with a GoDaddy CNAME
+  `erf` → `ersystemthreepointzero.onrender.com`; the server's `Cors:AllowedOrigins` lists both addresses, and
+  sign-in on iPhone Safari works there. Phases 1 and 2 of
+  [Move the frontend to a mdmpi.com.ph address](#move-the-frontend-to-a-mdmpicomph-address-fixes-sign-in-on-iphone)
+  are done; `Smtp:AppUrl` (phase 3) and switching off the old address (phase 4) are not yet. Same change corrects
+  that guide: after `CrossSiteCookies` is `false` the antiforgery cookie is `SameSite=Strict` (the session cookie
+  `Lax`); step 10 and the **Check** line said `lax` for both. Docs only, no version change.
 - **Level 2 no longer sees Scope and Rates either** (PR #94). **Signatory structure** (`/scope`, `/rates`)
   is now for Finance and the System Administrator only; the `EntitlementReader` policy answers 403 to signatories
   who hold neither role. No database script. API 0.17.2, SPA 0.30.4 (patch); deploy backend, then frontend.
@@ -1971,7 +1983,7 @@ of change in **Which steps do I follow?** and do only those steps.
 
 | Part | Where it runs | How it is updated |
 | --- | --- | --- |
-| **Frontend** (Vue SPA) | Render static site **https://ersystemthreepointzero.onrender.com** | Render builds it from the `master` branch of GitHub |
+| **Frontend** (Vue SPA) | Render static site **https://erf.mdmpi.com.ph** (custom domain; the old **https://ersystemthreepointzero.onrender.com** still works until phase 4 of [Move the frontend to a mdmpi.com.ph address](#move-the-frontend-to-a-mdmpicomph-address-fixes-sign-in-on-iphone)) | Render builds it from the `master` branch of GitHub |
 | **Backend** (ERFWeb API) | Windows server, folder `C:\inetpub\wwwroot\erf_web-app`, Windows Service **ERFWeb.Api** | `Publish-ErfWeb.cmd` on your PC, then `Deploy-ErfWeb.cmd` on the server |
 | **Public API address** | nginx at **https://sr.mdmpi.com.ph/erf** → the service at `http://192.168.4.206:5080/5081` | nginx forwards `/erf/*` to the API's `/api/*`, so the health check is `/erf/health` |
 | **Database** | PostgreSQL `erms_db` | SQL scripts in `ERFWeb/Database/`, run by hand |
@@ -2159,15 +2171,18 @@ access to the API server.
 **Phase 4: switch the old address off** (once everyone uses the new one, e.g. after a week)
 
 10. In `appsettings.json` remove `https://ersystemthreepointzero.onrender.com` from `Cors:AllowedOrigins` and set
-    `Authentication:CrossSiteCookies` to `false`, then `Restart-Service ERFWeb.Api`. The cookies become
-    `SameSite=Lax`, which also stops other sites from sending signed-in requests. The old address still shows
+    `Authentication:CrossSiteCookies` to `false`, then `Restart-Service ERFWeb.Api`. The session cookie becomes
+    `SameSite=Lax` and the antiforgery cookie `SameSite=Strict` (still sent, since both addresses are one site),
+    which also stops other sites from sending signed-in requests. The old address still shows
     the sign-in page but can no longer sign in.
 11. Update the old address in this README (**How it is set up**, **F. Check that it works**, the live settings
-    table), in the root `CLAUDE.md`, and in the role guides in `ERFWeb/Document`.
+    table), in the root `CLAUDE.md`, and in the role guides in `ERFWeb/Document`. Remove the old-address notice
+    (`shared/siteAddress.ts`, `shared/ui/AppMovedNotice.vue` and their two uses) unless the old address should
+    keep pointing people to the new one.
 
 **Check:** `curl.exe -s -D - -o NUL -H "Origin: https://erf.mdmpi.com.ph" https://sr.mdmpi.com.ph/erf/auth/antiforgery`
-shows `Access-Control-Allow-Origin: https://erf.mdmpi.com.ph`, and after step 10 the `Set-Cookie` line says
-`samesite=lax`.
+shows `Access-Control-Allow-Origin: https://erf.mdmpi.com.ph`, and after step 10 its `ERFWeb.Xsrf` `Set-Cookie`
+line says `samesite=strict` instead of `samesite=none`.
 
 **Go back:** at any phase, put the previous `Cors:AllowedOrigins`, `Authentication:CrossSiteCookies` and
 `Smtp:AppUrl` values back and `Restart-Service ERFWeb.Api`. The old address works again as long as it is listed and
