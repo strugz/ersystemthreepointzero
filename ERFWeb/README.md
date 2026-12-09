@@ -18,6 +18,19 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-09
 
+- **Committed SPA `.env` back to `VITE_APP_MODE=prod`** (PR #92). Commit `15b689a` left it at `test`,
+  and Render builds from this file, so the live site showed the red **TEST** chip and the System Administrator's
+  test-only **Delete** buttons (the API still refused the deletes while its `App:Mode` was `Production`). Use
+  `.env.local` for a test build. Frontend only, SPA 0.30.2 (patch).
+- **Guide: move the frontend to a mdmpi.com.ph address** (PR #92). iPhone, iPad and Mac Safari users
+  cannot sign in because Safari blocks the API's cross-site cookies (`onrender.com` → `sr.mdmpi.com.ph`). New
+  section [Move the frontend to a mdmpi.com.ph address](#move-the-frontend-to-a-mdmpicomph-address-fixes-sign-in-on-iphone)
+  in the Deployment guide: Render custom domain, DNS CNAME, both origins in `Cors:AllowedOrigins`, `Smtp:AppUrl`,
+  then `CrossSiteCookies: false`, with checks and a way back. The Troubleshooting row links to it. Docs only, no
+  version change.
+
+### 2026-12-09
+
 - **Committed SPA `.env` back to `VITE_APP_MODE=prod`** (not yet committed). Commit `15b689a` left it at `test`,
   and Render builds from this file, so the live site showed the red **TEST** chip and the System Administrator's
   test-only **Delete** buttons (the API still refused the deletes while its `App:Mode` was `Production`). Use
@@ -2102,6 +2115,68 @@ Settings that matter for the live site:
   once every application on that host is HTTPS-only.
 * Optional, Render static site → **Headers**: `/*` with `X-Content-Type-Options: nosniff`,
   `Referrer-Policy: strict-origin-when-cross-origin` and `X-Frame-Options: DENY`.
+
+### Move the frontend to a mdmpi.com.ph address (fixes sign-in on iPhone)
+
+**Why:** the frontend (`ersystemthreepointzero.onrender.com`) and the API (`sr.mdmpi.com.ph`) are two different
+sites, so the session and antiforgery cookies are third-party cookies. Safari on iPhone, iPad and Mac blocks all
+third-party cookies, so sign-in fails there; Chrome and Edge still allow them. Once the frontend has an address
+under `mdmpi.com.ph`, both are the same site (`mdmpi.com.ph`) and Safari keeps the cookies. No code change and no
+rebuild are needed: `VITE_API_BASE_URL` stays `https://sr.mdmpi.com.ph/erf`.
+
+The steps below keep the old address working until everyone has moved. `erf.mdmpi.com.ph` is a proposed name;
+use whatever IT agrees on and replace it everywhere below.
+
+**You need:** the Render dashboard, someone who can add a DNS record for `mdmpi.com.ph` (IT), and administrator
+access to the API server.
+
+**Phase 1: give the Render site the new address** (users notice nothing)
+
+1. Render dashboard → static site `ersystemthreepointzero` → **Settings → Custom Domains → Add Custom Domain**,
+   enter `erf.mdmpi.com.ph`, save. Render shows the DNS record to add, normally a **CNAME** `erf` →
+   `ersystemthreepointzero.onrender.com`.
+2. IT adds that CNAME record in the `mdmpi.com.ph` DNS. If the domain has a CAA record, it must allow the
+   certificate authority Render uses (Render's page says which).
+3. Back on Render, click **Verify** and wait until the domain shows as verified with a certificate (minutes to a
+   few hours, depending on DNS).
+4. Open **https://erf.mdmpi.com.ph**: the sign-in page and its version footer appear. Signing in does not work yet;
+   the API does not know the address.
+
+**Phase 2: let the API accept both addresses**
+
+5. On the server, open `C:\inetpub\wwwroot\erf_web-app\appsettings.json` and list both addresses:
+   ```json
+   "Cors": { "AllowedOrigins": [ "https://erf.mdmpi.com.ph", "https://ersystemthreepointzero.onrender.com" ] }
+   ```
+   Leave `Authentication:CrossSiteCookies` at `true` for now, so the old address still signs in on Chrome and Edge.
+   The same list also allows the R47 PDF to be framed by the new address (`frame-ancestors`).
+6. Administrator PowerShell: `Restart-Service ERFWeb.Api`, then check https://sr.mdmpi.com.ph/erf/health.
+7. Test on an **iPhone in Safari** at https://erf.mdmpi.com.ph: sign in, open a report, open the R47, add a receipt
+   photo, sign out. Then sign in on a PC in Chrome at both addresses.
+
+**Phase 3: move the links and the users**
+
+8. In the same `appsettings.json` set `Smtp:AppUrl` to `https://erf.mdmpi.com.ph`, then `Restart-Service ERFWeb.Api`.
+   New report and concern emails link to the new address; links in older emails still open the old one.
+9. Tell everyone the new address. Things the browser keeps per address start over once: saved passwords, the
+   light or dark theme, the daily quote, and a home-screen icon (add it again from the new address).
+
+**Phase 4: switch the old address off** (once everyone uses the new one, e.g. after a week)
+
+10. In `appsettings.json` remove `https://ersystemthreepointzero.onrender.com` from `Cors:AllowedOrigins` and set
+    `Authentication:CrossSiteCookies` to `false`, then `Restart-Service ERFWeb.Api`. The cookies become
+    `SameSite=Lax`, which also stops other sites from sending signed-in requests. The old address still shows
+    the sign-in page but can no longer sign in.
+11. Update the old address in this README (**How it is set up**, **F. Check that it works**, the live settings
+    table), in the root `CLAUDE.md`, and in the role guides in `ERFWeb/Document`.
+
+**Check:** `curl.exe -s -D - -o NUL -H "Origin: https://erf.mdmpi.com.ph" https://sr.mdmpi.com.ph/erf/auth/antiforgery`
+shows `Access-Control-Allow-Origin: https://erf.mdmpi.com.ph`, and after step 10 the `Set-Cookie` line says
+`samesite=lax`.
+
+**Go back:** at any phase, put the previous `Cors:AllowedOrigins`, `Authentication:CrossSiteCookies` and
+`Smtp:AppUrl` values back and `Restart-Service ERFWeb.Api`. The old address works again as long as it is listed and
+`CrossSiteCookies` is `true`; removing the custom domain on Render is not needed.
 
 ### Move the frontend to a mdmpi.com.ph address (fixes sign-in on iPhone)
 
