@@ -18,6 +18,11 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-09
 
+- **Level 1 no longer sees Scope and Rates** (PR #93). The **Signatory structure** menu group and the
+  `/scope` and `/rates` pages are for Level 2, Finance and the System Administrator only; the API's
+  `EntitlementReader` policy (every `GET /api/scope/*` and `/api/rates/*`) now answers 403 to a Level 1 who holds
+  none of those roles. Level 1 had read-only access to every scope assignment and rate profile in the company. No
+  database script. API 0.17.1, SPA 0.30.3 (patch); deploy backend, then frontend.
 - **Committed SPA `.env` back to `VITE_APP_MODE=prod`** (PR #92). Commit `15b689a` left it at `test`,
   and Render builds from this file, so the live site showed the red **TEST** chip and the System Administrator's
   test-only **Delete** buttons (the API still refused the deletes while its `App:Mode` was `Production`). Use
@@ -1541,14 +1546,14 @@ profile gets only that profile's lines; categories it does not define are zero.
 System Administrator changes them. The administrator holds no signatory role, so never sets scope they hold; the
 one self-interest guard left is that they cannot name themselves in a rate assignment (9.12). Grade, department
 and company targets stay open because the only administrator may share them. Older rows created under the
-previous Level 2 / Business Owner rules may still show `isBootstrap`. Signatories and Finance read scope and rates;
-every change is in the audit trail Finance reviews.
+previous Level 2 / Business Owner rules may still show `isBootstrap`. Level 2 and Finance read scope and rates
+(Level 1 does not, since 2026-12-09); every change is in the audit trail Finance reviews.
 
 | Endpoint (policy) | Purpose |
 | --- | --- |
-| `GET /api/scope/assignments` · `GET …/{id}` · `GET /api/scope/coverage?date` (signatories, Finance, System Administrator) | Read scope and who covers whom |
+| `GET /api/scope/assignments` · `GET …/{id}` · `GET /api/scope/coverage?date` (Level 2, Finance, System Administrator) | Read scope and who covers whom |
 | `POST /api/scope/assignments` · `PUT …/{id}` (System Administrator) | Create; edit any field (signatory, level, type, department, members, limit, dates, active) |
-| `GET /api/rates/profiles` · `GET …/{id}` · `GET /api/rates/assignments` · `GET /api/rates/resolve?userId&date` | Read profiles, versions, assignments, what applies to a person on a date |
+| `GET /api/rates/profiles` · `GET …/{id}` · `GET /api/rates/assignments` · `GET /api/rates/resolve?userId&date` (Level 2, Finance, System Administrator) | Read profiles, versions, assignments, what applies to a person on a date |
 | `POST/PUT /api/rates/profiles` · `POST …/{id}/lines` · `PUT …/{id}/lines/{lineId}` · `POST /api/rates/assignments` · `POST …/{id}/end` (System Administrator) | Maintain profiles, add or correct rate versions, assign and end |
 | `GET /api/lookups/departments` (any signed-in user) | Department picker |
 
