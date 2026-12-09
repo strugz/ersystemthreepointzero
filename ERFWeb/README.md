@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-09
 
-- **Level 2 no longer sees Scope and Rates either** (not yet committed). **Signatory structure** (`/scope`, `/rates`)
+- **Level 2 no longer sees Scope and Rates either** (PR #94). **Signatory structure** (`/scope`, `/rates`)
   is now for Finance and the System Administrator only; the `EntitlementReader` policy answers 403 to signatories
   who hold neither role. No database script. API 0.17.2, SPA 0.30.4 (patch); deploy backend, then frontend.
 - **Level 1 no longer sees Scope and Rates** (PR #93). The **Signatory structure** menu group and the
