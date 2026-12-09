@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-09
 
-- **Several profiles on one target** (not yet committed). A rate assignment now ends or clashes only with
+- **Several profiles on one target** (PR #98). A rate assignment now ends or clashes only with
   assignments of the **same profile** for the same target (`RateService.CreateAssignmentAsync` /
   `UpdateAssignmentAsync`, `RateAssignmentDialog.vue`). Before, a Meals profile could not be assigned to a job grade
   that already had a Lodging profile (409 overlap), and assigning it from a later date would have ended the Lodging
