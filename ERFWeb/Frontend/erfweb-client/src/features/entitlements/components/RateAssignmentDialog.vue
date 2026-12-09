@@ -11,12 +11,13 @@ import type { CreateRateAssignmentInput, DepartmentOption, PersonOption, RateAss
 
 /**
  * Assigns a profile to one target. The target type decides the single field sent (person, job
- * grade, department, or nothing for company-wide). An open assignment for the same target is
- * closed by the server. Starting before today while ending another assignment for the same target
- * needs the backdate override and a reason; a first assignment for a target only fills a gap.
+ * grade, department, or nothing for company-wide). An open assignment of this profile for the same
+ * target is closed by the server; other profiles on the target stay, since rates resolve per
+ * category. Starting before today while ending one needs the backdate override and a reason; a
+ * first assignment of the profile for a target only fills a gap.
  *
  * With `editing`, it corrects that assignment in place instead: the profile stays, a reason is
- * required, the period may not overlap another assignment for the same target, and the override is
+ * required, the period may not overlap another assignment of the profile for the target, and the override is
  * needed only when the correction changes a day before today.
  */
 const props = withDefaults(
@@ -94,7 +95,7 @@ const departmentItems = computed(() => props.departments.map((d) => ({ value: d.
 const gradeItems = computed(() => jobGradeItems(props.jobGrades, props.editing?.jobGrade));
 
 const sameTarget = (a: RateAssignment) => {
-  if (a.targetType !== form.targetType) return false;
+  if (a.profileId !== props.profileId || a.targetType !== form.targetType) return false;
   switch (form.targetType) {
     case 'Individual':
       return a.userId === form.userId;
@@ -107,7 +108,7 @@ const sameTarget = (a: RateAssignment) => {
   }
 };
 
-// Mirrors the server: the new assignment ends any for the same target that overlaps its period.
+// Mirrors the server: the new assignment ends any of this profile for the same target that overlaps its period.
 // With none, a past start only fills a gap (e.g. claims from before go-live).
 const replacesEarlierAssignment = computed(() => {
   if (!props.existing) return true;
@@ -275,9 +276,11 @@ function close() {
           </v-row>
 
           <p v-if="isEdit" class="text-caption text-medium-emphasis mb-2">
-            Corrects this assignment in place; filed reports keep their amounts. The period cannot overlap another assignment for the same target.
+            Corrects this assignment in place; filed reports keep their amounts. The period cannot overlap another assignment of this profile for the same target.
           </p>
-          <p v-else class="text-caption text-medium-emphasis mb-2">An open assignment for the same target is ended automatically.</p>
+          <p v-else class="text-caption text-medium-emphasis mb-2">
+            An open assignment of this profile for the same target is ended automatically. Other profiles on the target stay.
+          </p>
 
           <v-expand-transition>
             <div v-if="isBackdated">

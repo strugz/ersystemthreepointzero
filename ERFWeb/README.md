@@ -18,6 +18,12 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-09
 
+- **Several profiles on one target** (not yet committed). A rate assignment now ends or clashes only with
+  assignments of the **same profile** for the same target (`RateService.CreateAssignmentAsync` /
+  `UpdateAssignmentAsync`, `RateAssignmentDialog.vue`). Before, a Meals profile could not be assigned to a job grade
+  that already had a Lodging profile (409 overlap), and assigning it from a later date would have ended the Lodging
+  one. Rates already resolve per category, so both apply. No database script. API 0.17.4, SPA 0.31.2 (patch);
+  deploy backend, then frontend.
 - **Usernames ignore case at sign-in** (PR #97). `UserAuthenticator` matches the username
   without regard to case (exact match first if two accounts differ only in case) and keeps the lockout count under
   the account's stored username; creating an account refuses a username that differs from another only in case;
@@ -1564,11 +1570,13 @@ stay) with a required reason, audited as `Rates.LineCorrected`; its dates may no
 reports keep their own amounts, and the old values stay in `record_history`. A profile reaches a person by assignment,
 ranked Individual > Grade > Department > Company on the expense date (latest start first within a tier). Each
 category (and meal) takes its line from the highest-ranked profile that has one in force (Domain `RateRules.ResolveLines`),
-so a grade profile with only Lodging leaves the department's Meals profile in charge of meals. **Check who gets what**
+so a grade profile with only Lodging leaves the department's Meals profile in charge of meals. A target may hold
+several profiles at once (e.g. a grade's Lodging and Meals profiles); a new assignment ends only the open assignment of
+the **same profile** for that target. **Check who gets what**
 and `GET /api/rates/resolve` (`sources`) name the profile each line came from. **Edit** on an assignment (`PUT /api/rates/assignments/{id}`) corrects
 its target or dates in place (the profile stays) with a required reason, audited as `Rates.AssignmentCorrected`;
-its period may not overlap another assignment for the same target, and it needs `backdateOverride` only when it
-changes a day before today. A change that starts before today and replaces what is in force (a new version, a correction, an assignment that ends another for the same target) needs `backdateOverride` and a reason; the first rate line for a category/meal and the first assignment for a target may start in the past freely, e.g. to cover claims from before go-live.
+its period may not overlap another assignment of the same profile for the same target, and it needs `backdateOverride` only when it
+changes a day before today. A change that starts before today and replaces what is in force (a new version, a correction, an assignment that ends another of the same profile for the same target) needs `backdateOverride` and a reason; the first rate line for a category/meal and the first assignment for a target may start in the past freely, e.g. to cover claims from before go-live.
 `GET /api/lookups/my-rates?date=` gives the line editor the rates in force on that date. A person assigned a
 profile gets only that profile's lines; categories it does not define are zero.
 
