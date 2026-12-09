@@ -18,6 +18,10 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-09
 
+- **Usernames ignore case at sign-in** (PR #97). `UserAuthenticator` matches the username
+  without regard to case (exact match first if two accounts differ only in case) and keeps the lockout count under
+  the account's stored username; creating an account refuses a username that differs from another only in case;
+  `App:TestRecipient` ignores case. No database script. API 0.17.3 (patch); deploy backend only.
 - **R47 PDF readable on phones and tablets** (PR #96). Phone Chrome cannot show a PDF in a frame,
   so the R47 PDF page showed only a placeholder with the file's ID and an **Open** button. Below 960px the
   page now draws each R47 page as an image with pdf.js (`shared/pdfPreview.ts`, as the receipt check
@@ -1325,7 +1329,9 @@ grants in `user_roles` plus the implicit `Employee`.
 **Sign-in lockout (Phase 8.3):** five failed sign-ins in a row lock that username for 15 minutes (`login_security`;
 failures older than the lock time no longer count). The System Administrator changes both on **Rules → Sign-in
 security** (3 to 20 attempts, 1 to 1440 minutes; `Security.LoginMaxFailedAttempts` and `Security.LoginLockoutMinutes`
-in `app_settings`, Domain `LoginLockoutPolicy` / `LoginLockoutRules`); a change applies to the next lock. Unknown usernames are counted the same way, so a lockout never reveals
+in `app_settings`, Domain `LoginLockoutPolicy` / `LoginLockoutRules`); a change applies to the next lock. The count is
+kept under the account's stored username whatever case is typed (unknown names under their lower-case form), so another
+case gets no extra attempts. Unknown usernames are counted the same way, so a lockout never reveals
 whether an account exists. While locked, `POST /api/auth/login` answers **423** `account_locked` with how many minutes
 are left, without checking the password. A successful sign-in clears the count; an administrator's password reset
 unlocks the account. Each lockout writes `Auth.LockedOut` (username tried, never the password) to `workflow_audit`.
@@ -1361,6 +1367,10 @@ Rules enforced by the API (Domain `RoleRules` / `AccountRules`, unit-tested):
   Owner grants (both audited). The `countersigned_*` and `is_bootstrap` columns remain as history.
 - **No self-change (9.7).** An administrator cannot edit, deactivate, reset, or change roles on their own account.
   One administrator (`admin`) is enough; `admin2` from `006` is optional and can be deactivated.
+**Usernames ignore case:** sign-in finds the account whatever case is typed (`JDelaCruz`, `jdelacruz`); if two old
+accounts differ only in case, the exact match wins. A new account cannot differ from an existing one only in case
+("That username is already taken."). The account keeps the case it was created with. `App:TestRecipient` ignores case too.
+
 - **Stacking (section 3).** A System Administrator holds no transacting role; Finance cannot be a Signatory;
   Finance cannot be an Expense Verifier. Violations return 400 with `errors.role`.
 - **Separation of duties.** A System Administrator never sees report contents (`ReportAccessPolicy`) and never

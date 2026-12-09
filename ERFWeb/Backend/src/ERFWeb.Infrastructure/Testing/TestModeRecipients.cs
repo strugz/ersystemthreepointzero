@@ -20,14 +20,14 @@ public sealed class TestModeRecipients(ErfDbContext db, IOptions<AppModeOptions>
     /// <summary>The test account's mobile number and email, or nulls when it is not set up.</summary>
     public async Task<(string? MobileNo, string? Email)> ContactAsync(CancellationToken ct)
     {
-        var username = options.Value.TestRecipient?.Trim();
+        var username = options.Value.TestRecipient?.Trim().ToLowerInvariant();
         if (string.IsNullOrEmpty(username))
         {
             return (null, null);
         }
 
         var contact = await db.Users.AsNoTracking()
-            .Where(u => u.Username == username && u.IsActive)
+            .Where(u => u.Username.ToLower() == username && u.IsActive)
             .Select(u => new { u.MobileNo, u.Email })
             .FirstOrDefaultAsync(ct);
         return (Blank(contact?.MobileNo), Blank(contact?.Email));
