@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-09
 
-- **Level 1 no longer sees Scope and Rates** (not yet committed). The **Signatory structure** menu group and the
+- **Level 1 no longer sees Scope and Rates** (PR #93). The **Signatory structure** menu group and the
   `/scope` and `/rates` pages are for Level 2, Finance and the System Administrator only; the API's
   `EntitlementReader` policy (every `GET /api/scope/*` and `/api/rates/*`) now answers 403 to a Level 1 who holds
   none of those roles. Level 1 had read-only access to every scope assignment and rate profile in the company. No
