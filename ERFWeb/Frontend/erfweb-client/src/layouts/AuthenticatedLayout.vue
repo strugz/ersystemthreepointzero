@@ -7,6 +7,7 @@ import { useSessionStore } from '@/app/stores/session';
 import { useThemeStore } from '@/app/stores/theme';
 import DailyQuoteDialog from '@/features/wellness/components/DailyQuoteDialog.vue';
 import AppErsMark from '@/shared/ui/AppErsMark.vue';
+import AppMovedNotice from '@/shared/ui/AppMovedNotice.vue';
 import AppSnackbar from '@/shared/ui/AppSnackbar.vue';
 import { appVersionLabel } from '@/shared/appVersion';
 import { isTestMode } from '@/shared/appMode';
@@ -334,6 +335,7 @@ const lastCrumb = computed(() => props.crumbs[props.crumbs.length - 1]);
 
   <v-main>
     <div class="page page-enter" :class="{ 'page--narrow': narrow }">
+      <AppMovedNotice />
       <slot />
       <p class="app-version">{{ appVersionLabel }}</p>
     </div>
