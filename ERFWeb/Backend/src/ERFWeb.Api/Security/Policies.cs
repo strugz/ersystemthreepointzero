@@ -28,10 +28,9 @@ public static class Policies
         // Spec 9.10: Finance holds read-only oversight of the administrator's audit trail.
         options.AddPolicy(AuditReader, p => p.RequireRole(nameof(UserRole.SystemAdministrator), nameof(UserRole.Finance)));
 
-        // Flow 8: Level 2 and Finance read scope and rates (Level 1 does not, the user's decision of 2026-12-09);
+        // Flow 8: Finance reads scope and rates (signatories do not, the user's decision of 2026-12-09);
         // the System Administrator keeps both as administration settings and is the only one who changes them.
-        options.AddPolicy(EntitlementReader, p => p.RequireRole(
-            nameof(UserRole.SignatoryLevel2), nameof(UserRole.Finance), nameof(UserRole.SystemAdministrator)));
+        options.AddPolicy(EntitlementReader, p => p.RequireRole(nameof(UserRole.Finance), nameof(UserRole.SystemAdministrator)));
         options.AddPolicy(ScopeManager, p => p.RequireRole(nameof(UserRole.SystemAdministrator)));
         options.AddPolicy(RateManager, p => p.RequireRole(nameof(UserRole.SystemAdministrator)));
 
