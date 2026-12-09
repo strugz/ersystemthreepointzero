@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import type { RouteLocationRaw } from 'vue-router';
 import { useLayoutMode } from '@/shared/composables/useLayoutMode';
@@ -18,6 +18,7 @@ import { newIdempotencyKey } from '@/features/notifications/api';
 import { ApiError } from '@/shared/api/client';
 import { useSnackbar, describeError } from '@/shared/composables/useSnackbar';
 import { formatDateTime } from '@/shared/format';
+import { openPdf, renderPdfPage } from '@/shared/pdfPreview';
 
 const route = useRoute();
 const router = useRouter();
@@ -35,16 +36,56 @@ const crumbs: Crumb[] = [
 ];
 
 const pdfUrl = ref<string | null>(null);
+const pdfBlob = ref<Blob | null>(null);
 const loading = ref(true);
 const error = ref<string | null>(null);
 const frame = ref<HTMLIFrameElement | null>(null);
 // Phones: the landscape R47 is tiny at portrait width; turning the viewer a quarter turn lets it fill the
 // screen when the phone is held sideways, even with the phone's own rotation lock on.
 const rotated = ref(false);
-// Rotated, the viewer is wider than tall: fit the whole page and hide the viewer's own toolbar and thumbnails,
-// which would otherwise take the room (PDF open parameters; viewers that ignore them still show the page).
-const frameSrc = computed(() => (pdfUrl.value && compact.value && rotated.value ? `${pdfUrl.value}#toolbar=0&navpanes=0&view=Fit` : pdfUrl.value ?? undefined));
 const snack = useSnackbar();
+
+// Phones and tablets cannot frame a PDF (Android shows only a placeholder, iOS only page 1), so there
+// each page is drawn as an image with pdf.js, page 1 first. Desktop keeps the frame, which can print.
+const pageImages = ref<string[]>([]);
+const drawing = ref(false);
+const drawFailed = ref(false);
+let drawToken = 0;
+
+function clearPages() {
+  for (const u of pageImages.value) URL.revokeObjectURL(u);
+  pageImages.value = [];
+}
+
+async function drawPages() {
+  const token = ++drawToken;
+  const blob = pdfBlob.value;
+  clearPages();
+  drawFailed.value = false;
+  if (!blob || !compact.value) return;
+  drawing.value = true;
+  try {
+    const doc = await openPdf(blob);
+    try {
+      for (let n = 1; n <= doc.numPages; n++) {
+        const u = URL.createObjectURL(await renderPdfPage(doc, n));
+        if (token !== drawToken) {
+          URL.revokeObjectURL(u);
+          return;
+        }
+        pageImages.value = [...pageImages.value, u];
+      }
+    } finally {
+      void doc.destroy();
+    }
+  } catch {
+    if (token === drawToken) drawFailed.value = true;
+  } finally {
+    if (token === drawToken) drawing.value = false;
+  }
+}
+
+watch([pdfBlob, compact], () => void drawPages());
 
 const emails = ref<ReportEmailDelivery[]>([]);
 const emailing = ref(false);
@@ -115,6 +156,7 @@ async function loadPdf() {
   const blob = await reportingApi.fetchPdf(reportId);
   if (pdfUrl.value) URL.revokeObjectURL(pdfUrl.value);
   pdfUrl.value = URL.createObjectURL(blob);
+  pdfBlob.value = blob;
 }
 
 const action = ref<ApprovalActionKind | null>(null);
@@ -182,6 +224,8 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  drawToken++;
+  clearPages();
   if (pdfUrl.value) {
     URL.revokeObjectURL(pdfUrl.value);
   }
@@ -242,7 +286,14 @@ function print() {
         </v-btn>
       </div>
       <v-card class="pdf-card" :class="{ 'pdf-card--rotated': compact && rotated }">
-        <iframe :key="frameSrc" ref="frame" :src="frameSrc" title="Expense Report PDF" class="pdf-frame" />
+        <div v-if="compact" class="pdf-pages" role="document" aria-label="Expense Report PDF">
+          <v-progress-linear v-if="drawing && !pageImages.length" indeterminate color="primary" />
+          <v-alert v-else-if="drawFailed" type="warning" variant="tonal" density="compact">
+            The R47 could not be shown on this device. Use Download to open it.
+          </v-alert>
+          <img v-for="(src, i) in pageImages" :key="src" :src="src" :alt="`R47 page ${i + 1}`" class="pdf-page" />
+        </div>
+        <iframe v-else :key="pdfUrl ?? undefined" ref="frame" :src="pdfUrl ?? undefined" title="Expense Report PDF" class="pdf-frame" />
       </v-card>
     </template>
 
@@ -261,10 +312,21 @@ function print() {
   display: block;
   background: #525659;
 }
-@media (max-width: 959.98px) {
-  .pdf-frame {
-    height: 70vh;
-  }
+.pdf-pages {
+  height: 70vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: #525659;
+}
+.pdf-page {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: auto;
+  background: #fff;
 }
 .rotate-bar {
   display: flex;
@@ -281,7 +343,7 @@ function print() {
   height: calc(100dvh - 250px);
   container-type: size;
 }
-.pdf-card--rotated .pdf-frame {
+.pdf-card--rotated .pdf-pages {
   position: absolute;
   top: 0;
   left: 0;
@@ -289,5 +351,10 @@ function print() {
   height: 100cqw;
   transform-origin: top left;
   transform: translateX(100cqw) rotate(90deg);
+}
+/* Rotated, each page fits the viewer whole; the next page is a scroll away. */
+.pdf-card--rotated .pdf-page {
+  height: calc(100cqw - 16px);
+  object-fit: contain;
 }
 </style>
