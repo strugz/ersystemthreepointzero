@@ -313,14 +313,15 @@ public sealed class RateService(
             await EnsureTargetExistsAsync(target, token);
             Authorize(await context.ActorAsync(token), [target]);
 
-            // One assignment per target at a time: the open one is closed the day before the new one starts.
+            // One assignment of this profile per target at a time: the open one is closed the day before the
+            // new one starts. Other profiles on the target stay, since rates resolve per category.
             var sameTarget = await db.RateProfileAssignments
-                .Where(a => a.TargetType == target.Type && a.UserId == target.UserId && a.JobGrade == target.JobGrade && a.DepartmentId == target.DepartmentId)
+                .Where(a => a.RateProfileId == request.ProfileId && a.TargetType == target.Type && a.UserId == target.UserId && a.JobGrade == target.JobGrade && a.DepartmentId == target.DepartmentId)
                 .ToListAsync(token);
             var overlapping = sameTarget.Where(a => RateRules.Overlaps(a.EffectiveFrom, a.EffectiveTo, from, request.EffectiveTo)).ToList();
             if (overlapping.Any(a => a.EffectiveFrom >= from))
             {
-                throw new ConflictException("Another assignment for this target starts on or after that date. End or change it first.");
+                throw new ConflictException("Another assignment of this profile for this target starts on or after that date. End or change it first.");
             }
 
             // Backdating only needs the override when it cuts short an assignment already in force.
@@ -422,13 +423,13 @@ public sealed class RateService(
             Authorize(await context.ActorAsync(token), targetChanged ? [oldTarget, target] : [target]);
 
             var clash = await db.RateProfileAssignments.AsNoTracking()
-                .Where(a => a.Id != assignmentId && a.TargetType == target.Type && a.UserId == target.UserId && a.JobGrade == target.JobGrade && a.DepartmentId == target.DepartmentId)
+                .Where(a => a.Id != assignmentId && a.RateProfileId == entity.RateProfileId && a.TargetType == target.Type && a.UserId == target.UserId && a.JobGrade == target.JobGrade && a.DepartmentId == target.DepartmentId)
                 .Select(a => new { a.EffectiveFrom, a.EffectiveTo })
                 .ToListAsync(token);
             if (clash.FirstOrDefault(a => RateRules.Overlaps(a.EffectiveFrom, a.EffectiveTo, request.EffectiveFrom, request.EffectiveTo)) is { } other)
             {
                 throw new ConflictException(
-                    $"Another assignment for this target runs {other.EffectiveFrom:yyyy-MM-dd} to {(other.EffectiveTo is { } t ? t.ToString("yyyy-MM-dd") : "open")}. The dates cannot overlap it.");
+                    $"Another assignment of this profile for this target runs {other.EffectiveFrom:yyyy-MM-dd} to {(other.EffectiveTo is { } t ? t.ToString("yyyy-MM-dd") : "open")}. The dates cannot overlap it.");
             }
 
             var changedFrom = RateRules.AssignmentCorrectionStart(entity.EffectiveFrom, entity.EffectiveTo, request.EffectiveFrom, request.EffectiveTo, targetChanged);

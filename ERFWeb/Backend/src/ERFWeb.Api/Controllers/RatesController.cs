@@ -83,7 +83,7 @@ public sealed class RatesController(IRateService rates) : ControllerBase
         return StatusCode(StatusCodes.Status201Created, created);
     }
 
-    /// <summary>Corrects one assignment's target or dates; the period may not overlap another for the same target.</summary>
+    /// <summary>Corrects one assignment's target or dates; the period may not overlap another of the same profile for the same target.</summary>
     [HttpPut("assignments/{id:long}")]
     [Authorize(Policy = Policies.RateManager)]
     [ProducesResponseType<RateAssignmentDto>(StatusCodes.Status200OK)]
