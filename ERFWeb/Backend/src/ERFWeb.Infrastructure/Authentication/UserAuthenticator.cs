@@ -30,24 +30,34 @@ public sealed class UserAuthenticator(ErfDbContext db, IClock clock, IWorkflowAu
         // Longer than any username can be: refuse without keeping a lockout row for it.
         var tracked = normalized.Length <= AccountRules.MaxUsernameLength;
         var now = clock.UtcNow;
-        var security = tracked ? await db.LoginSecurities.FirstOrDefaultAsync(l => l.Username == normalized, ct) : null;
+
+        // Usernames match without regard to case; an exact match wins if two accounts differ only in case.
+        var key = normalized.ToLowerInvariant();
+        var user = tracked
+            ? await db.Users
+                .AsNoTracking()
+                .Where(u => u.Username.ToLower() == key)
+                .OrderBy(u => u.Username == normalized ? 0 : 1)
+                .FirstOrDefaultAsync(ct)
+            : null;
+
+        // Lockout is kept under the account's stored username (what the maintenance scripts clear), and under
+        // the lower-case form for unknown names, so typing another case does not get more attempts.
+        var lockoutKey = user?.Username ?? key;
+        var security = tracked ? await db.LoginSecurities.FirstOrDefaultAsync(l => l.Username == lockoutKey, ct) : null;
         if (security is { LockoutUntil: { } lockedUntil } && LoginLockoutRules.IsLocked(lockedUntil, now))
         {
             return new LoginResult(LoginOutcome.LockedOut, LockedUntil: lockedUntil);
         }
 
-        var user = await db.Users
-            .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Username == normalized && u.IsActive, ct);
-
-        if (user is null || !Pbkdf2PasswordHasher.Verify(user.PasswordHash, password))
+        if (user is not { IsActive: true } || !Pbkdf2PasswordHasher.Verify(user.PasswordHash, password))
         {
             if (!tracked)
             {
                 return new LoginResult(LoginOutcome.InvalidCredentials);
             }
 
-            var lockedNow = await RecordFailureAsync(normalized, security, now, ct);
+            var lockedNow = await RecordFailureAsync(lockoutKey, security, now, ct);
             return lockedNow is { } until
                 ? new LoginResult(LoginOutcome.LockedOut, LockedUntil: until)
                 : new LoginResult(LoginOutcome.InvalidCredentials);

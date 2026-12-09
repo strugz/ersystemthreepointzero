@@ -141,9 +141,11 @@ public sealed class UserAdminService(
         await EnsureCrmEmployeeExistsAsync(crmEmployeeId, ct);
 
         var username = request.Username.Trim();
+        var usernameKey = username.ToLowerInvariant();
         var created = await tx.ExecuteAsync(async token =>
         {
-            if (await db.Users.AnyAsync(u => u.Username == username, token))
+            // Sign-in ignores case, so two accounts may not differ only in case.
+            if (await db.Users.AnyAsync(u => u.Username.ToLower() == usernameKey, token))
             {
                 throw new ValidationException("username", "That username is already taken.");
             }
