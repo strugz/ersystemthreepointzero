@@ -18,12 +18,12 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-09
 
-- **New-address notice on the old site** (not yet committed). Opened at `ersystemthreepointzero.onrender.com`,
+- **New-address notice on the old site** (PR #95). Opened at `ersystemthreepointzero.onrender.com`,
   the sign-in page and every signed-in page show **ERS has a new address: erf.mdmpi.com.ph** with a
   **Go to erf.mdmpi.com.ph** button that opens the same page there (an old email link still lands on its
   report). Nothing shows at the new address. `shared/siteAddress.ts`, `shared/ui/AppMovedNotice.vue`. Remove
   both once the old address is switched off. Frontend only, SPA 0.31.0 (minor).
-- **Frontend live at https://erf.mdmpi.com.ph** (not yet committed). Render custom domain with a GoDaddy CNAME
+- **Frontend live at https://erf.mdmpi.com.ph** (PR #95). Render custom domain with a GoDaddy CNAME
   `erf` → `ersystemthreepointzero.onrender.com`; the server's `Cors:AllowedOrigins` lists both addresses, and
   sign-in on iPhone Safari works there. Phases 1 and 2 of
   [Move the frontend to a mdmpi.com.ph address](#move-the-frontend-to-a-mdmpicomph-address-fixes-sign-in-on-iphone)
