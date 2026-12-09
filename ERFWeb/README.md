@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-09
 
-- **Usernames ignore case at sign-in** (not yet committed). `UserAuthenticator` matches the username
+- **Usernames ignore case at sign-in** (PR #97). `UserAuthenticator` matches the username
   without regard to case (exact match first if two accounts differ only in case) and keeps the lockout count under
   the account's stored username; creating an account refuses a username that differs from another only in case;
   `App:TestRecipient` ignores case. No database script. API 0.17.3 (patch); deploy backend only.
