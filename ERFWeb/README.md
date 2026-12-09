@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-09
 
-- **R47 PDF readable on phones and tablets** (not yet committed). Phone Chrome cannot show a PDF in a frame,
+- **R47 PDF readable on phones and tablets** (PR #96). Phone Chrome cannot show a PDF in a frame,
   so the R47 PDF page showed only a placeholder with the file's ID and an **Open** button. Below 960px the
   page now draws each R47 page as an image with pdf.js (`shared/pdfPreview.ts`, as the receipt check
   does), page 1 first; **Rotate** turns the pages and fits each one whole. Desktop keeps the PDF frame and
