@@ -18,6 +18,11 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-09
 
+- **R47 PDF readable on phones and tablets** (PR #96). Phone Chrome cannot show a PDF in a frame,
+  so the R47 PDF page showed only a placeholder with the file's ID and an **Open** button. Below 960px the
+  page now draws each R47 page as an image with pdf.js (`shared/pdfPreview.ts`, as the receipt check
+  does), page 1 first; **Rotate** turns the pages and fits each one whole. Desktop keeps the PDF frame and
+  Print. `views/reports/ReportPdfView.vue`. Frontend only, SPA 0.31.1 (patch).
 - **New-address notice on the old site** (PR #95). Opened at `ersystemthreepointzero.onrender.com`,
   the sign-in page and every signed-in page show **ERS has a new address: erf.mdmpi.com.ph** with a
   **Go to erf.mdmpi.com.ph** button that opens the same page there (an old email link still lands on its
@@ -416,8 +421,8 @@ section of the root `CLAUDE.md`) in the same change.
   (960px and up) are unchanged. In the phone and tablet report editor the ⋮ menu is gone: a printer icon in the
   header opens the R47, **Reopen to edit** sits in the read-only banner that explains it, and only a draft keeps a ⋮
   (Delete report). The
-  **R47 PDF** page has a **Rotate** button on
-  phones that turns the viewer a quarter turn and fits the whole page, so the landscape form fills the screen when the
+  **R47 PDF** page draws its pages as images with pdf.js on phones and tablets (they cannot frame a PDF) and
+  has a **Rotate** button that turns the pages a quarter turn and fits each page whole, so the landscape form fills the screen when the
   phone is held sideways (even with rotation lock on). Phone expense line rows show what tapping does: a chevron when the
   line can be edited, and on the review screen the lower-amount arrow, with the hint "Tap a line marked … to lower its
   amount". Tablet and
