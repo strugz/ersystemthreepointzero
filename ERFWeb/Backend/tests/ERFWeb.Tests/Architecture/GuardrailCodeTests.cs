@@ -99,6 +99,14 @@ public class GuardrailCodeTests
         Assert.Equal(["Contact"], anonymous);
     }
 
+    [Fact]
+    public void Only_the_administrator_lists_MDMPI_App_collectors()
+    {
+        var type = Api.GetTypes().Single(t => t.Name == "AdminMdmpiAppController");
+        Assert.Contains(Policies.SystemAdministrator, type.GetCustomAttributes<AuthorizeAttribute>().Select(a => a.Policy));
+        Assert.DoesNotContain(Actions(type), m => m.GetCustomAttributes<AllowAnonymousAttribute>().Any());
+    }
+
     private static string[] RolesOf(string policy)
     {
         var options = new AuthorizationOptions();

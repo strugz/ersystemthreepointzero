@@ -28,6 +28,7 @@ public sealed class UserAdminService(
 {
     private const int MaxTextLength = 200;
     private const int MaxCrmEmployeeIdLength = 50;
+    private const int MaxMdmpiAppUsernameLength = 50;
     private const long MaxSignatureBytes = 2 * 1024 * 1024;
     private static readonly string[] SignatureContentTypes = ["image/png", "image/jpeg"];
 
@@ -132,6 +133,7 @@ public sealed class UserAdminService(
 
         ValidateProfile(request.FullName, request.Position, request.JobGrade, request.Email, request.MobileNo, request.CrmEmployeeId, errors);
         ValidateReviewedBy(request.R47ReviewedBy, errors);
+        ValidateMdmpiAppUsername(request.MdmpiAppUsername, errors);
         if (errors.Count > 0)
         {
             throw new ValidationException(errors);
@@ -153,6 +155,8 @@ public sealed class UserAdminService(
             await EnsureReferencesAsync(request.DepartmentId, request.CostCenterId, token);
             var otherDepartmentIds = await OtherDepartmentsAsync(request.OtherDepartmentIds, request.DepartmentId, [], token);
             await EnsureCrmLinkFreeAsync(crmEmployeeId, null, token);
+            var mdmpiAppUsername = Clean(request.MdmpiAppUsername);
+            await EnsureMdmpiAppLinkFreeAsync(mdmpiAppUsername, null, token);
             var jobGrade = await JobGradeCheck.RequireAsync(db, request.JobGrade, null, token);
 
             var entity = new User
@@ -171,6 +175,7 @@ public sealed class UserAdminService(
                 MultiDepartmentEnabled = request.MultiDepartmentEnabled,
                 OtherDepartmentIds = otherDepartmentIds,
                 CrmEmployeeId = crmEmployeeId,
+                MdmpiAppUsername = mdmpiAppUsername,
                 R47ReviewedBy = Clean(request.R47ReviewedBy),
                 IsActive = true,
                 MustChangePassword = true,
@@ -181,7 +186,7 @@ public sealed class UserAdminService(
 
             await audit.WriteAsync(new WorkflowAuditEntry(
                 AdminAuditEvents.UserCreated, null, user.UserId,
-                JsonSerializer.Serialize(new { userId = entity.Id, entity.Username, entity.FullName, entity.DepartmentId, entity.CrmEmployeeId, entity.R47ReviewedBy })), token);
+                JsonSerializer.Serialize(new { userId = entity.Id, entity.Username, entity.FullName, entity.DepartmentId, entity.CrmEmployeeId, entity.MdmpiAppUsername, entity.R47ReviewedBy })), token);
             return entity.Id;
         }, ct);
 
@@ -196,6 +201,7 @@ public sealed class UserAdminService(
         var errors = new Dictionary<string, string[]>();
         ValidateProfile(request.FullName, request.Position, request.JobGrade, request.Email, request.MobileNo, request.CrmEmployeeId, errors);
         ValidateReviewedBy(request.R47ReviewedBy, errors);
+        ValidateMdmpiAppUsername(request.MdmpiAppUsername, errors);
         if (errors.Count > 0)
         {
             throw new ValidationException(errors);
@@ -234,6 +240,14 @@ public sealed class UserAdminService(
             if (request.R47ReviewedBy is not null)
             {
                 entity.R47ReviewedBy = Clean(request.R47ReviewedBy);
+            }
+
+            // A client that predates the field sends none and keeps the link; an empty value removes it.
+            if (request.MdmpiAppUsername is not null)
+            {
+                var mdmpiAppUsername = Clean(request.MdmpiAppUsername);
+                await EnsureMdmpiAppLinkFreeAsync(mdmpiAppUsername, userId, token);
+                entity.MdmpiAppUsername = mdmpiAppUsername;
             }
 
             if (request.HasFleetCard is { } hasFleetCard)
@@ -496,6 +510,33 @@ public sealed class UserAdminService(
         }
     }
 
+    /// <summary>One MDMPI.App username links to one ERFWeb account, ignoring case (also enforced by a unique index).</summary>
+    private async Task EnsureMdmpiAppLinkFreeAsync(string? mdmpiAppUsername, long? exceptUserId, CancellationToken ct)
+    {
+        if (mdmpiAppUsername is null)
+        {
+            return;
+        }
+
+        var key = mdmpiAppUsername.ToLowerInvariant();
+        var holder = await db.Users.AsNoTracking()
+            .Where(u => u.MdmpiAppUsername != null && u.MdmpiAppUsername.ToLower() == key && u.Id != exceptUserId)
+            .Select(u => u.Username)
+            .FirstOrDefaultAsync(ct);
+        if (holder is not null)
+        {
+            throw new ValidationException("mdmpiAppUsername", $"That MDMPI.App username is already linked to the account {holder}.");
+        }
+    }
+
+    private static void ValidateMdmpiAppUsername(string? mdmpiAppUsername, Dictionary<string, string[]> errors)
+    {
+        if (mdmpiAppUsername is not null && mdmpiAppUsername.Trim().Length > MaxMdmpiAppUsernameLength)
+        {
+            errors["mdmpiAppUsername"] = [$"MDMPI.App username must be at most {MaxMdmpiAppUsernameLength} characters."];
+        }
+    }
+
     private static void ValidateReviewedBy(string? reviewedBy, Dictionary<string, string[]> errors)
     {
         if (reviewedBy is not null && reviewedBy.Trim().Length > SystemSettingKeys.R47ReviewedByMaxLength)
@@ -520,6 +561,7 @@ public sealed class UserAdminService(
         u.MultiDepartmentEnabled,
         OtherDepartmentIds = u.OtherDepartmentIds.ToList(),
         u.CrmEmployeeId,
+        u.MdmpiAppUsername,
         u.R47ReviewedBy,
     };
 }

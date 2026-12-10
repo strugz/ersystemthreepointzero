@@ -8,6 +8,7 @@ using ERFWeb.Application.Common;
 using ERFWeb.Infrastructure;
 using ERFWeb.Infrastructure.Crm;
 using ERFWeb.Infrastructure.Expenses;
+using ERFWeb.Infrastructure.MdmpiApp;
 using ERFWeb.Infrastructure.Notifications;
 using ERFWeb.Infrastructure.Reporting;
 using ERFWeb.Infrastructure.Testing;
@@ -96,7 +97,9 @@ if ((config.GetSection("Attachments:AllowedContentTypes").Get<string[]>() ?? [])
     throw new InvalidOperationException("Configuration key 'Attachments:AllowedContentTypes' must list at least one MIME type in appsettings.json.");
 }
 
-builder.Services.AddErfWebInfrastructure(connectionString);
+// MDMPI.App's database (Collection activity on the Field calendar): optional. Without ConnectionStrings:MdmpiApp
+// the API starts and the calendar says the Collection part is not configured.
+builder.Services.AddErfWebInfrastructure(connectionString, config["ConnectionStrings:MdmpiApp"]);
 builder.Services.Configure<R47ReportOptions>(config.GetSection(R47ReportOptions.SectionName));
 builder.Services.Configure<AttachmentOptions>(config.GetSection(AttachmentOptions.SectionName));
 
@@ -116,6 +119,10 @@ builder.Services.Configure<SmtpOptions>(config.GetSection(SmtpOptions.SectionNam
 // CRM employee lookup: optional in the same way. Without Crm:BaseUrl and Crm:ApiKey the API starts and the
 // Add User CRM search answers "CRM lookup is not configured" (503); accounts can still be saved unlinked.
 builder.Services.Configure<CrmOptions>(config.GetSection(CrmOptions.SectionName));
+
+// MDMPI.App's Firebase users: optional. Without MdmpiAppFirebase:CredentialFile the user form only skips the
+// name, mobile and email prefill for collectors.
+builder.Services.Configure<MdmpiAppFirebaseOptions>(config.GetSection(MdmpiAppFirebaseOptions.SectionName));
 
 // Daily SLA reminders: off unless Reminders:Enabled is true, so only the server sends them.
 builder.Services.Configure<ReminderOptions>(config.GetSection(ReminderOptions.SectionName));

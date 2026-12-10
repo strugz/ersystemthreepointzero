@@ -115,6 +115,7 @@ async function saveProfile(input: CreateUserInput) {
       hasFleetCard: input.hasFleetCard,
       multiDepartmentEnabled: input.multiDepartmentEnabled,
       otherDepartmentIds: input.otherDepartmentIds,
+      mdmpiAppUsername: input.mdmpiAppUsername,
       rowVersion: user.value.rowVersion,
     });
     editOpen.value = false;
@@ -311,6 +312,10 @@ async function revoke(grant: RoleGrant, note: string | null) {
               <div class="field">
                 <span class="lbl">CRM employee</span>
                 <span class="val mono" :class="{ muted: !user.crmEmployeeId }">{{ user.crmEmployeeId || 'Not linked' }}</span>
+              </div>
+              <div class="field">
+                <span class="lbl">MDMPI.App username</span>
+                <span class="val mono" :class="{ muted: !user.mdmpiAppUsername }">{{ user.mdmpiAppUsername || 'Not linked' }}</span>
               </div>
               <div class="field">
                 <span class="lbl">Reviewed by (R47)</span>

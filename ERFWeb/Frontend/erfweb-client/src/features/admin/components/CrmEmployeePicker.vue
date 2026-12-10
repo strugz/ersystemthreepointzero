@@ -15,8 +15,10 @@ const props = withDefaults(
     modelValue: string | null;
     disabled?: boolean;
     errorMessages?: string[];
+    /** Text to start a search with while the account is unlinked (e.g. the picked collector's surname). */
+    suggest?: string | null;
   }>(),
-  { disabled: false, errorMessages: undefined },
+  { disabled: false, errorMessages: undefined, suggest: null },
 );
 
 const emit = defineEmits<{
@@ -29,6 +31,7 @@ const MIN_SEARCH = 2;
 const DEBOUNCE_MS = 350;
 
 const search = ref('');
+const menu = ref(false);
 const includeInactive = ref(false);
 const results = ref<CrmEmployee[]>([]);
 const loading = ref(false);
@@ -118,6 +121,16 @@ function schedule() {
 }
 
 watch(search, schedule);
+
+// A suggestion only searches and opens the list; the admin still picks the person (names are never matched automatically).
+watch(
+  () => props.suggest,
+  (term) => {
+    if (!term?.trim() || props.modelValue || props.disabled) return;
+    search.value = term.trim();
+    menu.value = true;
+  },
+);
 watch(includeInactive, () => {
   results.value = [];
   schedule();
@@ -143,6 +156,7 @@ const noDataText = computed(() =>
     <v-col cols="12" sm="8">
       <v-autocomplete
         v-model:search="search"
+        v-model:menu="menu"
         :model-value="modelValue"
         :items="items"
         item-props

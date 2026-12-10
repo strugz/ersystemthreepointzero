@@ -571,13 +571,14 @@ const approvingTopics: TopicEntry[] = [
   {
     id: 'approve-crm',
     group: 'Reviewing a report',
-    question: 'How do I use the CRM calendar?',
+    question: 'How do I use the Field calendar (CRM calendar)?',
     start: 105.5,
     answer: [
       "Before you approve, compare the employee's CRM activities and leave, day by day, with the expense lines.",
+      'For a collector it also lists the visits, deposits and CWT pick-ups they logged in MDMPI.App, marked Collection.',
       'A warning appears when an expense line falls on a leave or holiday day.',
     ],
-    keywords: 'crm calendar activities leave holiday visit warning',
+    keywords: 'crm field calendar activities leave holiday visit warning collection collector mdmpi deposit',
   },
   {
     id: 'approve-steps',

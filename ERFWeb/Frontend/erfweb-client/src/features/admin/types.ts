@@ -92,6 +92,8 @@ export interface UserDetail {
   /** May charge a report to one of otherDepartments, whose signatories then approve it. Absent from an older API. */
   multiDepartmentEnabled?: boolean;
   otherDepartments?: { id: number; name: string }[];
+  /** The collector's MDMPI.App (Firebase) username for the Field calendar; null when unlinked. Absent from an older API. */
+  mdmpiAppUsername?: string | null;
 }
 
 /** Where a signature image stands: none on file, waiting for Finance, or approved to print on the R47. */
@@ -206,6 +208,23 @@ export interface UserProfileInput {
   multiDepartmentEnabled: boolean;
   /** Kept while the switch is off, so switching it back on restores them. */
   otherDepartmentIds: number[];
+  /** Empty string removes the MDMPI.App link. */
+  mdmpiAppUsername: string;
+}
+
+/** A collector MDMPI.App has Collection activity for; linkedToUsername names the ERFWeb account already linked. */
+/** A collector's name, mobile and email from MDMPI.App's Firebase, to prefill the user form; any may be null. */
+export interface MdmpiAppUserProfile {
+  fullName: string | null;
+  mobileNo: string | null;
+  email: string | null;
+}
+
+export interface MdmpiAppCollector {
+  username: string;
+  name: string | null;
+  lastActivityOn: string | null;
+  linkedToUsername: string | null;
 }
 
 /** A CRM user from the CRM employee lookup; only employeeId is stored, the rest is for display. */

@@ -63,6 +63,21 @@ export interface CrmCalendarEntry {
   claimedOnThisReport: boolean;
   /** A whole-day leave or other activity from the CRM calendar (VL, SL, Holiday, ...); never claimable. */
   isLeave: boolean;
+  /**
+   * Where the entry comes from. Collection: a visit (activityType Field or Deferred), a deposit or a CWT pick-up
+   * the collector logged in MDMPI.App; amount and area are set, role is Collector. Absent from an older API (CRM).
+   */
+  source?: CalendarSource;
+  amount?: number | null;
+  area?: string | null;
+}
+
+export type CalendarSource = 'Crm' | 'Collection';
+
+/** How one source of the Field calendar fared; one failing never hides the other. */
+export interface CalendarSourceState {
+  source: CalendarSource;
+  state: 'Shown' | 'NotLinked' | 'NotConfigured' | 'Unavailable' | 'LinkStale';
 }
 
 export interface CrmCalendarDay {
@@ -73,11 +88,15 @@ export interface CrmCalendarDay {
   timeOff: boolean;
 }
 
-/** The claimant's CRM calendar over the report period; linked is false when the account has no CRM link. */
+/**
+ * The claimant's Field calendar over the report period: CRM activities and MDMPI.App Collection activity.
+ * linked is true when the account has a CRM link; sources says how each source fared (absent from an older API).
+ */
 export interface CrmCalendar {
   linked: boolean;
   employeeName: string;
   dateFrom: string | null;
   dateTo: string | null;
   days: CrmCalendarDay[];
+  sources?: CalendarSourceState[];
 }

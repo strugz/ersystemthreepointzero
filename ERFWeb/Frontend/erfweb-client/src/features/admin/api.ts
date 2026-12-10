@@ -16,6 +16,8 @@ import type {
   FareMode,
   FareModeInput,
   GrantRoleInput,
+  MdmpiAppCollector,
+  MdmpiAppUserProfile,
   PagedResult,
   R47Design,
   R47DesignPreviewInput,
@@ -81,6 +83,11 @@ export const adminApi = {
   searchCrmEmployees: (search: string, includeInactive = false) =>
     api.get<PagedResult<CrmEmployee>>(`/admin/crm/employees${qs({ search, includeInactive, pageSize: 20 })}`),
   getCrmEmployee: (employeeId: string) => api.get<CrmEmployee>(`/admin/crm/employees/${encodeURIComponent(employeeId)}`),
+
+  // ---- MDMPI.App collectors (the server reads mdmpi_app_db) -----------------
+  mdmpiAppCollectors: () => api.get<MdmpiAppCollector[]>('/admin/mdmpi-app/collectors'),
+  mdmpiAppCollectorProfile: (username: string) =>
+    api.get<MdmpiAppUserProfile>(`/admin/mdmpi-app/collectors/${encodeURIComponent(username)}/profile`),
 
   // ---- master data ---------------------------------------------------------
   departments: (includeInactive = true) => api.get<Department[]>(`${md}/departments${qs({ includeInactive })}`),
