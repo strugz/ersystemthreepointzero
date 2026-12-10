@@ -7,6 +7,7 @@ using ERFWeb.Application.Features.Delegations;
 using ERFWeb.Application.Features.Entitlements;
 using ERFWeb.Application.Features.Expenses;
 using ERFWeb.Application.Features.Lookups;
+using ERFWeb.Application.Features.MdmpiApp;
 using ERFWeb.Application.Features.Notifications;
 using ERFWeb.Application.Features.Reporting;
 using ERFWeb.Application.Features.Support;
@@ -20,6 +21,7 @@ using ERFWeb.Infrastructure.Crm;
 using ERFWeb.Infrastructure.Entitlements;
 using ERFWeb.Infrastructure.Expenses;
 using ERFWeb.Infrastructure.Lookups;
+using ERFWeb.Infrastructure.MdmpiApp;
 using ERFWeb.Infrastructure.Notifications;
 using ERFWeb.Infrastructure.Persistence;
 using ERFWeb.Infrastructure.Reporting;
@@ -29,6 +31,7 @@ using ERFWeb.Infrastructure.Testing;
 using ERFWeb.Infrastructure.Verification;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace ERFWeb.Infrastructure;
@@ -36,7 +39,7 @@ namespace ERFWeb.Infrastructure;
 public static class DependencyInjection
 {
     /// <summary>Registers the EF Core context (Npgsql + snake_case) and infrastructure services.</summary>
-    public static IServiceCollection AddErfWebInfrastructure(this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddErfWebInfrastructure(this IServiceCollection services, string connectionString, string? mdmpiAppConnectionString = null)
     {
         // EnableRetryOnFailure makes the transaction runner replay a whole unit of work when
         // PostgreSQL reports a transient error — including serialization failures (40001) that two
@@ -129,6 +132,27 @@ public static class DependencyInjection
         services.AddScoped<DuplicateMealCheck>();
         services.AddScoped<ICrmActivityPickService, CrmActivityPickService>();
         services.AddScoped<ICrmCalendarService, CrmCalendarService>();
+
+        // MDMPI.App Collection activity (Field calendar): mdmpi_app_db, read-only, optional. MDMPI.App names columns
+        // in lower case without underscores; no retry, so an unreachable database answers quickly. Not configured,
+        // the context has no connection and CollectionActivityDirectory answers before using it.
+        var mdmpiApp = new MdmpiAppOptions(mdmpiAppConnectionString);
+        services.AddSingleton(mdmpiApp);
+        services.AddDbContext<MdmpiAppDbContext>(options =>
+            (mdmpiApp.IsConfigured
+                ? options.UseNpgsql(mdmpiApp.ConnectionString, npgsql => npgsql.CommandTimeout(10))
+                : options.UseNpgsql())
+                .UseLowerCaseNamingConvention()
+                .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
+        services.AddScoped<ICollectionActivityDirectory, CollectionActivityDirectory>();
+
+        // MDMPI.App's Firebase users (name, mobile, email to prefill the user form): optional, read-only service account.
+        services.AddOptions<MdmpiAppFirebaseOptions>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddHttpClient(GoogleServiceAccountTokenSource.HttpClientName);
+        services.AddSingleton<IGoogleAccessTokenSource, GoogleServiceAccountTokenSource>();
+        services.AddHttpClient<IMdmpiAppUserDirectory, FirebaseUserDirectory>((sp, client) =>
+            client.Timeout = TimeSpan.FromSeconds(Math.Max(1, sp.GetRequiredService<IOptions<MdmpiAppFirebaseOptions>>().Value.TimeoutSeconds)));
 
         // Report email over SMTP (MailKit); host, sender and login come from appsettings.json.
         services.AddOptions<SmtpOptions>();

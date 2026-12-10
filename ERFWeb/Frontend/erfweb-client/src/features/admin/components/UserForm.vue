@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
-import type { CreateUserInput, CrmEmployee, Department, UserDetail, UserProfileInput } from '../types';
+import { ApiError } from '@/shared/api/client';
+import { adminApi } from '../api';
+import type { CreateUserInput, CrmEmployee, Department, MdmpiAppCollector, MdmpiAppUserProfile, UserDetail, UserProfileInput } from '../types';
 import { jobGradeItems } from '@/shared/jobGrades';
 import type { JobGradeOption } from '@/shared/jobGrades';
 import CrmEmployeePicker from './CrmEmployeePicker.vue';
+import MdmpiAppCollectorPicker from './MdmpiAppCollectorPicker.vue';
 
 /**
  * Create / edit account profile. Emits the typed input; the parent owns the API call, the row version
@@ -54,6 +57,7 @@ const blank = (): FormState => ({
   hasFleetCard: false,
   multiDepartmentEnabled: false,
   otherDepartmentIds: [],
+  mdmpiAppUsername: '',
 });
 
 const form = reactive<FormState>(blank());
@@ -104,6 +108,7 @@ function load(value: UserDetail | null) {
       hasFleetCard: value.hasFleetCard ?? false,
       multiDepartmentEnabled: value.multiDepartmentEnabled ?? false,
       otherDepartmentIds: (value.otherDepartments ?? []).map((d) => d.id),
+      mdmpiAppUsername: value.mdmpiAppUsername ?? '',
     });
   }
   splitEmail(form.email ?? '');
@@ -179,6 +184,7 @@ function submit() {
     hasFleetCard: form.hasFleetCard,
     multiDepartmentEnabled: form.multiDepartmentEnabled,
     otherDepartmentIds: form.otherDepartmentIds.filter((id) => id !== form.departmentId),
+    mdmpiAppUsername: form.mdmpiAppUsername.trim(),
   });
 }
 
@@ -186,6 +192,51 @@ function submit() {
 function onCrmPicked(employee: CrmEmployee) {
   if (!form.fullName.trim() && employee.fullName) form.fullName = employee.fullName.trim();
   if (!(form.mobileNo ?? '').trim() && employee.mobileNo) form.mobileNo = employee.mobileNo.trim();
+}
+
+// Picking a collector fills an empty Full name (MDMPI.App's database) and, on a new account, an empty Username with
+// the same sign-in name; then the server reads their MDMPI.App Firebase record for an empty Mobile no. and Email.
+// Nothing already typed is overwritten, and a lookup that fails or answers late is ignored (prefill only).
+// With no CRM link yet, the CRM search starts with the collector's surname, so linking them is one pick away.
+const crmSuggest = ref<string | null>(null);
+/** Why mobile or email stayed empty after a pick, shown under the MDMPI.App username field. */
+const collectorNote = ref<string | null>(null);
+watch(
+  () => form.mdmpiAppUsername,
+  () => (collectorNote.value = null),
+);
+
+function profileErrorNote(err: unknown): string {
+  if (err instanceof ApiError && err.status === 404) {
+    return err.code === 'not_found'
+      ? "MDMPI.App's Firebase has no single user with this username, so mobile and email were not filled."
+      : "The server cannot read MDMPI.App's Firebase yet (needs API 0.19.0), so mobile and email were not filled.";
+  }
+  if (err instanceof ApiError && err.code === 'mdmpi_app_firebase_not_configured') {
+    return "MDMPI.App's Firebase is not set up on the server (MdmpiAppFirebase key file), so mobile and email were not filled.";
+  }
+  return "MDMPI.App's Firebase could not be reached just now, so mobile and email were not filled. Pick the collector again to retry.";
+}
+
+async function onCollectorPicked(collector: MdmpiAppCollector) {
+  const name = collector.name?.trim();
+  if (!form.fullName.trim() && name) form.fullName = name;
+  if (isCreate.value && !form.username.trim()) form.username = collector.username;
+  if (!form.crmEmployeeId && name) crmSuggest.value = name.split(/\s+/).pop() ?? null;
+
+  let profile: MdmpiAppUserProfile;
+  try {
+    profile = await adminApi.mdmpiAppCollectorProfile(collector.username);
+  } catch (err) {
+    if (form.mdmpiAppUsername === collector.username) collectorNote.value = profileErrorNote(err);
+    return;
+  }
+  if (form.mdmpiAppUsername !== collector.username) return;
+  const missing = [profile.mobileNo ? null : 'mobile number', profile.email ? null : 'email'].filter(Boolean);
+  collectorNote.value = missing.length ? `MDMPI.App's Firebase has no ${missing.join(' or ')} for this user.` : null;
+  if (!form.fullName.trim() && profile.fullName) form.fullName = profile.fullName;
+  if (!(form.mobileNo ?? '').trim() && profile.mobileNo) form.mobileNo = profile.mobileNo;
+  if (!(form.email ?? '').trim() && profile.email) splitEmail(profile.email);
 }
 
 defineExpose({ isDirty });
@@ -230,7 +281,23 @@ defineExpose({ isDirty });
           v-model="form.crmEmployeeId"
           :disabled="saving || disabled"
           :error-messages="fieldErrors('crmEmployeeId')"
+          :suggest="crmSuggest"
           @picked="onCrmPicked"
+        />
+      </v-col>
+    </v-row>
+    <v-divider class="my-4" />
+
+    <div class="lbl mb-2">MDMPI.App link</div>
+    <v-row dense>
+      <v-col cols="12">
+        <MdmpiAppCollectorPicker
+          v-model="form.mdmpiAppUsername"
+          :account-username="initial?.username ?? null"
+          :disabled="saving || disabled"
+          :error-messages="fieldErrors('mdmpiAppUsername')"
+          :note="collectorNote"
+          @picked="onCollectorPicked"
         />
       </v-col>
     </v-row>

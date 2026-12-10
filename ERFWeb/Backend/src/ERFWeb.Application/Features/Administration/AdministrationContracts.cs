@@ -75,7 +75,8 @@ public sealed record UserDetailDto(
     string? SignatureApprovedByName = null,
     bool HasFleetCard = false,
     bool MultiDepartmentEnabled = false,
-    IReadOnlyList<DepartmentRefDto>? OtherDepartments = null);
+    IReadOnlyList<DepartmentRefDto>? OtherDepartments = null,
+    string? MdmpiAppUsername = null);
 
 /// <summary>A department named on an account (the other departments a report may be charged to).</summary>
 public sealed record DepartmentRefDto(long Id, string Name);
@@ -103,7 +104,8 @@ public sealed record CreateUserRequest(
     string? R47ReviewedBy = null,
     bool HasFleetCard = false,
     bool MultiDepartmentEnabled = false,
-    IReadOnlyList<long>? OtherDepartmentIds = null);
+    IReadOnlyList<long>? OtherDepartmentIds = null,
+    string? MdmpiAppUsername = null);
 
 public sealed record UpdateUserRequest(
     string FullName,
@@ -119,7 +121,8 @@ public sealed record UpdateUserRequest(
     string? R47ReviewedBy = null,
     bool? HasFleetCard = null,
     bool? MultiDepartmentEnabled = null,
-    IReadOnlyList<long>? OtherDepartmentIds = null);
+    IReadOnlyList<long>? OtherDepartmentIds = null,
+    string? MdmpiAppUsername = null);
 
 public sealed record SetUserActiveRequest(bool IsActive, uint RowVersion);
 

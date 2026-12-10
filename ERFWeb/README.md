@@ -18,6 +18,21 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-10
 
+- **MDMPI.App Collection activity on the review page** (not yet committed). The review page's calendar card is now
+  the **Field calendar**: besides the CRM activities it lists the visits (Field, Deferred, with their outcome),
+  bank deposits and CWT pick-ups a collector logged in the MDMPI.App mobile app, each marked **CRM** or
+  **Collection**. ERFWeb reads MDMPI.App's database `mdmpi_app_db` directly with the read-only login `erfweb_reader`
+  (new optional `ConnectionStrings:MdmpiApp`; script `Database/mdmpi_app/001_erfweb_reader.sql` creates the role
+  with column grants, no GPS, plus collector/date indexes). A collector is linked by their MDMPI.App (Firebase)
+  username on the user form (**MDMPI.App link**, picked from the collectors MDMPI.App has activity for;
+  `users.mdmpi_app_username`, script `034`, `SchemaVersion.Required` 34). Each source fails on its own: the card says
+  which one could not be loaded instead of failing (the CRM part used to answer 503). Picking a collector on the user
+  form also fills an empty Full name, Username, Mobile no. and Email: the name from `mdmpi_app_db`, mobile and email
+  from MDMPI.App's Firebase through a read-only service account (new optional `MdmpiAppFirebase` section,
+  `GET /api/admin/mdmpi-app/collectors/{username}/profile`), and the CRM search starts with their surname.
+  API 0.19.0 (0.18.0 was deployed before the Firebase lookup), SPA 0.33.0 (minor);
+  apply `034` to `erms_db` and `mdmpi_app/001` to `mdmpi_app_db`, set the `erfweb_reader` password and
+  `ConnectionStrings:MdmpiApp` on the server, deploy the backend, then the frontend.
 - **Cookie notice and blocked-cookies message** (PR #101). The sign-in page says ERS uses only the
   cookies it needs (no tracking) and opens **What ERS stores**; the Help page has a **Cookies and privacy** section
   (`shared/ui/AppCookieList.vue`). When the browser blocks cookies (all cookies refused, or the session cookie
@@ -780,6 +795,8 @@ else. A missing required key stops startup with a clear error naming the key.
 Which environment overlay applies is chosen by `ASPNETCORE_ENVIRONMENT` (set in
 `Properties/launchSettings.json` for local runs) — that selects the file; it never supplies values itself.
 
+| `MdmpiAppFirebase:ProjectId` / `CredentialFile` / `TimeoutSeconds` (optional) | MDMPI.App's Firebase project (`mdmpi-app`) and the path of a read-only service-account JSON key (Cloud Datastore Viewer), to prefill a picked collector's name, mobile and email on the user form. Without `CredentialFile` the form skips that prefill |
+| `ConnectionStrings:MdmpiApp` (optional) | MDMPI.App's database `mdmpi_app_db` with the read-only login `erfweb_reader`, for Collection activity on the Field calendar and the user form's collector picker. Without it the calendar says Collection is not configured |
 ### Database setup — Option A: run the SQL scripts (current approach)
 
 The canonical schema lives in `Database/` and matches the EF Core model exactly. Run in order
@@ -845,8 +862,15 @@ SMS/email/reminder deliveries, plus the `workflow_audit` rows about them: those 
 `Reports.ResetByScript` rows. It also clears their `record_history` and the `reference_series` counters, then writes
 one `Reports.ResetByScript` event with the counts. Users, roles, scope, rates, delegations, master data, settings
 and all other audit rows stay. One transaction, safe to re-run, no rollback, so take a `pg_dump` first:
+psql -d erfweb -f Database/034_user_mdmpi_app_username.sql     # users.mdmpi_app_username: the collector's MDMPI.App username
 
 ```bash
+`Database/mdmpi_app/` holds scripts for **MDMPI.App's database** (`mdmpi_app_db`), not for `erms_db`, and they are
+not recorded in `schema_versions`. `001_erfweb_reader.sql` (run as `postgres`) creates the read-only login
+`erfweb_reader` without a password (set one with `ALTER ROLE erfweb_reader PASSWORD '...'` and put it only in the
+server's `appsettings.json`), lets it read only the Collection columns the Field calendar shows (no GPS, no remarks,
+no client contacts) and adds (collector, date) indexes. Only needed where `ConnectionStrings:MdmpiApp` is set.
+
 psql -d erms_db -f Database/maintenance/reset_reports.sql
 ```
 
@@ -1539,11 +1563,46 @@ from blob URLs (the API's `frame-ancestors` header would block a PDF framed from
 is open. Receipts belong to the report, not to a line, so the reviewer picks the
 file for each line. The claimant's editor still opens files in a new tab.
 
-### CRM calendar on the review page
+### MDMPI.App link (collectors)
 
-A signatory reviewing another employee's report sees a **CRM calendar** card under **Expense lines** (open on
+Collectors log their field visits, deposits and CWT pick-ups in the MDMPI.App mobile app, which files them under the
+collector's MDMPI.App (Firebase) username (`collectorcode` in `mdmpi_app_db`). That username lives only in
+Firebase, so it cannot be matched to an ERFWeb account automatically: the System Administrator sets it on New user
+and Edit under **MDMPI.App link** (`MdmpiAppCollectorPicker.vue`), stored in `users.mdmpi_app_username` (script
+`034`). The list comes from `GET /api/admin/mdmpi-app/collectors` (System Administrator; `CollectionActivityDirectory`
+reads the distinct collectors with their latest name and activity date and marks those already linked); a collector
+with no activity yet, or a list that cannot load, is typed (the list's load error shows as a hint, not a form
+error). Picking a collector fills an empty **Full name** with their MDMPI.App name and, on New user, an empty
+**Username** with the same sign-in name; nothing already typed is overwritten. MDMPI.App's database holds no
+collector mobile number or email: those are in MDMPI.App's Firebase (Firestore `Users`, project `mdmpi-app`). With
+`MdmpiAppFirebase` set, the form then asks `GET /api/admin/mdmpi-app/collectors/{username}/profile`
+(`FirebaseUserDirectory`) and fills an empty **Full name**, **Mobile no.** and **Email** from that user's
+`FirstName`, `LastName`, `PhoneNumber` and `Email` (exact `Username` match; anything but one match is 404). The lookup
+uses the Firestore REST API with a read-only Google service account: `GoogleServiceAccountTokenSource` signs the
+OAuth 2.0 JWT-bearer assertion with .NET's own RSA (no Google package) and caches the token. Nothing is stored and
+only HTTP status or exception type is logged; a late answer is ignored. When mobile or email stay empty, the
+**MDMPI.App username** hint says why: no single Firebase user with that username, the key not set up, Firebase not
+reachable, a server older than API 0.19.0, or no value in Firebase.
+While the account has no CRM link, picking a collector also types their surname into the CRM search and opens the
+list (`CrmEmployeePicker` `suggest`); the admin picks the person to link the CRM. Nothing is linked automatically.
+
+**Set up the Firebase key (once, by the administrator).** In the Google Cloud console for project `mdmpi-app`:
+IAM & Admin → Service accounts → Create (e.g. `erfweb-reader`) with only the role **Cloud Datastore Viewer**
+(reads Firestore, changes nothing; not the Firebase Admin key) → Keys → Add key → JSON. Save the file on the API
+server outside the release folder (e.g. `C:\ERFWeb-Secrets\mdmpi-app-firestore.json`), let only the service's
+account and administrators read it, set `MdmpiAppFirebase:CredentialFile` to its path and restart `ERFWeb.Api`.
+Never commit the key.
+One username links to one account, ignoring case (also a unique index); empty means not a collector. An older SPA that sends no value keeps the link. It is in the
+`Admin.UserCreated` / `Admin.UserUpdated` audit rows.
+
+### Field calendar on the review page (CRM and MDMPI.App Collection)
+
+A signatory reviewing another employee's report sees a **Field calendar** card under **Expense lines** (open on
 desktop, folded on phones; `features/approvals/components/CrmCalendarCard.vue`). It lists every day of the report
-period with the claimant's CRM activities that day, ordered by start time: time from and to (Philippine time),
+period with the claimant's CRM activities and MDMPI.App Collection activity that day, each marked **CRM** or
+**Collection**. A Collection entry is a visit (Field or Deferred, with its outcome: Collected, Follow Up, ...), a bank
+deposit or a CWT pick-up / document routing, with its time, client, area, purpose or bank and amount. CRM entries are
+ordered by start time: time from and to (Philippine time),
 customer, activity type, service no., instrument and serial, Lead or Companion, and who they worked with (ERFWeb
 names where linked). Open and Cancelled activities are greyed out; **On this report** marks an activity a line of
 this report uses; a day with expense lines but no CRM activity shows a warning. A multi-day activity shows on every
@@ -1558,9 +1617,17 @@ leave or holiday day." (`CrmCalendarRules.IsTimeOff`; a notice only, nothing is 
   `GET /activities` once per status (Completed, Open, Cancelled) for the whole period, paging by 100, with
   `includeLeave=true` so the CRM adds its `LVEMST` entries (`LVE-` IDs, `workflow` `Leave`). The expense-line
   **From CRM** picker never sends it, and the CRM answers 404 for an `LVE-` ID, so leave can never be claimed.
-- **Limits.** At most 62 days (the CRM's range; a longer period answers 400). No CRM link on the claimant: the card
-  says so. CRM down or not configured: 503 and the card offers **Try again**; the review and approval still work.
-  Logs carry only HTTP status.
+- **Collection.** When the claimant has an MDMPI.App link, `CollectionActivityDirectory` reads
+  `a_tblcollectionengagement`, `a_tblcollectiondeposit` and `a_tblcollectionactivity` (client name and area from
+  `a_tblcollectionclient`) in `mdmpi_app_db` through `MdmpiAppDbContext` (read-only, EF Core, lower-case column
+  names, only the granted columns mapped). MDMPI.App stores dates as text (`yyyy-MM-ddTHH:mm:ss.ffffff`, Philippine
+  time), so the period is a text range served by the (collector, date) indexes and each value is read as +08:00
+  (Domain `CollectionCalendarRules`; a row with an unreadable date is skipped and counted in the log).
+- **Each source on its own.** The response's `sources` says for CRM and Collection whether it was Shown, NotLinked,
+  NotConfigured, Unavailable or (CRM) LinkStale; the card shows a note with **Try again** for a linked source that
+  could not be loaded and still lists the other. Linked to neither: the card says so.
+- **Limits.** At most 62 days (the CRM's range; a longer period answers 400). Logs carry only the HTTP status or the
+  exception type, never usernames or rows.
 - **Needs the CRM release with `includeLeave`.** An older CRM ignores the parameter; the card then shows no leave.
 - **Not shown yet.** Planned visits without a report, call-center sessions and check-in times are not in the CRM
   activity API. The CRM team plans a calendar endpoint (`/api2/erf/v1/calendar/{employeeId}`); the card can switch

@@ -1,5 +1,6 @@
 using ERFWeb.Application.Common;
 using ERFWeb.Application.Features.Crm;
+using ERFWeb.Application.Features.MdmpiApp;
 using ERFWeb.Application.Features.Reporting;
 using ERFWeb.Domain;
 using ERFWeb.Domain.Expenses;
@@ -9,12 +10,17 @@ using Microsoft.EntityFrameworkCore;
 namespace ERFWeb.Infrastructure.Expenses;
 
 /// <summary>
-/// The claimant's CRM activities over the report period, for the signatory reviewing the report. The server takes
-/// the CRM employee ID from the claimant's own account link; the caller never supplies one. Every status is listed
-/// (the CRM filters one status per call), leave and other activities included, and activities used on the report's
-/// lines are marked.
+/// The claimant's Field calendar over the report period, for the signatory reviewing the report: CRM activities and
+/// MDMPI.App Collection activity. The server takes the CRM employee ID and the MDMPI.App username from the
+/// claimant's own account; the caller never supplies one. Every CRM status is listed (the CRM filters one status per
+/// call), leave and other activities included, and activities used on the report's lines are marked.
 /// </summary>
-public sealed class CrmCalendarService(ErfDbContext db, ICurrentUser user, IReportAccessPolicy access, ICrmActivityDirectory crm) : ICrmCalendarService
+public sealed class CrmCalendarService(
+    ErfDbContext db,
+    ICurrentUser user,
+    IReportAccessPolicy access,
+    ICrmActivityDirectory crm,
+    ICollectionActivityDirectory collectionDirectory) : ICrmCalendarService
 {
     private static readonly string[] Statuses = [CrmActivityDto.CompletedStatus, "Open", "Cancelled"];
 
@@ -30,7 +36,7 @@ public sealed class CrmCalendarService(ErfDbContext db, ICurrentUser user, IRepo
             from r in db.ExpenseReports.AsNoTracking()
             join u in db.Users.AsNoTracking() on r.EmployeeUserId equals u.Id
             where r.Id == reportId
-            select new { r.Id, r.DateFrom, r.DateTo, u.FullName, u.CrmEmployeeId })
+            select new { r.Id, r.DateFrom, r.DateTo, u.FullName, u.CrmEmployeeId, u.MdmpiAppUsername })
             .FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException("Report not found.");
 
@@ -39,14 +45,18 @@ public sealed class CrmCalendarService(ErfDbContext db, ICurrentUser user, IRepo
             throw new ForbiddenException("You are not allowed to view this report's CRM calendar.");
         }
 
-        if (string.IsNullOrWhiteSpace(report.CrmEmployeeId))
+        var crmLinked = !string.IsNullOrWhiteSpace(report.CrmEmployeeId);
+        var collectionLinked = !string.IsNullOrWhiteSpace(report.MdmpiAppUsername);
+        if (!crmLinked && !collectionLinked)
         {
-            return new CrmCalendarDto(false, report.FullName, report.DateFrom, report.DateTo, []);
+            return new CrmCalendarDto(false, report.FullName, report.DateFrom, report.DateTo, [],
+                [new(CalendarSources.Crm, CalendarSourceStates.NotLinked), new(CalendarSources.Collection, CalendarSourceStates.NotLinked)]);
         }
 
         if (report.DateFrom is not { } from || report.DateTo is not { } to)
         {
-            return new CrmCalendarDto(true, report.FullName, report.DateFrom, report.DateTo, []);
+            return new CrmCalendarDto(crmLinked, report.FullName, report.DateFrom, report.DateTo, [],
+                [new(CalendarSources.Crm, LinkedState(crmLinked)), new(CalendarSources.Collection, LinkedState(collectionLinked))]);
         }
 
         if (!CrmCalendarRules.FitsCrmRange(from, to))
@@ -54,8 +64,21 @@ public sealed class CrmCalendarService(ErfDbContext db, ICurrentUser user, IRepo
             throw new ValidationException("dateFrom", $"The CRM calendar shows at most {CrmCalendarRules.MaxDays} days; this report's period is longer.");
         }
 
-        var employeeId = report.CrmEmployeeId;
-        var activities = await ListAllAsync(employeeId, from, to, ct);
+        // Each source on its own: one not answering is reported, never hides the other.
+        var employeeId = report.CrmEmployeeId ?? string.Empty;
+        List<CrmActivityDto> activities = [];
+        var crmState = CalendarSourceStates.NotLinked;
+        if (crmLinked)
+        {
+            (activities, crmState) = await ReadSourceAsync(() => ListAllAsync(employeeId, from, to, ct), [], "crm_not_configured");
+        }
+
+        IReadOnlyList<CollectionActivityDto> collection = [];
+        var collectionState = CalendarSourceStates.NotLinked;
+        if (collectionLinked)
+        {
+            (collection, collectionState) = await ReadSourceAsync(() => collectionDirectory.ListAsync(report.MdmpiAppUsername!, from, to, ct), [], "mdmpi_app_not_configured");
+        }
 
         var lines = await db.ExpenseLines.AsNoTracking()
             .Where(l => l.ReportId == reportId && l.IsActive)
@@ -80,6 +103,7 @@ public sealed class CrmCalendarService(ErfDbContext db, ICurrentUser user, IRepo
         var entriesByDay = activities
             .SelectMany(a => CrmCalendarRules.DaysCovered(a.ActivityDate, a.EndAt is { } end ? DateOnly.FromDateTime(end.DateTime) : null, from, to),
                 (a, day) => new { Day = day, Entry = ToEntry(a, employeeId, erfNames, claimedHere) })
+            .Concat(collection.Select(c => new { Day = c.Date, Entry = ToEntry(c) }))
             .ToLookup(x => x.Day, x => x.Entry);
 
         var days = CrmCalendarRules.PeriodDays(from, to)
@@ -94,7 +118,26 @@ public sealed class CrmCalendarService(ErfDbContext db, ICurrentUser user, IRepo
                 entriesByDay[day].Any(e => e.IsLeave && CrmCalendarRules.IsTimeOff(e.ActivityType))))
             .ToList();
 
-        return new CrmCalendarDto(true, report.FullName, from, to, days);
+        return new CrmCalendarDto(crmLinked, report.FullName, from, to, days,
+            [new(CalendarSources.Crm, crmState), new(CalendarSources.Collection, collectionState)]);
+    }
+
+    private static string LinkedState(bool linked) => linked ? CalendarSourceStates.Shown : CalendarSourceStates.NotLinked;
+
+    private static async Task<(T Items, string State)> ReadSourceAsync<T>(Func<Task<T>> read, T empty, string notConfiguredCode)
+    {
+        try
+        {
+            return (await read(), CalendarSourceStates.Shown);
+        }
+        catch (ServiceUnavailableException ex)
+        {
+            return (empty, ex.Code == notConfiguredCode ? CalendarSourceStates.NotConfigured : CalendarSourceStates.Unavailable);
+        }
+        catch (ConflictException)
+        {
+            return (empty, CalendarSourceStates.LinkStale);
+        }
     }
 
     private async Task<List<CrmActivityDto>> ListAllAsync(string employeeId, DateOnly from, DateOnly to, CancellationToken ct)
@@ -136,4 +179,9 @@ public sealed class CrmCalendarService(ErfDbContext db, ICurrentUser user, IRepo
             claimedHere.Contains(a.ActivityId),
             a.IsLeave);
     }
+
+    private static CrmCalendarEntryDto ToEntry(CollectionActivityDto c) =>
+        new(c.ActivityId, c.ActivityType, c.Status, true, c.At, null, c.Subject, null,
+            c.ClientName, null, null, "Collector", null, false, false,
+            CalendarSources.Collection, c.Amount, c.Area);
 }

@@ -40,6 +40,7 @@ public sealed class UserDetailReader(ErfDbContext db, ISystemSettingsService set
                 u.CreatedAt,
                 u.CrmEmployeeId,
                 u.R47ReviewedBy,
+                u.MdmpiAppUsername,
                 RowVersion = EF.Property<uint>(u, DbContextExtensions.RowVersionProperty),
             })
             .FirstOrDefaultAsync(ct)
@@ -106,7 +107,8 @@ public sealed class UserDetailReader(ErfDbContext db, ISystemSettingsService set
             row.SignatureApprovedByName,
             row.HasFleetCard,
             row.MultiDepartmentEnabled,
-            otherDepartments);
+            otherDepartments,
+            row.MdmpiAppUsername);
     }
 
     /// <summary>Roles an account holds that count for stacking: every grant not revoked.</summary>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { describeError } from '@/shared/composables/useSnackbar';
+import { formatMoney } from '@/shared/format';
 import { approvalsApi } from '../api';
-import type { CrmCalendar, CrmCalendarEntry } from '../types';
+import type { CalendarSourceState, CrmCalendar, CrmCalendarEntry } from '../types';
 
 const props = defineProps<{ reportId: string; startOpen: boolean }>();
 
@@ -17,7 +18,7 @@ async function load() {
   try {
     calendar.value = await approvalsApi.crmCalendar(props.reportId);
   } catch (err) {
-    error.value = describeError(err, 'The CRM calendar could not be loaded.');
+    error.value = describeError(err, 'The Field calendar could not be loaded.');
   } finally {
     loading.value = false;
   }
@@ -41,17 +42,49 @@ function timeRange(e: CrmCalendarEntry): string | null {
 }
 
 function details(e: CrmCalendarEntry): string {
+  if (isCollection(e)) {
+    return [e.subject, e.area, e.amount != null ? `₱${formatMoney(e.amount)}` : null].filter(Boolean).join(' · ');
+  }
   const instrument = [e.instrumentName, e.serialNumber].filter(Boolean).join(' · ');
   return [e.serviceNumber, instrument].filter(Boolean).join(' · ');
 }
+
+const isCollection = (e: CrmCalendarEntry) => e.source === 'Collection';
+
+function entryTime(e: CrmCalendarEntry): string | null {
+  if (isCollection(e)) return e.startAt ? time.format(new Date(e.startAt)) : null;
+  return timeRange(e);
+}
+
+// An older API sends no sources: then only the CRM's link counts.
+const sources = computed<CalendarSourceState[]>(
+  () => calendar.value?.sources ?? [{ source: 'Crm', state: calendar.value?.linked ? 'Shown' : 'NotLinked' }],
+);
+const anyLinked = computed(() => sources.value.some((s) => s.state !== 'NotLinked'));
+const sourceName = (s: CalendarSourceState) => (s.source === 'Crm' ? 'CRM' : 'MDMPI.App Collection');
+
+/** A note for a linked source that could not be shown; an unlinked one says nothing (most staff are not collectors). */
+function sourceNote(s: CalendarSourceState): string | null {
+  switch (s.state) {
+    case 'Unavailable':
+      return `${sourceName(s)} activity could not be loaded right now.`;
+    case 'NotConfigured':
+      return `${sourceName(s)} activity is not set up on the server.`;
+    case 'LinkStale':
+      return `The CRM no longer has this employee's linked ID. Ask the system administrator to link the account again.`;
+    default:
+      return null;
+  }
+}
+const notes = computed(() => sources.value.map(sourceNote).filter((n): n is string => n !== null));
 </script>
 
 <template>
   <v-card>
     <div class="card-h">
       <div class="d-flex align-baseline ga-3 flex-wrap">
-        <span class="card-t">CRM calendar</span>
-        <span v-if="calendar" class="card-meta">{{ calendar.employeeName }}'s activities and other activities in the CRM, day by day</span>
+        <span class="card-t">Field calendar</span>
+        <span v-if="calendar" class="card-meta">{{ calendar.employeeName }}'s CRM and MDMPI.App Collection activity, day by day</span>
       </div>
       <v-btn
         class="press"
@@ -71,14 +104,19 @@ function details(e: CrmCalendarEntry): string {
         {{ error }}
         <template #append><v-btn variant="text" size="small" @click="load">Try again</v-btn></template>
       </v-alert>
-      <v-alert v-else-if="calendar && !calendar.linked" type="info" variant="tonal" density="compact" class="ma-4">
-        {{ calendar.employeeName }}'s account is not linked to the CRM, so there is no CRM calendar to show.
+      <v-alert v-else-if="calendar && !anyLinked" type="info" variant="tonal" density="compact" class="ma-4">
+        {{ calendar.employeeName }}'s account is not linked to the CRM or to MDMPI.App, so there is no field activity to show.
       </v-alert>
       <div v-else-if="calendar && calendar.days.length === 0" class="pa-4 text-body-2 text-medium-emphasis">
         The report has no period yet.
       </div>
 
-      <ol v-else-if="calendar" class="days">
+      <v-alert v-if="!error && calendar && anyLinked && notes.length" type="warning" variant="tonal" density="compact" class="ma-4">
+        <div v-for="n in notes" :key="n">{{ n }}</div>
+        <template #append><v-btn variant="text" size="small" @click="load">Try again</v-btn></template>
+      </v-alert>
+
+      <ol v-if="!error && calendar && anyLinked && calendar.days.length" class="days">
         <li v-for="d in calendar.days" :key="d.date" class="day">
           <div class="day__head">
             <span class="day__date">{{ dayLabel(d.date) }}</span>
@@ -87,7 +125,7 @@ function details(e: CrmCalendarEntry): string {
 
           <div v-if="d.entries.length === 0" class="day__empty" :class="{ 'day__empty--warn': d.expenseLineCount > 0 }">
             <v-icon v-if="d.expenseLineCount > 0" icon="mdi-alert-outline" size="16" />
-            {{ d.expenseLineCount > 0 ? 'No CRM activity on a day with expense lines.' : 'No CRM activity.' }}
+            {{ d.expenseLineCount > 0 ? 'No field activity on a day with expense lines.' : 'No field activity.' }}
           </div>
 
           <div v-if="d.timeOff && d.expenseLineCount > 0" class="day__empty day__empty--warn mb-2">
@@ -96,27 +134,31 @@ function details(e: CrmCalendarEntry): string {
           </div>
 
           <ul v-if="d.entries.length > 0" class="entries">
-            <li v-for="e in d.entries" :key="e.activityId" class="entry" :class="{ 'entry--muted': !e.completed && !e.isLeave }">
+            <li v-for="e in d.entries" :key="`${e.source ?? 'Crm'}-${e.activityId}`" class="entry" :class="{ 'entry--muted': !e.completed && !e.isLeave }">
               <template v-if="e.isLeave">
                 <div class="entry__time mono">Whole day</div>
                 <div class="entry__body">
                   <div class="entry__title">
                     <span class="font-weight-medium">{{ e.subject ?? e.activityType }}</span>
+                    <span class="pill entry__pill">CRM</span>
                     <span class="pill entry__pill entry__pill--leave">Other activity</span>
                   </div>
                 </div>
               </template>
               <template v-else>
-                <div class="entry__time mono">{{ timeRange(e) ?? 'No time' }}</div>
+                <div class="entry__time mono">{{ entryTime(e) ?? 'No time' }}</div>
                 <div class="entry__body">
                   <div class="entry__title">
                     <span class="font-weight-medium">{{ e.customerName ?? e.subject ?? e.activityId }}</span>
                     <span v-if="e.activityType" class="text-medium-emphasis"> · {{ e.activityType }}</span>
+                    <span v-if="isCollection(e)" class="pill entry__pill entry__pill--collection">Collection</span>
+                    <span v-else class="pill entry__pill">CRM</span>
+                    <span v-if="isCollection(e) && e.status" class="pill entry__pill">{{ e.status }}</span>
                     <span v-if="!e.completed" class="pill entry__pill">{{ e.status ?? 'Not completed' }}</span>
                     <span v-if="e.claimedOnThisReport" class="pill entry__pill entry__pill--claimed">On this report</span>
                   </div>
                   <div v-if="details(e)" class="text-caption text-medium-emphasis">{{ details(e) }}</div>
-                  <div class="text-caption text-medium-emphasis">
+                  <div v-if="!isCollection(e)" class="text-caption text-medium-emphasis">
                     {{ e.role }}<span v-if="e.workWith"> · with {{ e.workWith }}</span>
                   </div>
                 </div>
@@ -196,6 +238,9 @@ function details(e: CrmCalendarEntry): string {
 }
 .entry__pill--leave {
   color: rgb(var(--v-theme-info));
+}
+.entry__pill--collection {
+  color: rgb(var(--v-theme-secondary));
 }
 @media (max-width: 599px) {
   .day {

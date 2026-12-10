@@ -140,6 +140,9 @@ public class User
     /// <summary>The CRM employee ID (e.g. CNT-001) this account is linked to; null until an admin links it.</summary>
     public string? CrmEmployeeId { get; set; }
 
+    /// <summary>The collector's MDMPI.App (Firebase) username for the Field calendar; null when not a collector (script 034).</summary>
+    public string? MdmpiAppUsername { get; set; }
+
     /// <summary>This employee's own R47 REVIEWED BY; null follows the department, then the Rules default.</summary>
     public string? R47ReviewedBy { get; set; }
 
