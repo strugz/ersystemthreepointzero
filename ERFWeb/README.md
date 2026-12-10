@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-10
 
-- **PR Form upload type** (not yet committed). **Receipts → This file is a** offers **PR Form** (Purchase
+- **PR Form upload type** (PR #104). **Receipts → This file is a** offers **PR Form** (Purchase
   Request, `AttachmentDocumentType.PurchaseRequestForm`); it is a label only, no line or filing needs it. On phones
   and tablets the field opens a pop-up list (`AppPickerField`) instead of the dropdown; desktop keeps the dropdown.
   No database script (`document_type` is text). API 0.20.0, SPA 0.35.0 (minor); deploy backend, then frontend.
