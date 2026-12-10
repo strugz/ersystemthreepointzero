@@ -187,6 +187,7 @@ export const documentTypeOptions: { value: AttachmentDocumentType; title: string
   { value: 'GasReceipt', title: 'Gas receipt' },
   { value: 'VehiclePurchaseReceipt', title: 'Vehicle purchase receipt' },
   { value: 'JobOrder', title: 'Job Order (JO)' },
+  { value: 'PurchaseRequestForm', title: 'PR Form' },
 ];
 export const documentTypeLabel = Object.fromEntries(documentTypeOptions.map((o) => [o.value, o.title])) as Record<AttachmentDocumentType, string>;
 
