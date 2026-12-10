@@ -18,6 +18,13 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-10
 
+- **Cookie notice and blocked-cookies message** (PR #101). The sign-in page says ERS uses only the
+  cookies it needs (no tracking) and opens **What ERS stores**; the Help page has a **Cookies and privacy** section
+  (`shared/ui/AppCookieList.vue`). When the browser blocks cookies (all cookies refused, or the session cookie
+  dropped right after sign-in), the sign-in page tells the user to allow cookies for the site
+  (`features/auth/cookies.ts`, `session.login` checks `/auth/me` once) instead of "Unable to sign in"; an antiforgery
+  refusal after the retry, which a server-side problem can cause too, gets a neutral message that mentions cookies,
+  trying again and IMS. No consent banner: both cookies are strictly necessary. Frontend only, SPA 0.32.0 (minor).
 - **Clearing a search box no longer fails the page** (PR #100). Vuetify's clear button (✕) sets the field
   to `null`, and `search.value.trim()` then threw, so Users, My reports, Approvals and the Finance queue showed
   "Unable to load …" and the Scope coverage, Help, CRM activity and picker searches broke. The eight search fields
@@ -1381,6 +1388,17 @@ in the account menu (`/account/password`).
 `users.must_change_password`. Sign-in still works, but the SPA goes straight to the change-password page and the API
 answers every other call with **403** `password_change_required` until the user picks their own. Existing accounts are
 not affected (the column defaults to `false`).
+
+**Cookies:** the API sets two cookies, both strictly necessary: the session cookie (`Authentication:SessionCookieName`)
+and the antiforgery cookie (`Authentication:AntiforgeryCookieName`). The SPA keeps preferences in `localStorage` only (`erfweb.theme`, `erfweb.nav.expanded`,
+`erfweb.dailyQuote.<userId>`, `erfweb.declinedVehiclePlates`); there are no analytics or third-party cookies, so there
+is no consent banner. The sign-in page states this and opens **What ERS stores**, and Help has **Cookies and privacy**
+(both `shared/ui/AppCookieList.vue`; update it when a cookie or storage key is added). If the browser refuses
+cookies (`navigator.cookieEnabled`) or `/auth/me` answers 401 right after a successful sign-in (`session.login`), the
+sign-in page asks the user to allow cookies for the site (on iPhone and iPad: Settings → Safari → Block All Cookies
+off). An antiforgery refusal that survives the client's retry is not proof of blocked cookies (changed server keys
+give the same `antiforgery_validation_failed`, and the SPA cannot read the API's cookie), so it gets a neutral
+message: allow cookies if the browser blocks them, otherwise try again or call IMS.
 
 **Security headers** on every API response: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
 `Content-Security-Policy: frame-ancestors 'self'` plus the `Cors:AllowedOrigins`, and `Cache-Control: no-store` unless
