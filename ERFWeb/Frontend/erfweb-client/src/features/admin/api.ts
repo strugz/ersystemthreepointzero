@@ -1,4 +1,5 @@
 import { api, apiUrl } from '@/shared/api/client';
+import { invalidateLookups, type LookupTag } from '@/shared/api/lookupCache';
 import type { UserRole } from '@/features/auth/types';
 import type {
   AuditEntry,
@@ -49,13 +50,20 @@ function qs(params: Record<string, string | number | boolean | undefined>): stri
 const u = (id: number) => `/admin/users/${id}`;
 const md = '/admin/master-data';
 
+/** Runs a change, then drops the cached lookups it affects so this browser reads the new values. */
+async function changing<T>(request: Promise<T>, ...tags: LookupTag[]): Promise<T> {
+  const result = await request;
+  invalidateLookups(...tags);
+  return result;
+}
+
 export const adminApi = {
   // ---- users ---------------------------------------------------------------
   listUsers: (query: UserListQuery) => api.get<PagedResult<UserListItem>>(`/admin/users${qs({ ...query })}`),
   getUser: (id: number) => api.get<UserDetail>(u(id)),
-  createUser: (input: CreateUserInput) => api.post<UserDetail>('/admin/users', input),
-  updateUser: (id: number, input: UpdateUserInput) => api.put<UserDetail>(u(id), input),
-  setActive: (id: number, input: SetActiveInput) => api.post<UserDetail>(`${u(id)}/active`, input),
+  createUser: (input: CreateUserInput) => changing(api.post<UserDetail>('/admin/users', input), 'work-with'),
+  updateUser: (id: number, input: UpdateUserInput) => changing(api.put<UserDetail>(u(id), input), 'work-with', 'my-rates'),
+  setActive: (id: number, input: SetActiveInput) => changing(api.post<UserDetail>(`${u(id)}/active`, input), 'work-with'),
   resetPassword: (id: number, newPassword: string) => api.post<void>(`${u(id)}/password`, { newPassword }),
   uploadSignature: (id: number, file: File) => {
     const form = new FormData();
@@ -76,8 +84,9 @@ export const adminApi = {
 
   // ---- master data ---------------------------------------------------------
   departments: (includeInactive = true) => api.get<Department[]>(`${md}/departments${qs({ includeInactive })}`),
-  createDepartment: (input: DepartmentInput) => api.post<Department>(`${md}/departments`, input),
-  updateDepartment: (id: number, input: DepartmentInput) => api.put<Department>(`${md}/departments/${id}`, input),
+  createDepartment: (input: DepartmentInput) => changing(api.post<Department>(`${md}/departments`, input), 'departments'),
+  updateDepartment: (id: number, input: DepartmentInput) =>
+    changing(api.put<Department>(`${md}/departments/${id}`, input), 'departments'),
 
   costCenters: (includeInactive = true) => api.get<CostCenter[]>(`${md}/cost-centers${qs({ includeInactive })}`),
   createCostCenter: (input: CostCenterInput) => api.post<CostCenter>(`${md}/cost-centers`, input),
@@ -97,14 +106,15 @@ export const adminApi = {
   updateJobGrade: (id: number, input: JobGradeInput) => api.put<JobGrade>(`${md}/job-grades/${id}`, input),
 
   fareModes: (includeInactive = true) => api.get<FareMode[]>(`${md}/fare-modes${qs({ includeInactive })}`),
-  createFareMode: (input: FareModeInput) => api.post<FareMode>(`${md}/fare-modes`, input),
-  updateFareMode: (id: number, input: FareModeInput) => api.put<FareMode>(`${md}/fare-modes/${id}`, input),
+  createFareMode: (input: FareModeInput) => changing(api.post<FareMode>(`${md}/fare-modes`, input), 'fare-modes'),
+  updateFareMode: (id: number, input: FareModeInput) =>
+    changing(api.put<FareMode>(`${md}/fare-modes/${id}`, input), 'fare-modes'),
 
   expenseCategories: () => api.get<ExpenseCategoryInfo[]>(`${md}/expense-categories`),
 
   // ---- settings ------------------------------------------------------------
   settings: () => api.get<SystemSettings>('/admin/settings'),
-  updateSettings: (input: SystemSettingsInput) => api.put<SystemSettings>('/admin/settings', input),
+  updateSettings: (input: SystemSettingsInput) => changing(api.put<SystemSettings>('/admin/settings', input), 'my-rates'),
   reminderStatus: () => api.get<ReminderStatus>('/admin/reminders/status'),
 
   // ---- R47 designer --------------------------------------------------------

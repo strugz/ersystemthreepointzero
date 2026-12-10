@@ -2,6 +2,7 @@ import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import { authApi } from '@/features/auth/api';
 import { ApiError } from '@/shared/api/client';
+import { clearLookupCache } from '@/shared/api/lookupCache';
 import type { AuthenticatedUser, ChangePasswordRequest, LoginRequest, UserRole } from '@/features/auth/types';
 
 export const useSessionStore = defineStore('session', () => {
@@ -37,6 +38,7 @@ export const useSessionStore = defineStore('session', () => {
   }
 
   async function login(request: LoginRequest): Promise<void> {
+    clearLookupCache();
     user.value = await authApi.login(request);
     initialized.value = true;
     unavailable.value = false;
@@ -48,6 +50,7 @@ export const useSessionStore = defineStore('session', () => {
 
   async function logout(): Promise<void> {
     await authApi.logout();
+    clearLookupCache();
     user.value = null;
   }
 

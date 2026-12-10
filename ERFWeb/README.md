@@ -16,6 +16,14 @@ See `../ER System 3.0/CLAUDE.md` context and the project documentation for the f
 Newest first. Every change to ERFWeb adds a line here and updates the matching section below (and the ERFWeb
 section of the root `CLAUDE.md`) in the same change.
 
+### 2026-12-10
+
+- **Lookups cached in the browser** (not yet committed). `shared/api/lookupCache.ts` keeps fare modes, departments,
+  the Work With list, the user's vehicle and rates in memory for 10 minutes with one shared request for concurrent
+  calls; the API modules clear the affected entries after Master data, user, rate, Rules page, vehicle and test-only
+  saves, and sign-in and sign-out clear all. Reopening the report editor no longer refetches them. Frontend only, no
+  database script. SPA 0.31.3 (patch).
+
 ### 2026-12-09
 
 - **Several profiles on one target** (PR #98). A rate assignment now ends or clashes only with
@@ -939,6 +947,16 @@ prefix. For a production build served behind that rule, set `VITE_API_BASE_URL` 
 `prod` because Render builds from it) shows the red **TEST** chip in the app bar and the System Administrator's
 test-only **Delete** buttons (`shared/ui/AppTestDeleteButton.vue`, calling `shared/api/testData.ts`). It only
 decides what is shown; the API refuses the deletes unless its `App:Mode` is `Test` (see Test mode).
+
+**Cached lookups:** fare modes, active departments, the unfiltered Work With list, the user's own vehicle and their
+rates (per date and department) are kept in memory for 10 minutes by `shared/api/lookupCache.ts`, so opening the
+report editor or a summary page again sends no request for them; two calls at once share one request, and a failed
+request is not kept. The API modules clear what a save changes (Master data departments and fare modes, users, rate
+profiles and assignments, the Rules page for rates, a saved vehicle, test-only deletes), and sign-in and sign-out
+clear everything. Nothing goes to browser storage. A change made in another browser shows after at most 10 minutes;
+the server validates every save, so a stale entry only affects pick lists and pre-filled amounts. Treat cached
+values as read-only. The filing checklist (`my-filing-readiness`) is not cached, since its cutoff notice depends
+on the time.
 
 **Version shown to users:** the sign-in page and the bottom of every page show `ERFWeb v<version> · <commit>`. The
 version is `"version"` in `package.json`; the commit comes from `RENDER_GIT_COMMIT` on Render, otherwise

@@ -1,4 +1,5 @@
 import { api, apiUrl } from '@/shared/api/client';
+import { cachedLookup, primeLookup } from '@/shared/api/lookupCache';
 import type {
   Attachment,
   AttachmentDocumentType,
@@ -67,15 +68,26 @@ export const expensesApi = {
   fetchAttachment: (id: string, attachmentId: number) => api.getFile(`${r(id)}/attachments/${attachmentId}/content`, 'receipt'),
   removeAttachment: (id: string, attachmentId: number) => api.del<void>(`${r(id)}/attachments/${attachmentId}`),
 
-  workWith: (search?: string) => api.get<WorkWithOption[]>(`/lookups/work-with${qs({ search })}`),
-  /** The rates in force on the date (today when omitted), for the report's department. */
-  myRates: (date?: string, departmentId?: number | null) => api.get<EmployeeRates>(`/lookups/my-rates${qs({ date, departmentId: departmentId ?? undefined })}`),
+  /** Searches are not cached; the unfiltered list is, since every editor opens it. */
+  workWith: (search?: string) => {
+    const path = `/lookups/work-with${qs({ search })}`;
+    return search ? api.get<WorkWithOption[]>(path) : cachedLookup('work-with', undefined, () => api.get<WorkWithOption[]>(path));
+  },
+  /** The rates in force on the date (today when omitted), for the report's department; cached per date and department. */
+  myRates: (date?: string, departmentId?: number | null) =>
+    cachedLookup('my-rates', `${date ?? ''}|${departmentId ?? ''}`, () =>
+      api.get<EmployeeRates>(`/lookups/my-rates${qs({ date, departmentId: departmentId ?? undefined })}`),
+    ),
   /** The filing checklist; the route is previewed for the report's department. */
   filingReadiness: (departmentId?: number | null) => api.get<FilingReadiness>(`/lookups/my-filing-readiness${qs({ departmentId: departmentId ?? undefined })}`),
-  myVehicle: () => api.get<MyVehicle>('/lookups/my-vehicle'),
+  myVehicle: () => cachedLookup('my-vehicle', undefined, () => api.get<MyVehicle>('/lookups/my-vehicle')),
   /** Saves the employee's own vehicle (both empty clears it). */
-  updateMyVehicle: (input: { model: string; plateNo: string }) => api.put<MyVehicle>('/lookups/my-vehicle', input),
-  fareModes: () => api.get<FareModeOption[]>('/lookups/fare-modes'),
+  updateMyVehicle: async (input: { model: string; plateNo: string }) => {
+    const saved = await api.put<MyVehicle>('/lookups/my-vehicle', input);
+    primeLookup('my-vehicle', saved);
+    return saved;
+  },
+  fareModes: () => cachedLookup('fare-modes', undefined, () => api.get<FareModeOption[]>('/lookups/fare-modes')),
   /** The employee's CRM activities on one day, Completed first (the server calls the CRM). */
   crmActivities: (id: string, date: string) => api.get<CrmActivityPickList>(`${r(id)}/crm-activities${qs({ date })}`),
 };
