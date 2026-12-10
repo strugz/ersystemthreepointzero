@@ -65,10 +65,25 @@ async function loadAssignments() {
 }
 watch([level, includeInactive], loadAssignments);
 
-const filtered = computed(() => level.value !== 0 || includeInactive.value);
+const search = ref<string | null>(''); // A clearable field sets null.
+const query = computed(() => (search.value ?? '').trim().toLowerCase());
+
+// Matches the signatory, the department, any covered or excluded person, and who set it.
+const visibleAssignments = computed(() => {
+  const q = query.value;
+  if (!q) return assignments.value;
+  return assignments.value.filter((a) =>
+    [a.holderName, a.departmentName, a.createdByName, ...a.members.map((m) => m.fullName)].some((text) =>
+      (text ?? '').toLowerCase().includes(q),
+    ),
+  );
+});
+
+const filtered = computed(() => level.value !== 0 || includeInactive.value || query.value !== '');
 function clearFilters() {
   level.value = 0;
   includeInactive.value = false;
+  search.value = '';
 }
 
 // ---- coverage (also the people picker) -------------------------------------------
@@ -210,6 +225,16 @@ async function update(input: UpdateScopeAssignmentInput) {
       <v-window-item value="assignments">
         <v-card>
           <div class="filters">
+            <v-text-field
+              v-model="search"
+              density="compact"
+              hide-details
+              clearable
+              prepend-inner-icon="mdi-magnify"
+              placeholder="Search signatory, person or department"
+              aria-label="Search assignments"
+              class="filters__search"
+            />
             <v-btn-toggle v-model="level" mandatory density="compact" variant="outlined" divided color="primary" aria-label="Level">
               <v-btn :value="0" class="text-none">All levels</v-btn>
               <v-btn v-for="o in scopeLevelOptions" :key="o.value" :value="o.value" class="text-none">{{ o.title }}</v-btn>
@@ -217,12 +242,12 @@ async function update(input: UpdateScopeAssignmentInput) {
             <v-switch v-model="includeInactive" density="compact" hide-details color="primary" label="Include inactive" />
             <v-spacer class="d-none d-sm-block" />
             <span v-if="!loadingAssignments" class="card-meta d-none d-sm-inline">
-              {{ assignments.length }} assignment{{ assignments.length === 1 ? '' : 's' }}
+              <template v-if="query">{{ visibleAssignments.length }} of </template>{{ assignments.length }} assignment{{ assignments.length === 1 ? '' : 's' }}
             </span>
           </div>
           <v-divider />
           <ScopeAssignmentsTable
-            :items="assignments"
+            :items="visibleAssignments"
             :loading="loadingAssignments"
             :error="assignmentsError"
             :can-write="canWrite"
@@ -269,5 +294,15 @@ async function update(input: UpdateScopeAssignmentInput) {
   flex-wrap: wrap;
   gap: 12px;
   padding: 12px;
+}
+.filters__search {
+  flex: 1 1 240px;
+  max-width: 360px;
+}
+@media (max-width: 959.98px) {
+  .filters__search {
+    flex: 1 1 100%;
+    max-width: none;
+  }
 }
 </style>

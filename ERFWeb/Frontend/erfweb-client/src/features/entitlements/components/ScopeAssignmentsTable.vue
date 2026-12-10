@@ -62,7 +62,7 @@ function onRow(a: ScopeAssignment) {
       :title="filtered ? 'No assignments match your filters' : 'No scope assignments yet'"
       :hint="
         filtered
-          ? 'Try another level or include inactive assignments.'
+          ? 'Try another search or level, or include inactive assignments.'
           : canWrite
             ? 'Say who signs for whom: a department, named people, or a department with exceptions.'
             : 'Nobody has set up who signs for whom yet.'
