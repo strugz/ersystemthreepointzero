@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-10
 
-- **MDMPI.App Collection activity on the review page** (not yet committed). The review page's calendar card is now
+- **MDMPI.App Collection activity on the review page** (PR #102). The review page's calendar card is now
   the **Field calendar**: besides the CRM activities it lists the visits (Field, Deferred, with their outcome),
   bank deposits and CWT pick-ups a collector logged in the MDMPI.App mobile app, each marked **CRM** or
   **Collection**. ERFWeb reads MDMPI.App's database `mdmpi_app_db` directly with the read-only login `erfweb_reader`
