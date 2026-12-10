@@ -26,7 +26,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
 
 const { compact } = useLayoutMode();
 const open = ref(false);
-const search = ref('');
+const search = ref<string | null>(''); // A clearable field sets null.
 const draft = ref<string[]>([]);
 
 const selected = computed<string[]>(() => {
@@ -36,7 +36,7 @@ const selected = computed<string[]>(() => {
 });
 const display = computed(() => selected.value.join(', '));
 
-const term = computed(() => search.value.trim());
+const term = computed(() => (search.value ?? '').trim());
 const choices = computed(() => {
   // Ticked entries typed earlier stay listed so they can be unticked.
   const all = props.multiple ? [...new Set([...props.items, ...draft.value])] : props.items;

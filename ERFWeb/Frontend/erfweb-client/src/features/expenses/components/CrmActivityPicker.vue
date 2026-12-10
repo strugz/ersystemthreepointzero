@@ -35,7 +35,7 @@ const emit = defineEmits<{
   retry: [];
 }>();
 
-const search = ref('');
+const search = ref<string | null>(''); // A clearable field sets null.
 const checked = ref<string[]>([]);
 watch(
   () => props.modelValue,
@@ -58,7 +58,7 @@ function stepDay(days: number) {
 
 const items = computed(() => {
   const all = props.list?.items ?? [];
-  const words = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const words = (search.value ?? '').trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return all;
   return all.filter((a) => {
     const text = [a.activityId, a.activityType, a.subject, a.customerName, a.instrumentName, a.serialNumber, a.serviceNumber, a.workWith]

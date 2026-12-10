@@ -23,7 +23,7 @@ const hdSrc = computed(() => safeVideoUrl(HELP_VIDEOS[tab.value].hd.url));
 const videoSrc = computed(() => (hd.value && hdSrc.value) || safeVideoUrl(HELP_VIDEOS[tab.value].url));
 const loadFailed = ref(false);
 const video = ref<HTMLVideoElement | null>(null);
-const search = ref('');
+const search = ref<string | null>(''); // A clearable field sets null.
 const openId = ref<string | null>(null);
 
 watch(tab, () => {
@@ -38,7 +38,7 @@ function pickTab(key: HelpVideoKey) {
 }
 
 const groups = computed(() => {
-  const q = search.value.trim().toLowerCase();
+  const q = (search.value ?? '').trim().toLowerCase();
   const own = helpTopics.filter((t) => t.video === tab.value);
   const matches = q
     ? own.filter((t) => [t.question, t.group, t.level ?? '', t.keywords ?? '', ...t.answer].join(' ').toLowerCase().includes(q))

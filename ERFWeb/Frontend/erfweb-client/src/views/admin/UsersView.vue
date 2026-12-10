@@ -20,7 +20,7 @@ const page = ref(1);
 const pageSize = 20;
 const sort = ref<UserSort>('fullname');
 const direction = ref<SortDirection>('Asc');
-const search = ref('');
+const search = ref<string | null>(''); // A clearable field sets null.
 const departmentId = ref<number | null>(null);
 const role = ref<UserRole | null>(null);
 const isActive = ref<boolean | null>(true);
@@ -41,7 +41,7 @@ async function load() {
       pageSize,
       sort: sort.value,
       direction: direction.value,
-      search: search.value.trim() || undefined,
+      search: (search.value ?? '').trim() || undefined,
       departmentId: departmentId.value ?? undefined,
       role: role.value ?? undefined,
       isActive: isActive.value ?? undefined,

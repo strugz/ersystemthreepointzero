@@ -24,7 +24,7 @@ const page = ref(1);
 const pageSize = 20;
 const status = ref<FinanceStatus | null>(null);
 const showCleared = ref(false);
-const search = ref('');
+const search = ref<string | null>(''); // A clearable field sets null.
 const loading = ref(true);
 const error = ref<string | null>(null);
 const result = ref<PagedResult<FinanceQueueItem> | null>(null);
@@ -42,7 +42,7 @@ async function load() {
       page: page.value,
       pageSize,
       status: status.value ?? undefined,
-      search: search.value.trim() || undefined,
+      search: (search.value ?? '').trim() || undefined,
       openOnly: !showCleared.value && status.value !== 'ClearedForPayment',
     });
   } catch (err) {
@@ -75,7 +75,7 @@ async function exportQueue() {
   try {
     const file = await financeApi.exportQueue({
       status: status.value ?? undefined,
-      search: search.value.trim() || undefined,
+      search: (search.value ?? '').trim() || undefined,
       openOnly: !showCleared.value && status.value !== 'ClearedForPayment',
     });
     saveFile(file.blob, file.fileName);

@@ -31,7 +31,7 @@ const initialTab: InboxTab = route.query.view === 'Acted' ? 'Acted' : route.quer
 const view = ref<InboxTab>(initialTab);
 const page = ref(1);
 const pageSize = 15;
-const search = ref('');
+const search = ref<string | null>(''); // A clearable field sets null.
 const loading = ref(true);
 const error = ref<string | null>(null);
 const result = ref<PagedResult<ApprovalInboxItem> | null>(null);
@@ -43,7 +43,7 @@ async function exportInbox() {
   if (view.value === 'Queries') return;
   exporting.value = true;
   try {
-    const file = await approvalsApi.exportInbox(view.value, search.value.trim() || undefined);
+    const file = await approvalsApi.exportInbox(view.value, (search.value ?? '').trim() || undefined);
     saveFile(file.blob, file.fileName);
   } catch (err) {
     snack.fromError(err, 'Unable to export the inbox.');
@@ -63,7 +63,7 @@ async function load() {
       queries.value = await verificationApi.queries('Pending', page.value, pageSize);
     } else {
       queries.value = null;
-      result.value = await approvalsApi.inbox({ view: view.value, page: page.value, pageSize, search: search.value.trim() || undefined });
+      result.value = await approvalsApi.inbox({ view: view.value, page: page.value, pageSize, search: (search.value ?? '').trim() || undefined });
     }
   } catch (err) {
     error.value = 'Unable to load your approvals.';
