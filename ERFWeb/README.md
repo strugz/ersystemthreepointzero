@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-10
 
-- **Cookie notice and blocked-cookies message** (not yet committed). The sign-in page says ERS uses only the
+- **Cookie notice and blocked-cookies message** (PR #101). The sign-in page says ERS uses only the
   cookies it needs (no tracking) and opens **What ERS stores**; the Help page has a **Cookies and privacy** section
   (`shared/ui/AppCookieList.vue`). When the browser blocks cookies (all cookies refused, the antiforgery cookie not
   kept, or the session cookie dropped right after sign-in), the sign-in page tells the user to allow cookies for
