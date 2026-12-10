@@ -9,7 +9,7 @@ import { appVersionLabel } from '@/shared/appVersion';
 import AppCookieList from '@/shared/ui/AppCookieList.vue';
 import AppErsMark from '@/shared/ui/AppErsMark.vue';
 import AppMovedNotice from '@/shared/ui/AppMovedNotice.vue';
-import { cookiesDisabled, isCookiesBlocked } from '@/features/auth/cookies';
+import { CookiesBlockedError, cookiesDisabled, isAntiforgeryRefused } from '@/features/auth/cookies';
 import { supportApi } from '@/features/support/api';
 import type { SupportContact } from '@/features/support/types';
 
@@ -23,7 +23,7 @@ const password = ref('');
 const showPassword = ref(false);
 const loading = ref(false);
 const error = ref<string | null>(null);
-// Shown before a sign-in when the browser refuses all cookies, and after one that failed because a cookie was dropped.
+// Shown before a sign-in when the browser refuses all cookies, and after one whose session cookie was dropped.
 const cookiesBlocked = ref(cookiesDisabled());
 const cookiesOpen = ref(false);
 const siteHost = window.location.host;
@@ -48,8 +48,12 @@ async function submit() {
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/';
     await router.push(redirect);
   } catch (err) {
-    if (isCookiesBlocked(err)) {
+    if (err instanceof CookiesBlockedError) {
       cookiesBlocked.value = true;
+      return;
+    }
+    if (isAntiforgeryRefused(err)) {
+      error.value = `Sign-in could not be completed. If your browser blocks cookies, allow them for ${siteHost}; otherwise try again, or call IMS.`;
       return;
     }
     // A lockout (423) or too many attempts (429) carries the server's own wording, e.g. how long to wait.

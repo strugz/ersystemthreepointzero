@@ -12,10 +12,10 @@ export class CookiesBlockedError extends Error {
 }
 
 /**
- * A sign-in failure caused by the browser dropping ERS's cookies: the session cookie did not stick, or the
- * antiforgery cookie never came back (the client already retried once with a fresh token, so a second
- * refusal means the cookie is not being stored).
+ * The antiforgery check refused sign-in even after the client's retry with a fresh token. A blocked cookie causes
+ * this, but so does a server-side problem (e.g. changed keys), and the SPA cannot read the API's cookie to tell
+ * them apart, so this is not proof that cookies are blocked.
  */
-export function isCookiesBlocked(err: unknown): boolean {
-  return err instanceof CookiesBlockedError || (err instanceof ApiError && err.code === 'antiforgery_validation_failed');
+export function isAntiforgeryRefused(err: unknown): boolean {
+  return err instanceof ApiError && err.code === 'antiforgery_validation_failed';
 }
