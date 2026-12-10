@@ -18,6 +18,10 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-10
 
+- **PR Form upload type** (PR #104). **Receipts → This file is a** offers **PR Form** (Purchase
+  Request, `AttachmentDocumentType.PurchaseRequestForm`); it is a label only, no line or filing needs it. On phones
+  and tablets the field opens a pop-up list (`AppPickerField`) instead of the dropdown; desktop keeps the dropdown.
+  No database script (`document_type` is text). API 0.20.0, SPA 0.35.0 (minor); deploy backend, then frontend.
 - **Search on the Scope page** (PR #103). The **Assignments** tab gets a search box that narrows the
   loaded list by signatory, covered or excluded person, department or who set it (in the browser, no new request;
   works with the level and Include inactive filters); the count reads "x of y assignments" while searching.
@@ -1278,8 +1282,9 @@ stored JSON keeps its default), audited `SettingsChanged`, read at filing time, 
 before a line can be added (confirmed with Finance on 2026-11-11): an approved Activity Request Form for Sponsorship
 (new category), an ISO-registered attendance sheet for Demo (new category), the food or meal receipt for
 Representation. When uploading under **Receipts** the employee picks what the file is (**This file is a**: Receipt,
-Activity Request Form, ISO attendance sheet, Food receipt, Lodging receipt, Gas receipt, Vehicle purchase receipt or Job Order (JO);
-`documentType` in the upload form, stored in `receipt_attachments.document_type`, NULL for older files = Receipt).
+Activity Request Form, ISO attendance sheet, Food receipt, Lodging receipt, Gas receipt, Vehicle purchase receipt, Job Order (JO) or PR Form
+(Purchase Request; upload type only, nothing requires it); on phones and tablets the field opens a pop-up list
+(`AppPickerField`) instead of the dropdown; `documentType` in the upload form, stored in `receipt_attachments.document_type`, NULL for older files = Receipt).
 The document comes first: choosing Sponsorship or Demo in the line dialog shows an amber note with **Upload** until
 the report has that document, **Save** stays off, and the server refuses the line (400 on `category`). Filing checks
 again (checklist item and blocker) in case the document was deleted afterwards (Domain `CategoryDocumentRules`). **Rules → Finance rules → Sponsorship and Demo** switches each category (`sponsorshipEnabled`,

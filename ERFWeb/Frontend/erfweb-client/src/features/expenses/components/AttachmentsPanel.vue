@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { formatBytes } from '@/shared/format';
 import { hasCamera } from '@/shared/images';
+import { useLayoutMode } from '@/shared/composables/useLayoutMode';
 import AppCameraCapture from '@/shared/ui/AppCameraCapture.vue';
+import AppPickerField from '@/shared/ui/AppPickerField.vue';
 import { expensesApi } from '../api';
 import { documentTypeLabel, documentTypeOptions, formCodeText, formCodeTitle, hasFormCode } from '../labels';
 import type { Attachment, AttachmentDocumentType } from '../types';
@@ -21,6 +23,15 @@ const emit = defineEmits<{
 
 // What the next file is; Sponsorship and Demo lines need their document uploaded with its type.
 const documentType = ref<AttachmentDocumentType>('Receipt');
+
+// Phones and tablets pick the type in a pop-up list (by its name); desktop keeps the dropdown.
+const { compact } = useLayoutMode();
+const documentTypeName = computed({
+  get: () => documentTypeLabel[documentType.value],
+  set: (name: string) => {
+    documentType.value = documentTypeOptions.find((o) => o.title === name)?.value ?? 'Receipt';
+  },
+});
 
 const picker = ref<HTMLInputElement | null>(null);
 const showCamera = hasCamera();
@@ -94,7 +105,16 @@ function icon(contentType: string): string {
     </ul>
 
     <div v-if="editable" class="dropzone-wrap">
+      <div v-if="compact" class="mb-2">
+        <AppPickerField
+          v-model="documentTypeName"
+          :items="documentTypeOptions.map((o) => o.title)"
+          label="This file is a"
+          :allow-custom="false"
+        />
+      </div>
       <v-select
+        v-else
         v-model="documentType"
         :items="documentTypeOptions"
         label="This file is a"

@@ -17,7 +17,8 @@ export type AttachmentDocumentType =
   | 'LodgingReceipt'
   | 'GasReceipt'
   | 'VehiclePurchaseReceipt'
-  | 'JobOrder';
+  | 'JobOrder'
+  | 'PurchaseRequestForm';
 /** How an ISO attendance sheet matched the Demo form code (R94): found in the PDF text, or confirmed by the employee. */
 export type FormCodeCheck = 'Found' | 'Confirmed';
 

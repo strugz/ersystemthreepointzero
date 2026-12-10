@@ -164,6 +164,9 @@ public enum AttachmentDocumentType
 
     /// <summary>The company's ISO Job Order (JO) form (R42); a vehicle emergency purchase needs it as well as the receipt.</summary>
     JobOrder,
+
+    /// <summary>The company's Purchase Request (PR) form; an upload type only, no line or filing needs it.</summary>
+    PurchaseRequestForm,
 }
 
 /// <summary>How an ISO attendance sheet upload was matched to the Demo form code (e.g. R94).</summary>
