@@ -26,13 +26,13 @@ const emit = defineEmits<{
 const { compact, tablet } = useLayoutMode();
 
 const onlyProblems = ref(false);
-const search = ref('');
+const search = ref<string | null>(''); // A clearable field sets null.
 
 const hasProblem = (r: CoverageRow) => !!r.level1Problem || !!r.level2Problem;
 const problemCount = computed(() => props.rows.filter(hasProblem).length);
 
 const visible = computed(() => {
-  const q = search.value.trim().toLowerCase();
+  const q = (search.value ?? '').trim().toLowerCase();
   return props.rows.filter(
     (r) =>
       (!onlyProblems.value || hasProblem(r)) &&
@@ -40,7 +40,7 @@ const visible = computed(() => {
   );
 });
 
-const filtered = computed(() => onlyProblems.value || search.value.trim() !== '');
+const filtered = computed(() => onlyProblems.value || (search.value ?? '').trim() !== '');
 
 function clearFilters() {
   onlyProblems.value = false;

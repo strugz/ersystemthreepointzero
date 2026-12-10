@@ -25,7 +25,7 @@ const initialStatus =
     ? (route.query.status as ReportStatus)
     : null;
 const status = ref<ReportStatus | null>(initialStatus);
-const search = ref('');
+const search = ref<string | null>(''); // A clearable field sets null.
 const loading = ref(true);
 const error = ref<string | null>(null);
 const result = ref<PagedResult<ExpenseReportListItem> | null>(null);
@@ -40,7 +40,7 @@ async function load() {
       page: page.value,
       pageSize,
       status: status.value ?? undefined,
-      search: search.value.trim() || undefined,
+      search: (search.value ?? '').trim() || undefined,
     });
   } catch (err) {
     error.value = 'Unable to load your reports.';
