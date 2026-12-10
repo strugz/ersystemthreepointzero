@@ -6,8 +6,10 @@ import { useThemeStore } from '@/app/stores/theme';
 import { ApiError } from '@/shared/api/client';
 import { describeError } from '@/shared/composables/useSnackbar';
 import { appVersionLabel } from '@/shared/appVersion';
+import AppCookieList from '@/shared/ui/AppCookieList.vue';
 import AppErsMark from '@/shared/ui/AppErsMark.vue';
 import AppMovedNotice from '@/shared/ui/AppMovedNotice.vue';
+import { cookiesDisabled, isCookiesBlocked } from '@/features/auth/cookies';
 import { supportApi } from '@/features/support/api';
 import type { SupportContact } from '@/features/support/types';
 
@@ -21,6 +23,10 @@ const password = ref('');
 const showPassword = ref(false);
 const loading = ref(false);
 const error = ref<string | null>(null);
+// Shown before a sign-in when the browser refuses all cookies, and after one that failed because a cookie was dropped.
+const cookiesBlocked = ref(cookiesDisabled());
+const cookiesOpen = ref(false);
+const siteHost = window.location.host;
 // The company crest's frame is navy; its light variant (white frame, same gold) is for navy and dark surfaces.
 const crestSrc = computed(() => (theme.isDark ? '/mdmpi-crest-light.png' : '/mdmpi-crest.png'));
 
@@ -42,6 +48,10 @@ async function submit() {
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/';
     await router.push(redirect);
   } catch (err) {
+    if (isCookiesBlocked(err)) {
+      cookiesBlocked.value = true;
+      return;
+    }
     // A lockout (423) or too many attempts (429) carries the server's own wording, e.g. how long to wait.
     error.value =
       err instanceof ApiError && err.status === 401
@@ -105,6 +115,11 @@ async function submit() {
             The server is not responding right now. You can still try to sign in.
           </v-alert>
           <v-alert v-if="error" type="error" density="compact" class="mb-2">{{ error }}</v-alert>
+          <v-alert v-if="cookiesBlocked" type="warning" density="compact" class="mb-2">
+            Your browser is blocking the sign-in cookie. Allow cookies for <strong>{{ siteHost }}</strong> in your
+            browser's settings, then sign in again. On an iPhone or iPad, turn off <strong>Block All Cookies</strong>
+            in Settings → Safari.
+          </v-alert>
           <v-text-field v-model="username" label="Username" prepend-inner-icon="mdi-account-outline" autocomplete="username" autofocus :disabled="loading" hide-details="auto" />
           <v-text-field
             v-model="password"
@@ -126,7 +141,21 @@ async function submit() {
           Cannot sign in? Call IMS at <a :href="`tel:${contact.officePhone.replace(/[^\d+]/g, '')}`">{{ contact.officePhone }}</a>
           <span v-if="contact.officeHours"> ({{ contact.officeHours }})</span>
         </p>
+        <p class="login__cookies">
+          ERS uses only the cookies it needs to sign you in and protect your changes. No tracking.
+          <button type="button" class="login__cookies-link" @click="cookiesOpen = true">What ERS stores</button>
+        </p>
       </div>
+
+      <v-dialog v-model="cookiesOpen" max-width="480">
+        <v-card title="Cookies and privacy">
+          <v-card-text><AppCookieList /></v-card-text>
+          <v-card-actions>
+            <v-spacer />
+            <v-btn class="press" variant="text" @click="cookiesOpen = false">Close</v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
 
       <div class="login__footer">
         <!-- Phones and narrow windows hide the brand panel, so the company crest moves down here. -->
@@ -317,6 +346,22 @@ async function submit() {
   text-align: center;
   font-size: 13px;
   color: var(--ink-2);
+}
+.login__cookies {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.login__cookies-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--navy);
+  text-decoration: underline;
+  cursor: pointer;
 }
 .login__sub {
   margin: 4px 0 24px;

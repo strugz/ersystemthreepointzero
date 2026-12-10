@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useSessionStore } from '@/app/stores/session';
 import { useLayoutMode } from '@/shared/composables/useLayoutMode';
 import AuthenticatedLayout from '@/layouts/AuthenticatedLayout.vue';
+import AppCookieList from '@/shared/ui/AppCookieList.vue';
 import HelpContent from '@/features/help/components/HelpContent.vue';
 import type { HelpVideoKey } from '@/features/help/topics';
 import { useContactIms } from '@/features/support/useContactIms';
@@ -57,10 +58,20 @@ const contact = useContactIms();
       <v-btn class="press" variant="tonal" color="primary" @click="contact.openContact({ page: route.path })">Contact IMS</v-btn>
     </div>
     <HelpContent :videos="videos" :topic-id="topicId" @update:topic-id="setTopic" />
+    <section id="cookies" class="cookies mt-6" aria-labelledby="cookies-title">
+      <h2 id="cookies-title" class="text-subtitle-1 font-weight-medium mb-3">Cookies and privacy</h2>
+      <AppCookieList />
+    </section>
   </AuthenticatedLayout>
 </template>
 
 <style scoped>
+.cookies {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
 .contact {
   display: flex;
   align-items: center;

@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import { authApi } from '@/features/auth/api';
+import { CookiesBlockedError } from '@/features/auth/cookies';
 import { ApiError } from '@/shared/api/client';
 import { clearLookupCache } from '@/shared/api/lookupCache';
 import type { AuthenticatedUser, ChangePasswordRequest, LoginRequest, UserRole } from '@/features/auth/types';
@@ -39,7 +40,17 @@ export const useSessionStore = defineStore('session', () => {
 
   async function login(request: LoginRequest): Promise<void> {
     clearLookupCache();
-    user.value = await authApi.login(request);
+    const signedIn = await authApi.login(request);
+    // The login response comes from the request, not the cookie: check the browser kept the session cookie,
+    // or every later call would fail as signed out without saying why. Other failures here are not fatal.
+    try {
+      await authApi.me();
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        throw new CookiesBlockedError();
+      }
+    }
+    user.value = signedIn;
     initialized.value = true;
     unavailable.value = false;
   }
