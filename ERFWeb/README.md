@@ -18,6 +18,10 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-10
 
+- **API responses compressed** (PR #99). Brotli or gzip for JSON, problem details and CSV exports
+  (`ResponseCompressionSetup`, fastest level, `EnableForHttps`); `/api/auth` is never compressed (BREACH); PDFs and
+  images are sent as they are. Before, nginx and the API sent JSON uncompressed over the shared link. No database
+  script, no setting. API 0.17.5 (patch); deploy backend only.
 - **Lookups cached in the browser** (PR #99). `shared/api/lookupCache.ts` keeps fare modes, departments,
   the Work With list, the user's vehicle and rates in memory for 10 minutes with one shared request for concurrent
   calls; the API modules clear the affected entries after Master data, user, rate, Rules page, vehicle and test-only
@@ -1377,6 +1381,13 @@ not affected (the column defaults to `false`).
 **Security headers** on every API response: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
 `Content-Security-Policy: frame-ancestors 'self'` plus the `Cors:AllowedOrigins`, and `Cache-Control: no-store` unless
 the endpoint set its own. HSTS is left to nginx (it serves other applications on the same host).
+
+**Response compression** (`Middleware/ResponseCompressionSetup.cs`): JSON, problem details and CSV exports go out
+Brotli or gzip compressed (fastest level) when the browser asks for it, since nginx in front does not compress them.
+`EnableForHttps` is on because requests reach Kestrel marked as HTTPS. `/api/auth` (sign-in, the session user, the
+antiforgery token) is never compressed, so no secret is compressed next to text a third party controls (BREACH).
+PDFs and images are already compressed and are sent as they are. nginx must keep passing `Accept-Encoding` to the
+API (its default; do not add `proxy_set_header Accept-Encoding ""` to the `/erf/` location).
 
 ## Administration & accounts (plan Phase 1, RBAC v0.6)
 
