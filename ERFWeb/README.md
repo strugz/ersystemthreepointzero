@@ -18,6 +18,10 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-10
 
+- **Search on the Scope page** (not yet committed). The **Assignments** tab gets a search box that narrows the
+  loaded list by signatory, covered or excluded person, department or who set it (in the browser, no new request;
+  works with the level and Include inactive filters); the count reads "x of y assignments" while searching.
+  Frontend only, SPA 0.34.0 (minor); no database script.
 - **MDMPI.App Collection activity on the review page** (PR #102). The review page's calendar card is now
   the **Field calendar**: besides the CRM activities it lists the visits (Field, Deferred, with their outcome),
   bank deposits and CWT pick-ups a collector logged in the MDMPI.App mobile app, each marked **CRM** or
