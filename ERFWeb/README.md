@@ -16,6 +16,18 @@ See `../ER System 3.0/CLAUDE.md` context and the project documentation for the f
 Newest first. Every change to ERFWeb adds a line here and updates the matching section below (and the ERFWeb
 section of the root `CLAUDE.md`) in the same change.
 
+### 2026-12-10
+
+- **API responses compressed** (PR #99). Brotli or gzip for JSON, problem details and CSV exports
+  (`ResponseCompressionSetup`, fastest level, `EnableForHttps`); `/api/auth` is never compressed (BREACH); PDFs and
+  images are sent as they are. Before, nginx and the API sent JSON uncompressed over the shared link. No database
+  script, no setting. API 0.17.5 (patch); deploy backend only.
+- **Lookups cached in the browser** (PR #99). `shared/api/lookupCache.ts` keeps fare modes, departments,
+  the Work With list, the user's vehicle and rates in memory for 10 minutes with one shared request for concurrent
+  calls; the API modules clear the affected entries after Master data, user, rate, Rules page, vehicle and test-only
+  saves, and sign-in and sign-out clear all. Reopening the report editor no longer refetches them. Frontend only, no
+  database script. SPA 0.31.3 (patch).
+
 ### 2026-12-09
 
 - **Several profiles on one target** (PR #98). A rate assignment now ends or clashes only with
@@ -940,6 +952,16 @@ prefix. For a production build served behind that rule, set `VITE_API_BASE_URL` 
 test-only **Delete** buttons (`shared/ui/AppTestDeleteButton.vue`, calling `shared/api/testData.ts`). It only
 decides what is shown; the API refuses the deletes unless its `App:Mode` is `Test` (see Test mode).
 
+**Cached lookups:** fare modes, active departments, the unfiltered Work With list, the user's own vehicle and their
+rates (per date and department) are kept in memory for 10 minutes by `shared/api/lookupCache.ts`, so opening the
+report editor or a summary page again sends no request for them; two calls at once share one request, and a failed
+request is not kept. The API modules clear what a save changes (Master data departments and fare modes, users, rate
+profiles and assignments, the Rules page for rates, a saved vehicle, test-only deletes), and sign-in and sign-out
+clear everything. Nothing goes to browser storage. A change made in another browser shows after at most 10 minutes;
+the server validates every save, so a stale entry only affects pick lists and pre-filled amounts. Treat cached
+values as read-only. The filing checklist (`my-filing-readiness`) is not cached, since its cutoff notice depends
+on the time.
+
 **Version shown to users:** the sign-in page and the bottom of every page show `ERFWeb v<version> · <commit>`. The
 version is `"version"` in `package.json`; the commit comes from `RENDER_GIT_COMMIT` on Render, otherwise
 `git rev-parse --short HEAD`, otherwise `local`.
@@ -1359,6 +1381,13 @@ not affected (the column defaults to `false`).
 **Security headers** on every API response: `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
 `Content-Security-Policy: frame-ancestors 'self'` plus the `Cors:AllowedOrigins`, and `Cache-Control: no-store` unless
 the endpoint set its own. HSTS is left to nginx (it serves other applications on the same host).
+
+**Response compression** (`Middleware/ResponseCompressionSetup.cs`): JSON, problem details and CSV exports go out
+Brotli or gzip compressed (fastest level) when the browser asks for it, since nginx in front does not compress them.
+`EnableForHttps` is on because requests reach Kestrel marked as HTTPS. `/api/auth` (sign-in, the session user, the
+antiforgery token) is never compressed, so no secret is compressed next to text a third party controls (BREACH).
+PDFs and images are already compressed and are sent as they are. nginx must keep passing `Accept-Encoding` to the
+API (its default; do not add `proxy_set_header Accept-Encoding ""` to the `/erf/` location).
 
 ## Administration & accounts (plan Phase 1, RBAC v0.6)
 

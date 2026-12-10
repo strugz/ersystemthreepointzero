@@ -234,6 +234,7 @@ static string ClientAddress(HttpContext context) => context.Connection.RemoteIpA
 static FixedWindowRateLimiterOptions PerMinute(int permits) =>
     new() { PermitLimit = Math.Max(1, permits), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 };
 
+builder.Services.AddErfWebResponseCompression();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -257,6 +258,8 @@ if (crossSiteCookies)
     });
 }
 
+// Before every middleware that writes a body, so error responses are compressed too.
+app.UseErfWebResponseCompression();
 app.UseMiddleware<CorrelationIdMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>((IReadOnlyList<string>)corsOrigins);
 app.UseMiddleware<ApiExceptionMiddleware>();
