@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-10
 
-- **Clearing a search box no longer fails the page** (not yet committed). Vuetify's clear button (✕) sets the field
+- **Clearing a search box no longer fails the page** (PR #100). Vuetify's clear button (✕) sets the field
   to `null`, and `search.value.trim()` then threw, so Users, My reports, Approvals and the Finance queue showed
   "Unable to load …" and the Scope coverage, Help, CRM activity and picker searches broke. The eight search fields
   now treat `null` as empty. Frontend only, SPA 0.31.4 (patch).
