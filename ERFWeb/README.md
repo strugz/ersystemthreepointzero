@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-10
 
-- **Lookups cached in the browser** (not yet committed). `shared/api/lookupCache.ts` keeps fare modes, departments,
+- **Lookups cached in the browser** (PR #99). `shared/api/lookupCache.ts` keeps fare modes, departments,
   the Work With list, the user's vehicle and rates in memory for 10 minutes with one shared request for concurrent
   calls; the API modules clear the affected entries after Master data, user, rate, Rules page, vehicle and test-only
   saves, and sign-in and sign-out clear all. Reopening the report editor no longer refetches them. Frontend only, no
