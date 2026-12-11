@@ -70,10 +70,10 @@ public sealed class ReportFilingService(
             var lineCategories = await db.ExpenseLines.AsNoTracking()
                 .Where(l => l.ReportId == reportId && l.IsActive).Select(l => l.Category).Distinct().ToListAsync(token);
             var attachedTypes = await db.ReceiptAttachments.AsNoTracking()
-                .Where(a => a.ReportId == reportId && ((a.DocumentType != AttachmentDocumentType.IsoAttendanceSheet && a.DocumentType != AttachmentDocumentType.JobOrder) || a.FormCodeCheck != null))
-                .Select(a => a.DocumentType ?? AttachmentDocumentType.Receipt).Distinct().ToListAsync(token);
+                .Where(a => a.ReportId == reportId && ((a.DocumentType != nameof(AttachmentDocumentType.IsoAttendanceSheet) && a.DocumentType != nameof(AttachmentDocumentType.JobOrder)) || a.FormCodeCheck != null))
+                .Select(a => a.DocumentType).Distinct().ToListAsync(token);
             var financeRules = await settings.GetFinanceRulesAsync(token);
-            var categoryProblems = CategoryDocumentRules.FilingProblems(lineCategories, attachedTypes, financeRules).ToList();
+            var categoryProblems = CategoryDocumentRules.FilingProblems(lineCategories, AttachmentDocumentCodes.Counted(attachedTypes), financeRules).ToList();
             if (FleetCardRules.Restricts(financeRules, employee.HasFleetCard) && lineCategories.Contains(ExpenseCategory.Gas))
             {
                 var gasLines = await db.ExpenseLines.AsNoTracking()
@@ -88,7 +88,8 @@ public sealed class ReportFilingService(
 
             var blockers = ReportWorkflowRules.FilingBlockers(
                 report.Status, lineCount, route.Count, report.Purpose, report.ReportType, cashAmount, report.RevolvingFundAmount,
-                coolingElapsed, routing.Problem, categoryProblems, workWithProblems, mealProblems);
+                coolingElapsed, routing.Problem, categoryProblems, workWithProblems, mealProblems,
+                hasReportPeriod: report.DateFrom is not null && report.DateTo is not null);
             if (blockers.Count > 0)
             {
                 throw new ValidationException(new Dictionary<string, string[]> { ["report"] = blockers.ToArray() });

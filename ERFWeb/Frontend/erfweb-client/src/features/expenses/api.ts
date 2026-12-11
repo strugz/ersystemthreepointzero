@@ -5,6 +5,7 @@ import type {
   AttachmentDocumentType,
   CashAdvanceLine,
   CrmActivityPickList,
+  DocumentTypeOption,
   EmployeeRates,
   ExpenseLine,
   ExpenseReportDetail,
@@ -88,6 +89,7 @@ export const expensesApi = {
     return saved;
   },
   fareModes: () => cachedLookup('fare-modes', undefined, () => api.get<FareModeOption[]>('/lookups/fare-modes')),
+  documentTypes: () => cachedLookup('document-types', undefined, () => api.get<DocumentTypeOption[]>('/lookups/document-types')),
   /** The employee's CRM activities on one day, Completed first (the server calls the CRM). */
   crmActivities: (id: string, date: string) => api.get<CrmActivityPickList>(`${r(id)}/crm-activities${qs({ date })}`),
 };

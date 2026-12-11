@@ -93,6 +93,24 @@ public sealed class AdminMasterDataController(IMasterDataService masterData, IFa
     public async Task<ActionResult<JobGradeDto>> UpdateJobGrade(long id, [FromBody] SaveJobGradeRequest request, CancellationToken ct) =>
         Ok(await masterData.UpdateJobGradeAsync(id, request, ct));
 
+    [HttpGet("document-types")]
+    public async Task<ActionResult<IReadOnlyList<DocumentTypeDto>>> DocumentTypes([FromQuery] bool includeInactive = true, CancellationToken ct = default) =>
+        Ok(await masterData.ListDocumentTypesAsync(includeInactive, ct));
+
+    /// <summary>Adds a "This file is a" upload type (a label; no Finance rule needs it).</summary>
+    [HttpPost("document-types")]
+    [ProducesResponseType<DocumentTypeDto>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<DocumentTypeDto>> CreateDocumentType([FromBody] SaveDocumentTypeRequest request, CancellationToken ct)
+    {
+        var created = await masterData.CreateDocumentTypeAsync(request, ct);
+        return StatusCode(StatusCodes.Status201Created, created);
+    }
+
+    /// <summary>Changes the name, hint, order or active flag; the code is fixed and a built-in type stays active.</summary>
+    [HttpPut("document-types/{id:long}")]
+    public async Task<ActionResult<DocumentTypeDto>> UpdateDocumentType(long id, [FromBody] SaveDocumentTypeRequest request, CancellationToken ct) =>
+        Ok(await masterData.UpdateDocumentTypeAsync(id, request, ct));
+
     [HttpGet("fare-modes")]
     public async Task<ActionResult<IReadOnlyList<FareModeDto>>> FareModes([FromQuery] bool includeInactive = true, CancellationToken ct = default) =>
         Ok(await fareModes.ListAsync(includeInactive, ct));

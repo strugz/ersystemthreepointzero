@@ -5,7 +5,7 @@
 // affects pre-filled values and pick lists. Callers must treat cached values as read-only.
 
 /** Groups a mutation clears. A key is `<tag>` or `<tag>:<variant>` (e.g. rates per date and department). */
-export type LookupTag = 'departments' | 'fare-modes' | 'work-with' | 'my-vehicle' | 'my-rates';
+export type LookupTag = 'departments' | 'fare-modes' | 'document-types' | 'work-with' | 'my-vehicle' | 'my-rates';
 
 const TTL_MS = 10 * 60 * 1000;
 

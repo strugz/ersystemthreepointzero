@@ -199,6 +199,11 @@ public sealed record JobGradeDto(long Id, string Code, string Name, bool IsActiv
 
 public sealed record SaveJobGradeRequest(string Code, string Name, bool IsActive, uint? RowVersion);
 
+/// <summary>A "This file is a" upload type. Built-in types are the ones the Finance rules check: code fixed, always active.</summary>
+public sealed record DocumentTypeDto(long Id, string Code, string Name, string? Hint, int SortOrder, bool IsBuiltIn, bool IsActive, uint RowVersion);
+
+public sealed record SaveDocumentTypeRequest(string Code, string Name, string? Hint, int SortOrder, bool IsActive, uint? RowVersion);
+
 /// <summary>The fixed expense categories (R47 columns) exposed read-only for the console.</summary>
 public sealed record ExpenseCategoryDto(ExpenseCategory Category, string Label, string R47Column);
 
@@ -224,6 +229,10 @@ public interface IMasterDataService
     Task<IReadOnlyList<JobGradeDto>> ListJobGradesAsync(bool includeInactive, CancellationToken ct = default);
     Task<JobGradeDto> CreateJobGradeAsync(SaveJobGradeRequest request, CancellationToken ct = default);
     Task<JobGradeDto> UpdateJobGradeAsync(long id, SaveJobGradeRequest request, CancellationToken ct = default);
+
+    Task<IReadOnlyList<DocumentTypeDto>> ListDocumentTypesAsync(bool includeInactive, CancellationToken ct = default);
+    Task<DocumentTypeDto> CreateDocumentTypeAsync(SaveDocumentTypeRequest request, CancellationToken ct = default);
+    Task<DocumentTypeDto> UpdateDocumentTypeAsync(long id, SaveDocumentTypeRequest request, CancellationToken ct = default);
 
     IReadOnlyList<ExpenseCategoryDto> ListExpenseCategories();
 }

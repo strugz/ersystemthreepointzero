@@ -2,6 +2,7 @@ using System.Text.Json;
 using ERFWeb.Application.Common;
 using ERFWeb.Application.Features.Administration;
 using ERFWeb.Domain;
+using ERFWeb.Domain.Expenses;
 using ERFWeb.Domain.Reporting;
 using ERFWeb.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,7 @@ namespace ERFWeb.Infrastructure.Administration;
 
 /// <summary>
 /// Master data maintained by the System Administrator (departments, cost centers, currencies,
-/// sites, job grades). Rows are never deleted, only deactivated, because reports and users reference them.
+/// sites, job grades, upload document types). Rows are never deleted, only deactivated, because reports and users reference them.
 /// A cost center also carries one overall budget per calendar year (monitoring only).
 /// Every change writes an <c>Admin.MasterDataChanged</c> audit row in the same transaction.
 /// </summary>
@@ -23,6 +24,9 @@ public sealed class MasterDataService(
 {
     private const int MaxCode = 32;
     private const int MaxName = 200;
+    private const int MaxDocumentTypeName = 60;
+    private const int MaxDocumentTypeHint = 100;
+    private const int MaxSortOrder = 9999;
 
     // ---------- Departments ----------
 
@@ -372,6 +376,117 @@ public sealed class MasterDataService(
 
         return (await ListJobGradesAsync(true, ct)).First(g => g.Id == id);
     }
+
+    // ---------- Upload document types ("This file is a") ----------
+
+    public Task<IReadOnlyList<DocumentTypeDto>> ListDocumentTypesAsync(bool includeInactive, CancellationToken ct = default) =>
+        Query(db.AttachmentDocumentTypes.AsNoTracking().Where(t => includeInactive || t.IsActive)
+            .OrderBy(t => t.SortOrder).ThenBy(t => t.Name)
+            .Select(t => new DocumentTypeDto(t.Id, t.Code, t.Name, t.Hint, t.SortOrder, t.IsBuiltIn, t.IsActive,
+                EF.Property<uint>(t, DbContextExtensions.RowVersionProperty))), ct);
+
+    /// <summary>An added type is a label only: no line or filing needs it.</summary>
+    public async Task<DocumentTypeDto> CreateDocumentTypeAsync(SaveDocumentTypeRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ValidateDocumentType(request);
+        var code = request.Code.Trim();
+
+        var id = await tx.ExecuteAsync(async token =>
+        {
+            if (await db.AttachmentDocumentTypes.AnyAsync(t => t.Code.ToLower() == code.ToLower(), token))
+            {
+                throw new ValidationException("code", "A document type with that code already exists.");
+            }
+
+            var entity = new AttachmentDocumentTypeRow { Code = code };
+            ApplyDocumentType(entity, request);
+            db.AttachmentDocumentTypes.Add(entity);
+            await db.SaveChangesAsync(token);
+            await AuditAsync("documentType", "created", entity.Id, DocumentTypeSnapshot(entity), token);
+            return entity.Id;
+        }, ct);
+
+        return (await ListDocumentTypesAsync(true, ct)).First(t => t.Id == id);
+    }
+
+    /// <summary>The code is fixed (uploads store it); a built-in type, which the Finance rules check, stays active.</summary>
+    public async Task<DocumentTypeDto> UpdateDocumentTypeAsync(long id, SaveDocumentTypeRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ValidateDocumentType(request);
+
+        await tx.ExecuteAsync(async token =>
+        {
+            var entity = await db.AttachmentDocumentTypes.FirstOrDefaultAsync(t => t.Id == id, token)
+                ?? throw new NotFoundException("Document type not found.");
+            if (!string.Equals(entity.Code, request.Code.Trim(), StringComparison.Ordinal))
+            {
+                throw new ValidationException("code", "A document type's code cannot change; uploads keep it. Add a new type instead.");
+            }
+
+            if (entity.IsBuiltIn && !request.IsActive)
+            {
+                throw new ValidationException("isActive", "The Finance rules use this type, so it stays active. Switch the rule off on the Rules page instead.");
+            }
+
+            var before = DocumentTypeSnapshot(entity);
+            ApplyDocumentType(entity, request);
+            db.SetRowVersion(entity, request.RowVersion ?? throw new ValidationException("rowVersion", "rowVersion is required for an update."));
+            await db.SaveWithConcurrencyAsync(token);
+            await AuditAsync("documentType", "updated", id, new { before, after = DocumentTypeSnapshot(entity) }, token);
+        }, ct);
+
+        return (await ListDocumentTypesAsync(true, ct)).First(t => t.Id == id);
+    }
+
+    private static void ValidateDocumentType(SaveDocumentTypeRequest request)
+    {
+        var errors = new Dictionary<string, string[]>();
+        var code = request.Code?.Trim() ?? string.Empty;
+        if (code.Length == 0)
+        {
+            errors["code"] = ["Code is required."];
+        }
+        else if (code.Length > AttachmentDocumentCodes.MaxCodeLength || !char.IsAsciiLetter(code[0]) || !code.All(char.IsAsciiLetterOrDigit))
+        {
+            errors["code"] = [$"Code is letters and digits only, starting with a letter, at most {AttachmentDocumentCodes.MaxCodeLength} characters (e.g. TollReceipt)."];
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Name))
+        {
+            errors["name"] = ["Name is required."];
+        }
+        else if (request.Name.Trim().Length > MaxDocumentTypeName)
+        {
+            errors["name"] = [$"Name must be at most {MaxDocumentTypeName} characters."];
+        }
+
+        if (request.Hint is not null && request.Hint.Trim().Length > MaxDocumentTypeHint)
+        {
+            errors["hint"] = [$"Hint must be at most {MaxDocumentTypeHint} characters."];
+        }
+
+        if (request.SortOrder is < 0 or > MaxSortOrder)
+        {
+            errors["sortOrder"] = [$"Order must be between 0 and {MaxSortOrder}."];
+        }
+
+        if (errors.Count > 0)
+        {
+            throw new ValidationException(errors);
+        }
+    }
+
+    private static void ApplyDocumentType(AttachmentDocumentTypeRow entity, SaveDocumentTypeRequest request)
+    {
+        entity.Name = request.Name.Trim();
+        entity.Hint = Clean(request.Hint);
+        entity.SortOrder = request.SortOrder;
+        entity.IsActive = request.IsActive;
+    }
+
+    private static object DocumentTypeSnapshot(AttachmentDocumentTypeRow t) => new { t.Code, t.Name, t.Hint, t.SortOrder, t.IsActive };
 
     // ---------- Expense categories (fixed by the R47 form) ----------
 

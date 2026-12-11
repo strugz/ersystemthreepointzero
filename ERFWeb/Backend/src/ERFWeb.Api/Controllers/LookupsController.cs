@@ -29,6 +29,12 @@ public sealed class LookupsController(ILookupService lookups) : ControllerBase
     public async Task<ActionResult<IReadOnlyList<FareModeOptionDto>>> FareModes(CancellationToken ct) =>
         Ok(await lookups.FareModesAsync(ct));
 
+    /// <summary>Active "This file is a" upload types, in display order (any signed-in user).</summary>
+    [HttpGet("document-types")]
+    [ProducesResponseType<IReadOnlyList<DocumentTypeOptionDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<DocumentTypeOptionDto>>> DocumentTypes(CancellationToken ct) =>
+        Ok(await lookups.DocumentTypesAsync(ct));
+
     /// <summary>The signed-in employee's meal/transport rates (zeros when none are configured), for the report's department when given.</summary>
     [HttpGet("my-rates")]
     [ProducesResponseType<EmployeeRatesDto>(StatusCodes.Status200OK)]

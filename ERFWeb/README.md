@@ -16,8 +16,35 @@ See `../ER System 3.0/CLAUDE.md` context and the project documentation for the f
 Newest first. Every change to ERFWeb adds a line here and updates the matching section below (and the ERFWeb
 section of the root `CLAUDE.md`) in the same change.
 
+### 2026-12-11
+
+- **Document types are master data** (PR #105). The **Receipts → This file is a** list comes from the new
+  **Master data → Document types** tab (`GET/POST/PUT /api/admin/master-data/document-types`, table
+  `attachment_document_types`, script `035`, `SchemaVersion.Required` 35), so the System Administrator can add more
+  receipt and form types (code, name, hint, order). Built-in types (the eight the Finance rules check) keep their code
+  and stay active; their name, hint and order can change. Added types, and PR Form (seeded as one), are labels only:
+  no line or filing needs them. The upload picker reads `GET /api/lookups/document-types` (cached 10 minutes) and the
+  server refuses an inactive or unknown `documentType` (400). Attachments return `documentTypeName`. The enum
+  `AttachmentDocumentType` keeps only the built-in types (`PurchaseRequestForm` removed; stored codes map through
+  Domain `AttachmentDocumentCodes`). Finance rule messages keep the built-in names. API 0.21.0, SPA 0.37.0 (minor);
+  apply `035`, deploy backend, then frontend.
+- **Report period redesigned and required** (PR #105). The report header's Date from / Date to became one
+  **Report period** box marked **Required** (From → To, quick picks This week, Last week, This month, Last month, a
+  day count and range summary), moved above Purpose; a missing date blocks **Create report** / **Save changes** with
+  an error and focus on it (`ReportPeriodField.vue`, `ReportHeaderForm.vue`, Help topic `create-report`). On phones
+  From and To stack. The API enforces it as well: a header without both dates answers 400 on `dateFrom` / `dateTo`
+  (Domain `ReportWorkflowRules.ReportPeriodErrors`), and filing refuses an older draft that has none. No database
+  script. Minor; ships in API 0.21.0 and SPA 0.37.0 with the document types change above (SPA 0.36.0 was never
+  released); deploy backend, then frontend.
+
 ### 2026-12-10
 
+- **Receipts upload area redesigned** (PR #105). **This file is a** is now the top row of one upload
+  card (type icon and name, chevron) above the drop area (**Choose a file**, or drop it here) or the Take photo /
+  Choose file buttons. The type list opens as a bottom sheet on phones and tablets and as a menu on desktop (the
+  dropdown and `AppPickerField` are gone there); each type has an icon and says which lines use it (e.g. Food receipt
+  "For Representation lines"; `documentTypeOptions` `hint`, `icon` in `features/expenses/labels.ts`), no search and
+  no Clear. Frontend only, SPA 0.35.1 (patch).
 - **PR Form upload type** (PR #104). **Receipts → This file is a** offers **PR Form** (Purchase
   Request, `AttachmentDocumentType.PurchaseRequestForm`); it is a label only, no line or filing needs it. On phones
   and tablets the field opens a pop-up list (`AppPickerField`) instead of the dropdown; desktop keeps the dropdown.
@@ -94,6 +121,14 @@ section of the root `CLAUDE.md`) in the same change.
 - **Level 2 no longer sees Scope and Rates either** (PR #94). **Signatory structure** (`/scope`, `/rates`)
   is now for Finance and the System Administrator only; the `EntitlementReader` policy answers 403 to signatories
   who hold neither role. No database script. API 0.17.2, SPA 0.30.4 (patch); deploy backend, then frontend.
+- **Maintenance script `Database/maintenance/delete_user_reports.sql`** (PR #105): deletes one
+  employee's expense reports (`employee_user_id`; username matched exactly, else ignoring case) with everything
+  tied to them, optionally only some statuses or a report period; previews counts unless `dry_run` is false; the
+  account itself is not touched; audited `Reports.DeletedByUserScript`. No numbered script, no version change.
+- **Maintenance script `Database/maintenance/delete_department_reports.sql`** (PR #105): deletes one
+  department's expense reports (by the department they were filed under; drafts by the picked or main department)
+  with everything tied to them, optionally only some statuses or a report period; previews counts unless `dry_run`
+  is false; audited `Reports.DeletedByDepartmentScript`. No numbered script, no version change.
 - **Level 1 no longer sees Scope and Rates** (PR #93). The **Signatory structure** menu group and the
   `/scope` and `/rates` pages are for Level 2, Finance and the System Administrator only; the API's
   `EntitlementReader` policy (every `GET /api/scope/*` and `/api/rates/*`) now answers 403 to a Level 1 who holds
@@ -109,6 +144,23 @@ section of the root `CLAUDE.md`) in the same change.
   in the Deployment guide: Render custom domain, DNS CNAME, both origins in `Cors:AllowedOrigins`, `Smtp:AppUrl`,
   then `CrossSiteCookies: false`, with checks and a way back. The Troubleshooting row links to it. Docs only, no
   version change.
+
+### 2026-12-08
+
+- **ERS process video** (PR #105). `Document/ERS Process.mp4` (7:11, 1920x1080, 26 MB) follows one
+  made-up report from filing to clearing with an animated cast, one person per role (Employee, Level 1, Level 2,
+  Expense Verifier, Finance), for training sessions; not on the Help page. Story: client visit, filing, Level 1
+  told and checking lines beside receipts, side stories (returned and re-filed, a mistyped taxi amount lowered to
+  the receipt with the reason "Wrong amount entered"),
+  Level 2 final approval, Finance credits without waiting for the paper, verification (only Gas and Vehicle
+  emergency purchase lines, or any line Finance doubts; the request opens by itself at final approval; the
+  finding goes to Finance and the report is not cleared until it is closed), Finance follow up, what Finance can do when the paper never comes (report stays Pending, repeated follow-ups, aging report, receipts incomplete, no clearing), the signed R47
+  and original receipts, texts, emails and daily reminders, Contact IMS, and one approval when one person holds
+  both Level 1 and Level 2 scope for a department (set on the Scope page, so ERS follows the department's paper
+  route; `ApprovalRouting` drops the second step). Same opening, logo glide and stock music
+  as the orientation video. Build kit `Document/help-video/process/` (`characters.js`/`.css`, `scenes.js`
+  storyboard and narration, `stage.js`/`.css`, `storyboard.html`, `player.js`, `frames.mjs`, `make_video.py`).
+  Docs only, no version change.
 
 ### 2026-12-03
 
@@ -778,6 +830,8 @@ else. A missing required key stops startup with a clear error naming the key.
 | Key | Purpose |
 | --- | --- |
 | `ConnectionStrings:Postgres` | PostgreSQL connection string (**the one place it lives**) |
+| `MdmpiAppFirebase:ProjectId` / `CredentialFile` / `TimeoutSeconds` (optional) | MDMPI.App's Firebase project (`mdmpi-app`) and the path of a read-only service-account JSON key (Cloud Datastore Viewer), to prefill a picked collector's name, mobile and email on the user form. Without `CredentialFile` the form skips that prefill |
+| `ConnectionStrings:MdmpiApp` (optional) | MDMPI.App's database `mdmpi_app_db` with the read-only login `erfweb_reader`, for Collection activity on the Field calendar and the user form's collector picker. Without it the calendar says Collection is not configured |
 | `Authentication:SessionCookieName` | Session cookie name (`ERFWeb.Session`) |
 | `Authentication:SessionHours` / `SlidingExpiration` | Session lifetime and sliding renewal |
 | `Authentication:AntiforgeryCookieName` / `AntiforgeryHeaderName` | Antiforgery cookie + header (`X-CSRF-TOKEN`; the SPA client sends this same header) |
@@ -803,8 +857,6 @@ else. A missing required key stops startup with a clear error naming the key.
 Which environment overlay applies is chosen by `ASPNETCORE_ENVIRONMENT` (set in
 `Properties/launchSettings.json` for local runs) — that selects the file; it never supplies values itself.
 
-| `MdmpiAppFirebase:ProjectId` / `CredentialFile` / `TimeoutSeconds` (optional) | MDMPI.App's Firebase project (`mdmpi-app`) and the path of a read-only service-account JSON key (Cloud Datastore Viewer), to prefill a picked collector's name, mobile and email on the user form. Without `CredentialFile` the form skips that prefill |
-| `ConnectionStrings:MdmpiApp` (optional) | MDMPI.App's database `mdmpi_app_db` with the read-only login `erfweb_reader`, for Collection activity on the Field calendar and the user form's collector picker. Without it the calendar says Collection is not configured |
 ### Database setup — Option A: run the SQL scripts (current approach)
 
 The canonical schema lives in `Database/` and matches the EF Core model exactly. Run in order
@@ -845,7 +897,15 @@ psql -d erfweb -f Database/030_expense_line_work_with_user_ids.sql # expense_lin
 psql -d erfweb -f Database/031_user_fleet_card.sql             # users.has_fleet_card: Gas only for the fleet card reasons
 psql -d erfweb -f Database/032_multi_department_reports.sql     # reports charged to another department (user switch + report choice)
 psql -d erfweb -f Database/033_support_concerns.sql            # Contact IMS concerns, their replies and the SMS/email sent
+psql -d erfweb -f Database/034_user_mdmpi_app_username.sql     # users.mdmpi_app_username: the collector's MDMPI.App username
+psql -d erfweb -f Database/035_attachment_document_types.sql   # "This file is a" upload types as master data (nine seeded)
 ```
+
+`Database/mdmpi_app/` holds scripts for **MDMPI.App's database** (`mdmpi_app_db`), not for `erms_db`, and they are
+not recorded in `schema_versions`. `001_erfweb_reader.sql` (run as `postgres`) creates the read-only login
+`erfweb_reader` without a password (set one with `ALTER ROLE erfweb_reader PASSWORD '...'` and put it only in the
+server's `appsettings.json`), lets it read only the Collection columns the Field calendar shows (no GPS, no remarks,
+no client contacts) and adds (collector, date) indexes. Only needed where `ConnectionStrings:MdmpiApp` is set.
 
 Run the scripts in order on a new database. `004` inserts into the `users.role` column that `006` drops, so it
 cannot be run on its own after `006`; on an existing database, add test users through the administration console.
@@ -870,15 +930,8 @@ SMS/email/reminder deliveries, plus the `workflow_audit` rows about them: those 
 `Reports.ResetByScript` rows. It also clears their `record_history` and the `reference_series` counters, then writes
 one `Reports.ResetByScript` event with the counts. Users, roles, scope, rates, delegations, master data, settings
 and all other audit rows stay. One transaction, safe to re-run, no rollback, so take a `pg_dump` first:
-psql -d erfweb -f Database/034_user_mdmpi_app_username.sql     # users.mdmpi_app_username: the collector's MDMPI.App username
 
 ```bash
-`Database/mdmpi_app/` holds scripts for **MDMPI.App's database** (`mdmpi_app_db`), not for `erms_db`, and they are
-not recorded in `schema_versions`. `001_erfweb_reader.sql` (run as `postgres`) creates the read-only login
-`erfweb_reader` without a password (set one with `ALTER ROLE erfweb_reader PASSWORD '...'` and put it only in the
-server's `appsettings.json`), lets it read only the Collection columns the Field calendar shows (no GPS, no remarks,
-no client contacts) and adds (collector, date) indexes. Only needed where `ConnectionStrings:MdmpiApp` is set.
-
 psql -d erms_db -f Database/maintenance/reset_reports.sql
 ```
 
@@ -905,6 +958,27 @@ Safe to re-run. `all_except_sysadmin` (default false) applies the lockout clear 
 account without an active `SystemAdministrator` role instead of one username (e.g. a common starting password for
 everyone); inactive accounts stay inactive and `delete_reports` is refused in that mode. The script header has a
 query that lists who it changes.
+
+**Deleting one department's expense reports.** `Database/maintenance/delete_department_reports.sql` takes a
+department code (`department_code` in its `DECLARE` block, as on Master data) and deletes that department's reports
+with the same tied rows as `reset_reports.sql` (lines, meal and fare items, verification requests, receipts and
+documents, approval steps, finance tracking, cash advance lines, reminder, email and SMS delivery rows, the reports'
+audit rows). A report belongs to the department it was filed under (`department_id`, as Budgets counts it); a draft
+to the department picked on it, else the employee's main department. Optional filters: `statuses` (empty = any) and
+`period_from` / `period_to` (report period overlaps them). `dry_run` (default true) only shows the counts as a
+NOTICE; set it to false to delete. Other departments' reports, `record_history` and used ERF numbers stay. One
+`Reports.DeletedByDepartmentScript` event is written; an unknown code or status stops it with nothing changed. Safe
+to re-run, no rollback, so take a `pg_dump` first. The header has a query that lists the department's reports.
+
+**Deleting one employee's expense reports.** `Database/maintenance/delete_user_reports.sql` takes a username
+(`target_username` in its `DECLARE` block; matched exactly first, else ignoring case, and stops if that matches more
+than one account) and deletes that employee's reports (`employee_user_id`) with the same tied rows as
+`delete_department_reports.sql`. Same optional filters (`statuses`, `period_from` / `period_to`) and the same
+`dry_run` (default true: counts only as a NOTICE; set it to false to delete). The account, its roles, scope, rates,
+password and lockout stay (use `unlock_user.sql` for those); other people's reports, Work With tags naming this
+user, `record_history` and used ERF numbers stay. One `Reports.DeletedByUserScript` event is written; an unknown
+username or status stops it with nothing changed. Safe to re-run, no rollback, so take a `pg_dump` first. The header
+has a query that lists the employee's reports.
 
 **Deleting Contact IMS test concerns.** `Database/maintenance/delete_support_concerns.sql` (needs script `033`)
 deletes concerns with their replies and sent-message rows: set `target` in its `DECLARE` block to `reference` (one
@@ -995,10 +1069,10 @@ prefix. For a production build served behind that rule, set `VITE_API_BASE_URL` 
 test-only **Delete** buttons (`shared/ui/AppTestDeleteButton.vue`, calling `shared/api/testData.ts`). It only
 decides what is shown; the API refuses the deletes unless its `App:Mode` is `Test` (see Test mode).
 
-**Cached lookups:** fare modes, active departments, the unfiltered Work With list, the user's own vehicle and their
+**Cached lookups:** fare modes, upload document types, active departments, the unfiltered Work With list, the user's own vehicle and their
 rates (per date and department) are kept in memory for 10 minutes by `shared/api/lookupCache.ts`, so opening the
 report editor or a summary page again sends no request for them; two calls at once share one request, and a failed
-request is not kept. The API modules clear what a save changes (Master data departments and fare modes, users, rate
+request is not kept. The API modules clear what a save changes (Master data departments, fare modes and document types, users, rate
 profiles and assignments, the Rules page for rates, a saved vehicle, test-only deletes), and sign-in and sign-out
 clear everything. Nothing goes to browser storage. A change made in another browser shows after at most 10 minutes;
 the server validates every save, so a stale entry only affects pick lists and pre-filled amounts. Treat cached
@@ -1063,6 +1137,13 @@ not played on the Help page. It is built by `Document/help-video/orientation/mak
 `orientation/narration.py`, one piece per slide item. It opens with an animated title (`orientation/intro.html`, drawn by `intro()` in `render.js`). Background music comes from `orientation/music.py` (or your
 own track in the `MUSIC` environment variable, repeated with crossfades; the current video uses a supplied stock track) and is lowered while the voice speaks; `--music-only` remixes it
 without rebuilding the frames.
+
+`Document/ERS Process.mp4` is a second training video, also not on the Help page: an animated cast (one person
+per role) walks one made-up report from filing to clearing, with side stories for a return, a lowered amount,
+verification and a Finance follow up. It is built by `Document/help-video/process/make_video.py` from the
+storyboard in `process/scenes.js` (scenes and narration; `storyboard.html` shows them all, `characters.html` the
+cast and its moves). Every frame is drawn because the characters keep moving; `--stills` checks scene starts,
+ends and logo handovers first. It reuses the orientation opening and music handling (`MUSIC`, `--music-only`).
 
 ## Reporting — R47 "EXPENSE REPORT" (plan Phase 3)
 
@@ -1220,6 +1301,15 @@ Employees create, edit, and file their own ERFs; everything is EF Core + LINQ in
 acting user to PostgreSQL (`set_config('app.current_user_id', …, true)`) so the `fn_record_history`
 trigger stamps `record_history.changed_by`.
 
+**Report period is required in the form.** The report header (**New expense report** and **Report details**)
+shows **Report period** as one boxed range, marked **Required**: **From** → **To**, quick picks **This week**, **Last
+week** (Monday to Sunday), **This month** and **Last month**, and a summary ("7 days · Dec 1, 2026 – Dec 7, 2026")
+once both are set (`ReportPeriodField.vue`); on phones From and To stack. It sits above Purpose, which is filled from it. **Create report** or
+**Save changes** with a date missing marks the box and focuses the empty date; a To before From shows at once. The
+API requires both too: creating or saving a header without them answers 400 on `dateFrom` / `dateTo` (Domain
+`ReportWorkflowRules.ReportPeriodErrors`, used by `ExpenseReportService.ValidateHeader`), and filing refuses a draft
+saved without them earlier ("The report period is required…", `FilingBlockers` `hasReportPeriod`).
+
 **Line date and the report period.** A line's date must fall in the report period (`ExpenseLineRules.Validate`,
 400 on `transactionDate`). The line dialog's **Date** picker offers only the period's days, says "Report period:
 <from> to <to>" under the field, starts a new line on a date inside it, and refuses a date typed outside it before
@@ -1245,8 +1335,9 @@ other report's ERF number), and filing checks again (`ReportWorkflowRules.Filing
 | `POST /api/reports/{id}/lines` · `PUT/DELETE …/lines/{lineId}` | Expense lines with meal / fare-leg items. Every fare leg saved names its fare mode (`fareModeId`, plus `fareModeDetail` for modes such as Others); legs saved before script 016 have none until the line is saved again |
 | `PUT /api/reports/{id}/lines/order` | Body `{ lineIds }`: every active line once, in the order the R47 prints them (saved as `sort_order`). A list that no longer matches the report's lines → 409. The editor's **Sort** menu (date or total) calls it |
 | `GET /api/lookups/fare-modes` | Active fare modes for the fare-leg picker, in sort order |
+| `GET /api/lookups/document-types` | Active "This file is a" upload types (`code`, `name`, `hint`), in order |
 | `POST /api/reports/{id}/cash-advances` · `PUT/DELETE …/cash-advances/{lineId}` | Rows of the CASH ADVANCE RECEIVED block (Liquidation of Cash Advance only); the R47 reconciles against their total |
-| `GET/POST /api/reports/{id}/attachments` · `GET …/{aid}/content` · `DELETE …/{aid}` | Receipt scans (`multipart/form-data`, field `file`, optional `documentType`: `Receipt`, `ActivityRequestForm`, `IsoAttendanceSheet`, `FoodReceipt`, `LodgingReceipt`, `GasReceipt`, `VehiclePurchaseReceipt`, `JobOrder`); stored as `bytea` in `receipt_attachments`, not on disk. The browser shrinks JPEG/PNG photos first (`src/shared/images.ts`: longest side 1600 px, JPEG 80 %, EXIF orientation applied, PDFs untouched, original kept if not smaller). On phones and tablets **Take photo** opens the in-app camera (`AppCameraCapture`) |
+| `GET/POST /api/reports/{id}/attachments` · `GET …/{aid}/content` · `DELETE …/{aid}` | Receipt scans (`multipart/form-data`, field `file`, optional `documentType`: the code of an active type on **Master data → Document types**, default `Receipt`, else 400; the list returns `documentTypeName`); stored as `bytea` in `receipt_attachments`, not on disk. The browser shrinks JPEG/PNG photos first (`src/shared/images.ts`: longest side 1600 px, JPEG 80 %, EXIF orientation applied, PDFs untouched, original kept if not smaller). On phones and tablets **Take photo** opens the in-app camera (`AppCameraCapture`) |
 | `POST /api/reports/{id}/file` | File / re-file → `ForApproval`; snapshots the approval route into `approval_steps` |
 | `POST /api/reports/{id}/reopen` | Pull a `ForApproval`/`Approved` report back to `New` (supersedes the cycle) |
 | `GET /api/lookups/work-with` · `my-rates` · `my-filing-readiness` | Editor lookups (`crmActivitiesAvailable` turns on **From CRM**) |
@@ -1281,10 +1372,12 @@ stored JSON keeps its default), audited `SettingsChanged`, read at filing time, 
 **Sponsorship, Demo and Representation (Finance rules).** Categories that need a document attached to the report
 before a line can be added (confirmed with Finance on 2026-11-11): an approved Activity Request Form for Sponsorship
 (new category), an ISO-registered attendance sheet for Demo (new category), the food or meal receipt for
-Representation. When uploading under **Receipts** the employee picks what the file is (**This file is a**: Receipt,
-Activity Request Form, ISO attendance sheet, Food receipt, Lodging receipt, Gas receipt, Vehicle purchase receipt, Job Order (JO) or PR Form
-(Purchase Request; upload type only, nothing requires it); on phones and tablets the field opens a pop-up list
-(`AppPickerField`) instead of the dropdown; `documentType` in the upload form, stored in `receipt_attachments.document_type`, NULL for older files = Receipt).
+Representation. When uploading under **Receipts** the employee picks what the file is (**This file is a**: the active
+types on **Master data → Document types**, script `035`: built in are Receipt, Activity Request Form, ISO attendance
+sheet, Food receipt, Lodging receipt, Gas receipt, Vehicle purchase receipt and Job Order (JO), which the rules below
+check, so their code is fixed and they stay active; PR Form and any type the System Administrator adds are labels
+only, nothing requires them); the field is the top row of the upload card and opens a
+bottom sheet on phones and tablets, a menu on desktop, each type with an icon and its hint; `documentType` (the code) in the upload form, stored in `receipt_attachments.document_type`, NULL for older files = Receipt).
 The document comes first: choosing Sponsorship or Demo in the line dialog shows an amber note with **Upload** until
 the report has that document, **Save** stays off, and the server refuses the line (400 on `category`). Filing checks
 again (checklist item and blocker) in case the document was deleted afterwards (Domain `CategoryDocumentRules`). **Rules → Finance rules → Sponsorship and Demo** switches each category (`sponsorshipEnabled`,
@@ -1398,6 +1491,10 @@ Cookie session (`ERFWeb.Session`) + antiforgery (`X-CSRF-TOKEN`). Endpoints:
 users, or seed one with a `Pbkdf2PasswordHasher.Hash` value. The session's Role claims are the account's **Active**
 grants in `user_roles` plus the implicit `Employee`.
 
+**Usernames ignore case:** sign-in finds the account whatever case is typed (`JDelaCruz`, `jdelacruz`); if two old
+accounts differ only in case, the exact match wins. A new account cannot differ from an existing one only in case
+("That username is already taken."). The account keeps the case it was created with. `App:TestRecipient` ignores case too.
+
 **Sign-in lockout (Phase 8.3):** five failed sign-ins in a row lock that username for 15 minutes (`login_security`;
 failures older than the lock time no longer count). The System Administrator changes both on **Rules → Sign-in
 security** (3 to 20 attempts, 1 to 1440 minutes; `Security.LoginMaxFailedAttempts` and `Security.LoginLockoutMinutes`
@@ -1457,10 +1554,6 @@ Rules enforced by the API (Domain `RoleRules` / `AccountRules`, unit-tested):
   Owner grants (both audited). The `countersigned_*` and `is_bootstrap` columns remain as history.
 - **No self-change (9.7).** An administrator cannot edit, deactivate, reset, or change roles on their own account.
   One administrator (`admin`) is enough; `admin2` from `006` is optional and can be deactivated.
-**Usernames ignore case:** sign-in finds the account whatever case is typed (`JDelaCruz`, `jdelacruz`); if two old
-accounts differ only in case, the exact match wins. A new account cannot differ from an existing one only in case
-("That username is already taken."). The account keeps the case it was created with. `App:TestRecipient` ignores case too.
-
 - **Stacking (section 3).** A System Administrator holds no transacting role; Finance cannot be a Signatory;
   Finance cannot be an Expense Verifier. Violations return 400 with `errors.role`.
 - **Separation of duties.** A System Administrator never sees report contents (`ReportAccessPolicy`) and never
@@ -1474,7 +1567,7 @@ accounts differ only in case, the exact match wins. A new account cannot differ 
 | --- | --- |
 | `GET/POST /api/admin/users`, `GET/PUT …/{id}`, `POST …/{id}/active`, `…/password`, `GET/POST/DELETE …/signature` (SystemAdministrator) | Register and maintain accounts; load or remove the signature printed on the R47 |
 | `POST /api/admin/users/{id}/roles` · `POST …/roles/{role}/revoke` (SystemAdministrator) | Grant, revoke |
-| `GET/POST/PUT /api/admin/master-data/{departments,cost-centers,currencies,sites,job-grades,fare-modes}` · `GET …/expense-categories` | Master data (deactivate, never delete). A job grade's code is fixed once created. Fare modes replace the legacy `dbo.tbFare` list. A cost center needs a department and carries `budgets` (`[{ year, amount }]`); saving sends the years to set or clear (`amount: null`) |
+| `GET/POST/PUT /api/admin/master-data/{departments,cost-centers,currencies,sites,job-grades,fare-modes,document-types}` · `GET …/expense-categories` | Master data (deactivate, never delete). A job grade's or document type's code is fixed once created; a built-in document type (`isBuiltIn`, used by the Finance rules) stays active. Fare modes replace the legacy `dbo.tbFare` list. A cost center needs a department and carries `budgets` (`[{ year, amount }]`); saving sends the years to set or clear (`amount: null`) |
 | `GET/PUT /api/admin/settings` | Workflow rules (Level 2 threshold, SLAs, escalation), business rules (filing cut-off, receipt threshold, cooling period), notification switches, account email domains, the R47 REVIEWED BY and signature rule (`r47SignatureMode`: `ESignature` or `StatusOnly`), the sign-in lockout (`loginMaxFailedAttempts`, `loginLockoutMinutes`), Contact IMS (`supportConcerns`, see [Contact IMS](#contact-ims-concerns)); stored in `app_settings` |
 | `GET /api/signatures?status=Pending\|Approved` · `GET …/{userId}/image` · `POST …/{userId}/approve` · `POST …/{userId}/reject` (Finance) | Finance's review of signature images. Approve and reject send `{ uploadedAt, note? }` (the upload reviewed; a newer one answers 409). Rejecting removes the image. Your own signature answers 403 |
 | `GET /api/admin/crm/employees?search&includeInactive` · `GET …/{employeeId}` (SystemAdministrator) | CRM employee lookup for the user form (see CRM employee link) |

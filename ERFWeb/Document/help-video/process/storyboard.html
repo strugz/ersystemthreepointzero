@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERS Process Storyboard</title>
+<link rel="stylesheet" href="characters.css">
+<link rel="stylesheet" href="stage.css">
+<style>
+  body { margin: 0; background: #070B14; color: #F0F4FF; font-family: 'Inter', 'Segoe UI', Arial, sans-serif; padding: 40px 48px; }
+  header h1 { font-size: 40px; margin: 0; }
+  header p { color: #A3ABBD; margin: 8px 0 32px; font-size: 18px; }
+  .scene { display: grid; grid-template-columns: 960px 1fr; gap: 32px; margin-bottom: 40px; align-items: start; }
+  .thumb { width: 960px; height: 540px; overflow: hidden; border-radius: 12px; border: 1px solid #1E2A45; }
+  .thumb .frame { transform: scale(.5); transform-origin: 0 0; }
+  .notes h2 { margin: 0; font-size: 24px; }
+  .notes .meta { color: #7C869C; font-size: 15px; margin: 4px 0 14px; }
+  .notes ol { margin: 0; padding-left: 22px; color: #D5DAE6; font-size: 17px; line-height: 1.5; }
+  .notes li { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<header><h1>ERS process video: storyboard</h1><p id="sum"></p></header>
+<main id="list"></main>
+<script src="characters.js"></script>
+<script src="stage.js"></script>
+<script src="scenes.js"></script>
+<script>
+  // Rough timing: about 2.6 spoken words a second plus a short pause per piece.
+  const secs = s => s.say.reduce((t, p) => t + p.split(/\s+/).length / 2.6 + 0.8, 1.5);
+  let total = 0;
+  const list = document.getElementById('list');
+  window.ERSScenes.forEach((s, i) => {
+    const t = secs(s); total += t;
+    const el = document.createElement('section');
+    el.className = 'scene';
+    el.innerHTML = `<div class="thumb">${window.ERSStage.renderScene(s)}</div>
+      <div class="notes"><h2>${i + 1}. ${s.title.replace('E R S', 'ERS')}</h2>
+      <div class="meta">${s.id} · about ${Math.round(t)} s</div>
+      <ol>${s.say.map(p => `<li>${p.replace(/E R S/g, 'ERS')}</li>`).join('')}</ol></div>`;
+    list.appendChild(el);
+  });
+  document.getElementById('sum').textContent =
+    `${window.ERSScenes.length} scenes, about ${Math.floor(total / 60)} min ${Math.round(total % 60)} s of narration. Narration is written with "E R S" so the voice reads the letters.`;
+</script>
+</body>
+</html>

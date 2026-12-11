@@ -61,6 +61,42 @@ public class ReportWorkflowRulesTests
     }
 
     [Fact]
+    public void FilingBlockers_DraftWithoutReportPeriod_IsBlocked()
+    {
+        var blockers = ReportWorkflowRules.FilingBlockers(
+            ReportStatus.New, 1, 1, "trip", ReportType.Reimbursement, 0m, 0m, hasReportPeriod: false);
+
+        Assert.Single(blockers);
+        Assert.Contains("report period", blockers[0], StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ReportPeriodErrors_BothDatesInOrder_HasNone()
+    {
+        Assert.Empty(ReportWorkflowRules.ReportPeriodErrors(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 1)));
+        Assert.Empty(ReportWorkflowRules.ReportPeriodErrors(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 7)));
+    }
+
+    [Fact]
+    public void ReportPeriodErrors_MissingDates_AreRequired()
+    {
+        var errors = ReportWorkflowRules.ReportPeriodErrors(null, null);
+
+        Assert.Equal("Date From is required.", errors["dateFrom"]);
+        Assert.Equal("Date To is required.", errors["dateTo"]);
+        Assert.Equal("dateTo", Assert.Single(ReportWorkflowRules.ReportPeriodErrors(new DateOnly(2026, 12, 1), null)).Key);
+        Assert.Equal("dateFrom", Assert.Single(ReportWorkflowRules.ReportPeriodErrors(null, new DateOnly(2026, 12, 7))).Key);
+    }
+
+    [Fact]
+    public void ReportPeriodErrors_ToBeforeFrom_IsRefused()
+    {
+        var errors = ReportWorkflowRules.ReportPeriodErrors(new DateOnly(2026, 12, 7), new DateOnly(2026, 12, 1));
+
+        Assert.Equal("Date To must be on or after Date From.", Assert.Single(errors).Value);
+    }
+
+    [Fact]
     public void FilingBlockers_CashAdvanceOnlyRequiredForLiquidation()
     {
         var reimbursement = ReportWorkflowRules.FilingBlockers(ReportStatus.Returned, 1, 1, "trip", ReportType.Reimbursement, 0m, 0m);

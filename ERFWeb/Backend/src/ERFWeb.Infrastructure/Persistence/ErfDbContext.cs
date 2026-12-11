@@ -16,6 +16,7 @@ public class ErfDbContext(DbContextOptions<ErfDbContext> options) : DbContext(op
     public DbSet<Currency> Currencies => Set<Currency>();
     public DbSet<Site> Sites => Set<Site>();
     public DbSet<JobGrade> JobGrades => Set<JobGrade>();
+    public DbSet<AttachmentDocumentTypeRow> AttachmentDocumentTypes => Set<AttachmentDocumentTypeRow>();
     public DbSet<FareMode> FareModes => Set<FareMode>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
     public DbSet<User> Users => Set<User>();
@@ -66,7 +67,6 @@ public class ErfDbContext(DbContextOptions<ErfDbContext> options) : DbContext(op
         builder.Properties<QueryDisposition>().HaveConversion<string>().HaveMaxLength(16);
         builder.Properties<ExpenseType>().HaveConversion<string>().HaveMaxLength(16);
         builder.Properties<ExpenseCategory>().HaveConversion<string>().HaveMaxLength(24);
-        builder.Properties<AttachmentDocumentType>().HaveConversion<string>().HaveMaxLength(32);
         builder.Properties<FormCodeCheck>().HaveConversion<string>().HaveMaxLength(16);
         builder.Properties<Domain.Support.ConcernCategory>().HaveConversion<string>().HaveMaxLength(24);
         builder.Properties<Domain.Support.ConcernStatus>().HaveConversion<string>().HaveMaxLength(16);
@@ -128,6 +128,17 @@ public class ErfDbContext(DbContextOptions<ErfDbContext> options) : DbContext(op
             e.ToTable("job_grades");
             e.Property(x => x.Code).HasMaxLength(32);
             e.Property(x => x.Name).HasMaxLength(200);
+            e.HasIndex(x => x.Code).IsUnique();
+            e.Property(x => x.IsActive).HasDefaultValue(true);
+            AddConcurrencyToken(e);
+        });
+
+        b.Entity<AttachmentDocumentTypeRow>(e =>
+        {
+            e.ToTable("attachment_document_types");
+            e.Property(x => x.Code).HasMaxLength(32);
+            e.Property(x => x.Name).HasMaxLength(60);
+            e.Property(x => x.Hint).HasMaxLength(100);
             e.HasIndex(x => x.Code).IsUnique();
             e.Property(x => x.IsActive).HasDefaultValue(true);
             AddConcurrencyToken(e);
@@ -339,6 +350,7 @@ public class ErfDbContext(DbContextOptions<ErfDbContext> options) : DbContext(op
         {
             e.HasIndex(x => x.ReportId);
             e.Property(x => x.UploadedAt).HasDefaultValueSql("now()");
+            e.Property(x => x.DocumentType).HasMaxLength(32);
             e.HasOne<ExpenseReport>().WithMany().HasForeignKey(x => x.ReportId).OnDelete(DeleteBehavior.Cascade);
         });
 

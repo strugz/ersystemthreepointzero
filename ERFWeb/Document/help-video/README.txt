@@ -43,6 +43,21 @@ cover title, corner-logo top right on the others; deck.css); render.js glides it
 and, as the cover ends, into the corner, so it never fades between two places.
 python make_video.py --music-only mixes it again over out/narrated.mp4 without redrawing frames.
 
+Process video (process/, not on the Help page): Document/ERS Process.mp4 follows one made-up report from
+filing to clearing with an animated cast, one person per role (Employee, Level 1, Level 2, Expense Verifier,
+Finance), plus side stories (return and re-file, a lowered amount, verification of a Gas line, Finance follow
+up). characters.js draws each person as an SVG and characters.css animates them (idle, walk, wave, talk,
+approve, return, notify, give); characters.html shows the cast with those moves. scenes.js is the storyboard
+and holds the narration ("E R S" spelled for the voice; panel rows come in with the piece in their "beat");
+stage.js and stage.css draw a scene as a 1920x1080 frame; storyboard.html shows every scene with its narration
+(open it in Chrome or Edge; the app's preview pane does not run its scripts). player.js draws any moment of a
+scene (items arrive with their narration, the report and money travel along the hand-over arrows, the logo
+glides from the opening to the cover, to the corner, and back on the closing scene) and reuses the orientation
+opening (../orientation/intro.html). Every frame is drawn, because the characters keep moving, so a full build
+takes a while. From process/: python make_video.py --stills (scene starts and ends plus the logo handovers in
+out/stills), then python make_video.py with MUSIC set to the stock track above; --music-only remixes.
+Voice clips are cached in out/voice by their text, so a changed piece is read again on its own.
+
 Files
   scenes*.py     one entry per scene: (screenshot file, caption, narration text), in play order
   redact.py      blur boxes per screenshot (names, initials, approver, ERF no., CRM client, serial no.);

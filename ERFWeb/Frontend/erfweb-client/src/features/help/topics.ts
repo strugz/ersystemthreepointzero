@@ -203,7 +203,7 @@ const filingTopics: TopicEntry[] = [
     answer: [
       'Select New report.',
       'Select the report type: Reimbursement (the company owes you the full amount), Liquidation of Cash Advance (you received money before your trip) or Replenishment of Revolving Fund.',
-      'Enter Date from and Date to. ERFWeb fills in the Purpose, which you may edit.',
+      'Enter the Report period, From and To (both required), or pick This week, Last week, This month or Last month. ERFWeb fills in the Purpose, which you may edit.',
       'Select Create report.',
     ],
     keywords: 'new report type reimbursement liquidation revolving fund purpose period',

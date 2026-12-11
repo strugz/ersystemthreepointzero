@@ -8,5 +8,5 @@ namespace ERFWeb.Infrastructure.Persistence;
 /// </summary>
 public static class SchemaVersion
 {
-    public const int Required = 34;
+    public const int Required = 35;
 }

@@ -1,0 +1,70 @@
+/* Animations for the ERS cast (characters.js). Origins are in each svg's viewBox units. */
+.p { overflow: visible; }
+.p .body { animation: bob 3s ease-in-out infinite; animation-delay: var(--d); }
+.p .eyes { transform-origin: 100px 90px; animation: blink 4.2s infinite; animation-delay: var(--d); }
+.p .head { transform-origin: 100px 128px; }
+.p .arm-l { transform-origin: 57px 146px; }
+.p .arm-r { transform-origin: 143px 146px; }
+.p .leg-l { transform-origin: 83px 236px; }
+.p .leg-r { transform-origin: 117px 236px; }
+.p .m-open { opacity: 0; }
+.p .bubble { opacity: 0; transform-origin: 140px 30px; transform: scale(.4); }
+
+@keyframes bob { 50% { transform: translateY(-3px); } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+
+/* walk (in place; the scene moves the svg across the stage) */
+.p.walk .body { animation: bob .32s ease-in-out infinite; }
+.p.walk .leg-l { animation: swing .64s ease-in-out infinite alternate; }
+.p.walk .leg-r { animation: swing .64s ease-in-out infinite alternate-reverse; }
+.p.walk .arm-l { animation: swing-arm .64s ease-in-out infinite alternate-reverse; }
+.p.walk .arm-r { animation: swing-arm .64s ease-in-out infinite alternate; }
+@keyframes swing { from { transform: rotate(8deg); } to { transform: rotate(-8deg); } }
+@keyframes swing-arm { from { transform: rotate(10deg); } to { transform: rotate(-10deg); } }
+
+/* wave */
+.p.wave .arm-r { animation: wave 1.8s ease-in-out infinite; }
+@keyframes wave {
+  0%, 100% { transform: rotate(0); }
+  22% { transform: rotate(-150deg); }
+  36% { transform: rotate(-128deg); }
+  50% { transform: rotate(-158deg); }
+  64% { transform: rotate(-128deg); }
+  78% { transform: rotate(-150deg); }
+}
+
+/* talk */
+.p.talk .m-open { animation: mouth .34s steps(1) infinite; }
+.p.talk .m-smile { animation: mouth .34s steps(1) infinite reverse; }
+@keyframes mouth { 0% { opacity: 0; } 50% { opacity: 1; } }
+
+/* approve: nod, lift the hand, green check */
+.p.approve .head { animation: nod 1.4s ease-in-out infinite; }
+.p.approve .arm-r { animation: lift 2.8s ease-in-out infinite; }
+.p.approve .b-ok { animation: pop 2.8s ease-out infinite; }
+@keyframes nod { 0%, 100% { transform: none; } 25%, 60% { transform: translateY(4px) scaleY(.97); } 42% { transform: none; } }
+@keyframes lift { 0%, 100% { transform: rotate(0); } 25%, 75% { transform: rotate(-45deg); } }
+
+/* return: head shake, amber arrow */
+.p.return .head { animation: shake 1.4s ease-in-out infinite; }
+.p.return .b-back { animation: pop 2.8s ease-out infinite; }
+@keyframes shake { 0%, 50%, 100% { transform: rotate(0); } 12% { transform: rotate(-7deg); } 25% { transform: rotate(7deg); } 37% { transform: rotate(-5deg); } }
+
+/* notify: raise the hand (phone, tablet...) and a message bubble */
+.p.notify .arm-r { animation: look 2.8s ease-in-out infinite; }
+.p.notify .b-msg { animation: pop 2.8s ease-out infinite; }
+@keyframes look { 0%, 100% { transform: rotate(0); } 20%, 80% { transform: rotate(-35deg) translateY(-6px); } }
+
+/* give: reach out to hand something over */
+.p.give .arm-l { animation: give 2.4s ease-in-out infinite; }
+.p.give .arm-r { animation: give-r 2.4s ease-in-out infinite; }
+@keyframes give { 0%, 100% { transform: rotate(0); } 30%, 70% { transform: rotate(70deg); } }
+@keyframes give-r { 0%, 100% { transform: rotate(0); } 30%, 70% { transform: rotate(-70deg); } }
+
+@keyframes pop {
+  0% { opacity: 0; transform: scale(.4); }
+  12% { opacity: 1; transform: scale(1.1); }
+  18% { transform: scale(1); }
+  80% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}

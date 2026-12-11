@@ -1,6 +1,7 @@
 using ERFWeb.Application.Common;
 using ERFWeb.Application.Features.Verification;
 using ERFWeb.Domain;
+using ERFWeb.Domain.Expenses;
 
 namespace ERFWeb.Application.Features.Expenses;
 
@@ -95,8 +96,9 @@ public sealed record AttachmentDto(
     long SizeBytes,
     string UploadedBy,
     DateTimeOffset UploadedAt,
-    AttachmentDocumentType DocumentType = AttachmentDocumentType.Receipt,
-    FormCodeCheck? FormCodeCheck = null);
+    string DocumentType = AttachmentDocumentCodes.Receipt,
+    FormCodeCheck? FormCodeCheck = null,
+    string? DocumentTypeName = null);
 
 /// <summary>
 /// The full editor model for one report. <see cref="CanEdit"/> is computed server-side. <see cref="DepartmentId"/> is
@@ -225,7 +227,7 @@ public sealed record UploadAttachmentRequest(
     string FileName,
     string ContentType,
     byte[] Content,
-    AttachmentDocumentType DocumentType = AttachmentDocumentType.Receipt,
+    string DocumentType = AttachmentDocumentCodes.Receipt,
     bool FormCodeConfirmed = false);
 
 // ---------------------------------------------------------------------------------

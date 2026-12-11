@@ -27,7 +27,6 @@ public static class CategoryDocumentRules
         AttachmentDocumentType.GasReceipt => "gas station receipt",
         AttachmentDocumentType.VehiclePurchaseReceipt => "receipt for the vehicle purchase",
         AttachmentDocumentType.JobOrder => "Job Order (JO)",
-        AttachmentDocumentType.PurchaseRequestForm => "Purchase Request (PR) form",
         _ => "receipt",
     };
 
@@ -202,7 +201,6 @@ public static class CategoryDocumentRules
         AttachmentDocumentType.GasReceipt => "Gas receipt",
         AttachmentDocumentType.VehiclePurchaseReceipt => "Vehicle purchase receipt",
         AttachmentDocumentType.JobOrder => "Job Order (JO)",
-        AttachmentDocumentType.PurchaseRequestForm => "PR Form",
         _ => "Receipt",
     };
 

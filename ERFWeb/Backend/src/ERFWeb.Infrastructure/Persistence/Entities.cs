@@ -66,6 +66,18 @@ public class Site
 }
 
 /// <summary>A job grade; users and Grade rate assignments store its code, which never changes.</summary>
+/// <summary>"This file is a" choice for uploads (script 035). Built-in rows are the types the Finance rules check.</summary>
+public class AttachmentDocumentTypeRow
+{
+    public long Id { get; set; }
+    public string Code { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string? Hint { get; set; }
+    public int SortOrder { get; set; }
+    public bool IsBuiltIn { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
 public class JobGrade
 {
     public long Id { get; set; }
@@ -394,8 +406,8 @@ public class ReceiptAttachment
     public long UploadedByUserId { get; set; }
     public DateTimeOffset UploadedAt { get; set; }
 
-    /// <summary>What the file is (Finance rules: Sponsorship and Demo need a document); null is a receipt.</summary>
-    public AttachmentDocumentType? DocumentType { get; set; }
+    /// <summary>The code of what the file is (<c>attachment_document_types</c>, script 035); null is a receipt.</summary>
+    public string? DocumentType { get; set; }
 
     /// <summary>For an ISO attendance sheet: the Demo form code was found in it or confirmed by the uploader (script 027).</summary>
     public FormCodeCheck? FormCodeCheck { get; set; }

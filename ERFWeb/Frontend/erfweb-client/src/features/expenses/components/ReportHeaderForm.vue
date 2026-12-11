@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { reportTypeLabel, usesCashAdvance, usesRevolvingFund } from '../labels';
+import ReportPeriodField from './ReportPeriodField.vue';
 import ReportTypePicker from './ReportTypePicker.vue';
 import type { ReportDepartmentOption, ReportHeaderInput } from '../types';
 
@@ -82,12 +83,15 @@ const department = computed({
 const showRevolving = computed(() => usesRevolvingFund(form.reportType));
 const showCash = computed(() => usesCashAdvance(form.reportType));
 
-const dateError = computed(() =>
-  form.dateFrom && form.dateTo && form.dateTo < form.dateFrom ? 'Date To must be on or after Date From.' : undefined,
-);
+// Date from and Date to are both required; missing ones are flagged once a submit is tried.
+const attempted = ref(false);
+const period = ref<InstanceType<typeof ReportPeriodField> | null>(null);
+const periodValid = computed(() => !!form.dateFrom && !!form.dateTo && form.dateTo >= form.dateFrom);
 
 function submit() {
-  if (dateError.value) {
+  if (!periodValid.value) {
+    attempted.value = true;
+    period.value?.focusFirstError();
     return;
   }
   const out = clone(form);
@@ -103,6 +107,15 @@ defineExpose({ isDirty });
     <div class="lbl mb-2">Report type</div>
     <ReportTypePicker v-model="form.reportType" :disabled="disabled || saving" class="mb-1" />
     <p class="text-caption text-medium-emphasis mb-4">The ERF reference no. is assigned automatically when the report is filed.</p>
+
+    <ReportPeriodField
+      ref="period"
+      v-model:from="form.dateFrom"
+      v-model:to="form.dateTo"
+      :disabled="disabled || saving"
+      :show-errors="attempted"
+      class="mb-5"
+    />
 
     <v-row dense>
       <v-col cols="12">
@@ -127,12 +140,6 @@ defineExpose({ isDirty });
           hint="The department this report is for. Its approvers sign it."
           persistent-hint
         />
-      </v-col>
-      <v-col cols="12" sm="6" md="4">
-        <v-text-field v-model="form.dateFrom" type="date" label="Date from" hide-details="auto" />
-      </v-col>
-      <v-col cols="12" sm="6" md="4">
-        <v-text-field v-model="form.dateTo" type="date" label="Date to" :error-messages="dateError" hide-details="auto" />
       </v-col>
       <v-col v-if="showRevolving" cols="12" md="4">
         <v-text-field
@@ -163,7 +170,7 @@ defineExpose({ isDirty });
         type="submit"
         variant="flat"
         :loading="saving"
-        :disabled="disabled || (dirtyHint && !isDirty) || !!dateError"
+        :disabled="disabled || (dirtyHint && !isDirty)"
       >
         {{ submitText }}
       </v-btn>

@@ -206,9 +206,9 @@ public sealed class ExpenseReportService(
             errors["purpose"] = [$"Purpose must be {MaxPurposeLength} characters or fewer."];
         }
 
-        if (from is not null && to is not null && to < from)
+        foreach (var (field, message) in ReportWorkflowRules.ReportPeriodErrors(from, to))
         {
-            errors["dateTo"] = ["Date To must be on or after Date From."];
+            errors[field] = [message];
         }
 
         if (revolvingFund < 0)

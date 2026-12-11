@@ -204,8 +204,11 @@ public sealed class ExpenseReportDetailLoader(ErfDbContext db, ICurrentUser user
         (from a in db.ReceiptAttachments.AsNoTracking()
          where a.ReportId == reportId
          join u in db.Users.AsNoTracking() on a.UploadedByUserId equals u.Id
+         join tj in db.AttachmentDocumentTypes.AsNoTracking() on a.DocumentType ?? AttachmentDocumentCodes.Receipt equals tj.Code into ts
+         from t in ts.DefaultIfEmpty()
          orderby a.UploadedAt
-         select new AttachmentDto(a.Id, a.FileName, a.ContentType, a.SizeBytes, u.FullName, a.UploadedAt, a.DocumentType ?? AttachmentDocumentType.Receipt, a.FormCodeCheck))
+         select new AttachmentDto(a.Id, a.FileName, a.ContentType, a.SizeBytes, u.FullName, a.UploadedAt,
+             a.DocumentType ?? AttachmentDocumentCodes.Receipt, a.FormCodeCheck, t != null ? t.Name : null))
         .ToListAsync(ct);
 
     private static ExpenseLineDto ToDto(
