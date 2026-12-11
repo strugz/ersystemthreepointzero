@@ -18,6 +18,10 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-11
 
+- **Expense summary and Meal claims dates on phones** (not yet committed). **From** and **To** stay side by side on phones with the
+  calendar icon at the field's edge: new `shared/ui/AppDateField.vue` stretches Chrome's own icon, invisible, over the
+  date (a tap anywhere opens the picker) and shows a Vuetify icon that opens it too (`showPicker`); before, Chrome's icon
+  needed ~170 px and was cut off (`ExpenseSummaryView.vue`, `DailyMealClaimsView.vue`). Frontend only, SPA 0.37.1 (patch).
 - **Document types are master data** (PR #105). The **Receipts → This file is a** list comes from the new
   **Master data → Document types** tab (`GET/POST/PUT /api/admin/master-data/document-types`, table
   `attachment_document_types`, script `035`, `SchemaVersion.Required` 35), so the System Administrator can add more

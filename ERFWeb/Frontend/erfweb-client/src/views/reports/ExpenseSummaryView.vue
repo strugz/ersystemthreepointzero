@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useLayoutMode } from '@/shared/composables/useLayoutMode';
 import AuthenticatedLayout from '@/layouts/AuthenticatedLayout.vue';
+import AppDateField from '@/shared/ui/AppDateField.vue';
 import AppEmptyState from '@/shared/ui/AppEmptyState.vue';
 import AppExportButton from '@/shared/ui/AppExportButton.vue';
 import { addDaysIso, formatDate, formatMoney, todayIso } from '@/shared/format';
@@ -145,8 +146,8 @@ watch([from, to, scope, departmentId, approvedOnly], () => void load());
 
     <v-card>
       <div class="filters">
-        <v-text-field v-model="from" type="date" label="From" density="compact" hide-details class="filters__date" />
-        <v-text-field v-model="to" type="date" label="To" density="compact" hide-details class="filters__date" />
+        <AppDateField v-model="from" label="From" density="compact" hide-details class="filters__date" />
+        <AppDateField v-model="to" label="To" density="compact" hide-details class="filters__date" />
         <v-select v-if="scopeOptions.length > 1" v-model="scope" :items="scopeOptions" label="Reports" density="compact" hide-details class="filters__scope" />
         <v-autocomplete
           v-if="showDepartment && departments.length"
@@ -272,6 +273,7 @@ watch([from, to, scope, departmentId, approvedOnly], () => void load());
 @media (max-width: 959.98px) {
   .filters__date {
     flex: 1 1 calc(50% - 6px);
+    min-width: 136px;
   }
   .filters__scope {
     flex: 1 1 100%;
