@@ -15,7 +15,7 @@ const items = [
   {
     icon: 'mdi-tune-variant',
     title: 'Preferences in this browser',
-    text: 'Light or dark mode, whether the menu is open, whether you saw today\'s quote, and vehicle plates you chose not to save. They stay in this browser and are never sent to the server.',
+    text: 'Light or dark mode, whether the menu is open, whether you saw today\'s quote, which version\'s updates you saw, and vehicle plates you chose not to save. They stay in this browser and are never sent to the server.',
   },
   {
     icon: 'mdi-eye-off-outline',

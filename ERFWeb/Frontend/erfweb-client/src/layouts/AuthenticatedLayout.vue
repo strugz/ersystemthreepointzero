@@ -6,6 +6,8 @@ import { useLayoutMode } from '@/shared/composables/useLayoutMode';
 import { useSessionStore } from '@/app/stores/session';
 import { useThemeStore } from '@/app/stores/theme';
 import DailyQuoteDialog from '@/features/wellness/components/DailyQuoteDialog.vue';
+import WhatsNewDialog from '@/features/whats-new/components/WhatsNewDialog.vue';
+import { useWhatsNew } from '@/features/whats-new/useWhatsNew';
 import AppErsMark from '@/shared/ui/AppErsMark.vue';
 import AppMovedNotice from '@/shared/ui/AppMovedNotice.vue';
 import AppSnackbar from '@/shared/ui/AppSnackbar.vue';
@@ -54,6 +56,10 @@ const route = useRoute();
 const { compact } = useLayoutMode();
 
 const { nav, navGroups, roleSummary, initials, logout } = useAppNavigation();
+
+// What's new after a version change; not while a password change is forced. The quote of the day waits for it.
+const whatsNew = session.user && !session.user.mustChangePassword ? useWhatsNew(session.user.userId, session.user.roles) : null;
+const whatsNewOpen = computed(() => whatsNew?.open.value ?? false);
 
 // Report a problem: capture the page as the user sees it, then open the Contact IMS form with it attached.
 const snack = useSnackbar();
@@ -360,9 +366,10 @@ const lastCrumb = computed(() => props.crumbs[props.crumbs.length - 1]);
 
   <AppSnackbar />
   <ContactImsHost :load-reports="loadMyReports" />
+  <WhatsNewDialog v-if="whatsNew" :open="whatsNewOpen" :slides="whatsNew.slides.value" @done="whatsNew.finish()" />
   <!-- First signed-in page of the day; not while a password change is forced or on the page that already shows it. -->
   <DailyQuoteDialog
-    v-if="session.user && !session.user.mustChangePassword && route.name !== 'random-quotes'"
+    v-if="session.user && !session.user.mustChangePassword && !whatsNewOpen && route.name !== 'random-quotes'"
     :user-id="session.user.userId"
   />
 </template>

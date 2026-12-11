@@ -18,6 +18,15 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-11
 
+- **What's new after sign-in** (PR #107). After a new SPA version, the first signed-in page shows a
+  **What's new** tour that can't be skipped: one slide per change, **Back** / **Next**, and **Done** only on the last
+  slide (no close button, no outside click or Esc). Each slide is for everyone or for some roles only. Users who missed
+  several versions get them all in one tour; a browser that has seen none gets only the newest release. The tour shows
+  before the Quote of the day, not while a password change is forced, and the last version seen is kept per user in
+  the browser (`erfweb.whatsNew.<userId>`). The content lives in `src/features/whats-new/releases.ts`; the first entry
+  (0.38.0) covers what PR #105 and #106 changed: the required report period box, the **This file is a** upload card
+  (with PR Form), the Summary dates on phones, the Meal claims dates (Finance only) and **Master data → Document
+  types** (System Administrator only). Frontend only, SPA 0.38.0 (minor).
 - **Expense summary and Meal claims dates on phones** (PR #106). **From** and **To** stay side by side on phones with the
   calendar icon at the field's edge: new `shared/ui/AppDateField.vue` stretches Chrome's own icon, invisible, over the
   date (a tap anywhere opens the picker) and shows a Vuetify icon that opens it too (`showPicker`); before, Chrome's icon
@@ -1111,6 +1120,16 @@ nothing is stored or sent to the API.
 The same quote also appears once a day in a dialog on the first signed-in page
 (`features/wellness/components/DailyQuoteDialog.vue`, mounted by `AuthenticatedLayout`); the day it was last shown
 is kept per user in the browser's `localStorage` (`erfweb.dailyQuote.<userId>`), so a new browser shows it again.
+
+**What's new:** after a new SPA version, `AuthenticatedLayout` shows `features/whats-new/components/WhatsNewDialog.vue`
+before the daily quote (not while a password change is forced). It is mandatory: persistent, no close button, and
+**Done** only on the last slide. `useWhatsNew` keeps the last version seen per user in `localStorage`
+(`erfweb.whatsNew.<userId>`) and shows every release after it, up to the running version; a browser with nothing
+stored gets only the newest release, and a user with no slides for their roles gets nothing (the version counts as
+seen). To add an entry, put a release at the top of `releases` in `features/whats-new/releases.ts` in the same PR as
+the SPA version bump: `version` equal to the new `package.json` version, one slide (icon, title, text) per change users
+can see, using the screen's exact labels, and `roles` (API role names) on slides meant for some roles only. Leave out
+fixes nobody notices, and add no screenshots (`public/` is served without sign-in).
 
 **Help page:** `/help` (`views/HelpView.vue`, signed-in users; **Help** in the rail and on the phone More page) plays a
 narrated video beside a searchable list of questions (`features/help/topics.ts`: video, question, written answer,
