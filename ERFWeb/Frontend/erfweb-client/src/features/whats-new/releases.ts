@@ -18,6 +18,17 @@ export interface WhatsNewRelease {
 /** Newest first. */
 export const releases: WhatsNewRelease[] = [
   {
+    version: '0.39.0',
+    date: '2026-12-11',
+    slides: [
+      {
+        icon: 'mdi-help-circle-outline',
+        title: "What's new on Help",
+        text: "Missed something? Open Help and press See what's new to go through these updates again.",
+      },
+    ],
+  },
+  {
     version: '0.38.0',
     date: '2026-12-11',
     slides: [
@@ -79,7 +90,19 @@ export function compareVersions(a: string, b: string): number {
 export function slidesFor(lastSeen: string | null, current: string, roles: readonly string[]): WhatsNewItem[] {
   const upToCurrent = releases.filter((r) => compareVersions(r.version, current) <= 0);
   const unseen = lastSeen === null ? upToCurrent.slice(0, 1) : upToCurrent.filter((r) => compareVersions(r.version, lastSeen) > 0);
-  return unseen.flatMap((r) =>
+  return forRoles(unseen, roles);
+}
+
+/** Every release up to the running version, for Help → See what's new. */
+export function allSlidesFor(current: string, roles: readonly string[]): WhatsNewItem[] {
+  return forRoles(
+    releases.filter((r) => compareVersions(r.version, current) <= 0),
+    roles,
+  );
+}
+
+function forRoles(list: WhatsNewRelease[], roles: readonly string[]): WhatsNewItem[] {
+  return list.flatMap((r) =>
     r.slides.filter((s) => !s.roles || s.roles.some((role) => roles.includes(role))).map((s) => ({ ...s, version: r.version })),
   );
 }

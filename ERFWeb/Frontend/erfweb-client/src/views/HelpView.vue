@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useSessionStore } from '@/app/stores/session';
 import { useLayoutMode } from '@/shared/composables/useLayoutMode';
 import AuthenticatedLayout from '@/layouts/AuthenticatedLayout.vue';
 import AppCookieList from '@/shared/ui/AppCookieList.vue';
+import { APP_VERSION } from '@/shared/appVersion';
 import HelpContent from '@/features/help/components/HelpContent.vue';
 import type { HelpVideoKey } from '@/features/help/topics';
 import { useContactIms } from '@/features/support/useContactIms';
 import { useSupportOptions } from '@/features/support/useSupportOptions';
+import WhatsNewDialog from '@/features/whats-new/components/WhatsNewDialog.vue';
+import { allSlidesFor } from '@/features/whats-new/releases';
 
 const route = useRoute();
 const router = useRouter();
@@ -34,6 +37,9 @@ function setTopic(id: string | null) {
 
 const { options: support } = useSupportOptions();
 const contact = useContactIms();
+
+const whatsNewOpen = ref(false);
+const whatsNewSlides = computed(() => allSlidesFor(APP_VERSION, session.user?.roles ?? []));
 </script>
 
 <template>
@@ -57,6 +63,13 @@ const contact = useContactIms();
       <v-spacer />
       <v-btn class="press" variant="tonal" color="primary" @click="contact.openContact({ page: route.path })">Contact IMS</v-btn>
     </div>
+    <div v-if="whatsNewSlides.length" class="contact mb-4">
+      <v-icon icon="mdi-bullhorn-outline" class="text-medium-emphasis" />
+      <span class="text-body-2">What's new in ERS v{{ APP_VERSION }}: go through the latest updates again.</span>
+      <v-spacer />
+      <v-btn class="press" variant="tonal" color="primary" @click="whatsNewOpen = true">See what's new</v-btn>
+    </div>
+    <WhatsNewDialog :open="whatsNewOpen" :slides="whatsNewSlides" closable @done="whatsNewOpen = false" />
     <HelpContent :videos="videos" :topic-id="topicId" @update:topic-id="setTopic" />
     <section id="cookies" class="cookies mt-6" aria-labelledby="cookies-title">
       <h2 id="cookies-title" class="text-subtitle-1 font-weight-medium mb-3">Cookies and privacy</h2>

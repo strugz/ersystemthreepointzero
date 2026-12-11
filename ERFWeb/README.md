@@ -18,6 +18,10 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-11
 
+- **Help → What's new** (PR #108). The Help page has a **What's new** strip with **See what's new**, which
+  reopens the tour with every release up to the running version for the user's roles (`allSlidesFor`). This copy can
+  be closed (✕, Esc, outside click; `WhatsNewDialog` `closable`) and doesn't change the "seen" record; the tour after
+  sign-in stays mandatory. Release 0.39.0 adds a slide saying so. Frontend only, SPA 0.39.0 (minor).
 - **What's new after sign-in** (PR #107). After a new SPA version, the first signed-in page shows a
   **What's new** tour that can't be skipped: one slide per change, **Back** / **Next**, and **Done** only on the last
   slide (no close button, no outside click or Esc). Each slide is for everyone or for some roles only. Users who missed
@@ -1129,7 +1133,9 @@ stored gets only the newest release, and a user with no slides for their roles g
 seen). To add an entry, put a release at the top of `releases` in `features/whats-new/releases.ts` in the same PR as
 the SPA version bump: `version` equal to the new `package.json` version, one slide (icon, title, text) per change users
 can see, using the screen's exact labels, and `roles` (API role names) on slides meant for some roles only. Leave out
-fixes nobody notices, and add no screenshots (`public/` is served without sign-in).
+fixes nobody notices, and add no screenshots (`public/` is served without sign-in). **Help → See what's new**
+(`views/HelpView.vue`) reopens the tour with every release up to the running version (`allSlidesFor`); that copy is
+`closable` and doesn't change what was seen.
 
 **Help page:** `/help` (`views/HelpView.vue`, signed-in users; **Help** in the rail and on the phone More page) plays a
 narrated video beside a searchable list of questions (`features/help/topics.ts`: video, question, written answer,
