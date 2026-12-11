@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-11
 
-- **Help → What's new** (not yet committed). The Help page has a **What's new** strip with **See what's new**, which
+- **Help → What's new** (PR #108). The Help page has a **What's new** strip with **See what's new**, which
   reopens the tour with every release up to the running version for the user's roles (`allSlidesFor`). This copy can
   be closed (✕, Esc, outside click; `WhatsNewDialog` `closable`) and doesn't change the "seen" record; the tour after
   sign-in stays mandatory. Release 0.39.0 adds a slide saying so. Frontend only, SPA 0.39.0 (minor).
