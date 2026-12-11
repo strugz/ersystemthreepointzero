@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-11
 
-- **Document types are master data** (not yet committed). The **Receipts → This file is a** list comes from the new
+- **Document types are master data** (PR #105). The **Receipts → This file is a** list comes from the new
   **Master data → Document types** tab (`GET/POST/PUT /api/admin/master-data/document-types`, table
   `attachment_document_types`, script `035`, `SchemaVersion.Required` 35), so the System Administrator can add more
   receipt and form types (code, name, hint, order). Built-in types (the eight the Finance rules check) keep their code
@@ -28,7 +28,7 @@ section of the root `CLAUDE.md`) in the same change.
   `AttachmentDocumentType` keeps only the built-in types (`PurchaseRequestForm` removed; stored codes map through
   Domain `AttachmentDocumentCodes`). Finance rule messages keep the built-in names. API 0.21.0, SPA 0.37.0 (minor);
   apply `035`, deploy backend, then frontend.
-- **Report period redesigned and required** (not yet committed). The report header's Date from / Date to became one
+- **Report period redesigned and required** (PR #105). The report header's Date from / Date to became one
   **Report period** box marked **Required** (From → To, quick picks This week, Last week, This month, Last month, a
   day count and range summary), moved above Purpose; a missing date blocks **Create report** / **Save changes** with
   an error and focus on it (`ReportPeriodField.vue`, `ReportHeaderForm.vue`, Help topic `create-report`). On phones
@@ -39,7 +39,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-10
 
-- **Receipts upload area redesigned** (not yet committed). **This file is a** is now the top row of one upload
+- **Receipts upload area redesigned** (PR #105). **This file is a** is now the top row of one upload
   card (type icon and name, chevron) above the drop area (**Choose a file**, or drop it here) or the Take photo /
   Choose file buttons. The type list opens as a bottom sheet on phones and tablets and as a menu on desktop (the
   dropdown and `AppPickerField` are gone there); each type has an icon and says which lines use it (e.g. Food receipt
@@ -121,11 +121,11 @@ section of the root `CLAUDE.md`) in the same change.
 - **Level 2 no longer sees Scope and Rates either** (PR #94). **Signatory structure** (`/scope`, `/rates`)
   is now for Finance and the System Administrator only; the `EntitlementReader` policy answers 403 to signatories
   who hold neither role. No database script. API 0.17.2, SPA 0.30.4 (patch); deploy backend, then frontend.
-- **Maintenance script `Database/maintenance/delete_user_reports.sql`** (not yet committed): deletes one
+- **Maintenance script `Database/maintenance/delete_user_reports.sql`** (PR #105): deletes one
   employee's expense reports (`employee_user_id`; username matched exactly, else ignoring case) with everything
   tied to them, optionally only some statuses or a report period; previews counts unless `dry_run` is false; the
   account itself is not touched; audited `Reports.DeletedByUserScript`. No numbered script, no version change.
-- **Maintenance script `Database/maintenance/delete_department_reports.sql`** (not yet committed): deletes one
+- **Maintenance script `Database/maintenance/delete_department_reports.sql`** (PR #105): deletes one
   department's expense reports (by the department they were filed under; drafts by the picked or main department)
   with everything tied to them, optionally only some statuses or a report period; previews counts unless `dry_run`
   is false; audited `Reports.DeletedByDepartmentScript`. No numbered script, no version change.
@@ -147,7 +147,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-08
 
-- **ERS process video** (not yet committed). `Document/ERS Process.mp4` (7:11, 1920x1080, 26 MB) follows one
+- **ERS process video** (PR #105). `Document/ERS Process.mp4` (7:11, 1920x1080, 26 MB) follows one
   made-up report from filing to clearing with an animated cast, one person per role (Employee, Level 1, Level 2,
   Expense Verifier, Finance), for training sessions; not on the Help page. Story: client visit, filing, Level 1
   told and checking lines beside receipts, side stories (returned and re-filed, a mistyped taxi amount lowered to
