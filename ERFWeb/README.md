@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-11
 
-- **What's new after sign-in** (not yet committed). After a new SPA version, the first signed-in page shows a
+- **What's new after sign-in** (PR #107). After a new SPA version, the first signed-in page shows a
   **What's new** tour that can't be skipped: one slide per change, **Back** / **Next**, and **Done** only on the last
   slide (no close button, no outside click or Esc). Each slide is for everyone or for some roles only. Users who missed
   several versions get them all in one tour; a browser that has seen none gets only the newest release. The tour shows
