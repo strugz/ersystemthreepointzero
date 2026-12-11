@@ -1,0 +1,85 @@
+// The "What's new" tour after sign-in. Add one release per SPA version that changes something users can see, in the
+// same PR as the version bump; leave out fixes nobody notices. A slide without roles is for everyone, one with roles
+// only for users who hold at least one of them (role names as the API sends them, e.g. 'Finance').
+
+export interface WhatsNewSlide {
+  title: string;
+  text: string;
+  icon: string;
+  roles?: readonly string[];
+}
+
+export interface WhatsNewRelease {
+  version: string;
+  date: string;
+  slides: WhatsNewSlide[];
+}
+
+/** Newest first. */
+export const releases: WhatsNewRelease[] = [
+  {
+    version: '0.38.0',
+    date: '2026-12-11',
+    slides: [
+      {
+        icon: 'mdi-bullhorn-outline',
+        title: 'Updates now show here',
+        text: 'After a new version of ERS, this window shows what changed the next time you sign in. Press Next to go through it.',
+      },
+      {
+        icon: 'mdi-calendar-range',
+        title: 'Report period',
+        text: 'Date from and Date to are now one Report period box above Purpose, with This week, Last week, This month and Last month. Both dates are needed before you can create or save the report, and an older draft without them cannot be filed until you add them.',
+      },
+      {
+        icon: 'mdi-file-document-multiple-outline',
+        title: 'This file is a',
+        text: 'Adding a receipt or form starts with This file is a, at the top of the upload card. Tap it to pick the type: each one says which expense lines it is for, and PR Form (Purchase Request) is now in the list. Then take a photo or choose the file.',
+      },
+      {
+        icon: 'mdi-cellphone',
+        title: 'Dates on phones',
+        text: 'On the Summary page, the From and To dates now fit side by side on a phone, with the calendar icon at the edge.',
+      },
+      {
+        icon: 'mdi-silverware-fork-knife',
+        title: 'Meal claims dates on phones',
+        text: 'On the Meal claims page, the From and To dates also fit side by side on a phone.',
+        roles: ['Finance'],
+      },
+      {
+        icon: 'mdi-database-cog-outline',
+        title: 'Document types',
+        text: 'Master data → Document types adds and edits the types in the This file is a list (code, name, hint and order). The built-in types the Finance rules check keep their code and stay active; types you add are labels only.',
+        roles: ['SystemAdministrator'],
+      },
+    ],
+  },
+];
+
+export interface WhatsNewItem extends WhatsNewSlide {
+  version: string;
+}
+
+/** Compares "x.y.z" versions by their numbers. */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] || 0) - (pb[i] || 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
+
+/**
+ * The slides to show: every release after the last one seen in this browser, up to the running version; a browser
+ * that has seen none gets only the newest release, not the whole history.
+ */
+export function slidesFor(lastSeen: string | null, current: string, roles: readonly string[]): WhatsNewItem[] {
+  const upToCurrent = releases.filter((r) => compareVersions(r.version, current) <= 0);
+  const unseen = lastSeen === null ? upToCurrent.slice(0, 1) : upToCurrent.filter((r) => compareVersions(r.version, lastSeen) > 0);
+  return unseen.flatMap((r) =>
+    r.slides.filter((s) => !s.roles || s.roles.some((role) => roles.includes(role))).map((s) => ({ ...s, version: r.version })),
+  );
+}
