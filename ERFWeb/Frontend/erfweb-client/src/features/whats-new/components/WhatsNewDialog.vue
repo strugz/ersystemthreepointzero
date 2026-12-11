@@ -1,26 +1,41 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useLayoutMode } from '@/shared/composables/useLayoutMode';
 import type { WhatsNewItem } from '@/features/whats-new/releases';
 
-// Mandatory: persistent (no outside click or Esc) and no close button; Done appears only on the last slide.
-const props = defineProps<{ open: boolean; slides: WhatsNewItem[] }>();
+// After sign-in it is mandatory: persistent (no outside click or Esc), no close button, Done only on the last slide.
+// `closable` (Help → See what's new) adds a close button and lets Esc and an outside click close it.
+const props = defineProps<{ open: boolean; slides: WhatsNewItem[]; closable?: boolean }>();
 const emit = defineEmits<{ done: [] }>();
 
 const { compact } = useLayoutMode();
 const index = ref(0);
 const slide = computed(() => props.slides[index.value]);
 const isLast = computed(() => index.value === props.slides.length - 1);
+
+watch(
+  () => props.open,
+  (open) => {
+    if (open) index.value = 0;
+  },
+);
 </script>
 
 <template>
-  <v-dialog :model-value="open" persistent max-width="520" :fullscreen="compact">
+  <v-dialog
+    :model-value="open"
+    :persistent="!closable"
+    max-width="520"
+    :fullscreen="compact"
+    @update:model-value="(v: boolean) => !v && emit('done')"
+  >
     <v-card v-if="slide" class="whats-new">
       <div class="whats-new__head">
         <span class="whats-new__eyebrow">What's new · v{{ slide.version }}</span>
         <div class="whats-new__steps" :aria-label="`Update ${index + 1} of ${slides.length}`">
           <span v-for="i in slides.length" :key="i" class="whats-new__dot" :class="{ 'whats-new__dot--on': i - 1 === index }" />
         </div>
+        <v-btn v-if="closable" icon="mdi-close" variant="text" size="small" class="whats-new__close" aria-label="Close" @click="emit('done')" />
       </div>
       <v-card-text class="whats-new__body">
         <v-icon :icon="slide.icon" size="48" class="whats-new__icon" aria-hidden="true" />
@@ -72,7 +87,14 @@ const isLast = computed(() => index.value === props.slides.length - 1);
 }
 .whats-new__steps {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
+  margin-left: auto;
+}
+.whats-new__close {
+  margin: -8px -12px -8px 0;
+  color: var(--on-brand);
 }
 .whats-new__dot {
   width: 8px;
