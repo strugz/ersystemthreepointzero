@@ -185,11 +185,11 @@ public sealed class ExpenseLineService(
         else if (CategoryDocumentRules.Required(financeRules).Any(d => d.Category == r.Category))
         {
             var attached = await db.ReceiptAttachments.AsNoTracking()
-                .Where(a => a.ReportId == report.Id && ((a.DocumentType != AttachmentDocumentType.IsoAttendanceSheet && a.DocumentType != AttachmentDocumentType.JobOrder) || a.FormCodeCheck != null))
-                .Select(a => a.DocumentType ?? AttachmentDocumentType.Receipt)
+                .Where(a => a.ReportId == report.Id && ((a.DocumentType != nameof(AttachmentDocumentType.IsoAttendanceSheet) && a.DocumentType != nameof(AttachmentDocumentType.JobOrder)) || a.FormCodeCheck != null))
+                .Select(a => a.DocumentType)
                 .Distinct()
                 .ToListAsync(ct);
-            if (CategoryDocumentRules.LineProblem(r.Category, attached, financeRules) is { } documentProblem)
+            if (CategoryDocumentRules.LineProblem(r.Category, AttachmentDocumentCodes.Counted(attached), financeRules) is { } documentProblem)
             {
                 errors["category"] = [documentProblem];
             }

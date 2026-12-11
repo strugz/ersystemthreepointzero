@@ -63,6 +63,13 @@ public sealed class LookupService(
             .Select(m => new FareModeOptionDto(m.Id, m.Code, m.Name, m.RequiresDetail, m.ReceiptExpected))
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<DocumentTypeOptionDto>> DocumentTypesAsync(CancellationToken ct = default) =>
+        await db.AttachmentDocumentTypes.AsNoTracking()
+            .Where(t => t.IsActive)
+            .OrderBy(t => t.SortOrder).ThenBy(t => t.Name)
+            .Select(t => new DocumentTypeOptionDto(t.Code, t.Name, t.Hint))
+            .ToListAsync(ct);
+
     /// <summary>The rates in force on the expense date (spec section 5); today when no date is given.</summary>
     public async Task<EmployeeRatesDto> MyRatesAsync(DateOnly? date = null, long? departmentId = null, CancellationToken ct = default)
     {

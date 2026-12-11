@@ -365,6 +365,27 @@ export interface JobGradeInput {
   rowVersion?: number;
 }
 
+/** A "This file is a" upload type. Built-in types are the ones the Finance rules check: the code is fixed and they stay active. */
+export interface DocumentType {
+  id: number;
+  code: string;
+  name: string;
+  hint: string | null;
+  sortOrder: number;
+  isBuiltIn: boolean;
+  isActive: boolean;
+  rowVersion: number;
+}
+
+export interface DocumentTypeInput {
+  code: string;
+  name: string;
+  hint: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  rowVersion?: number;
+}
+
 /** How a fare leg was travelled (Taxi, Grab, Jeepney, ...); "Others" asks the employee to type the mode. */
 export interface FareMode {
   id: number;

@@ -2,6 +2,7 @@ import type {
   ApprovalStatus,
   Attachment,
   AttachmentDocumentType,
+  DocumentTypeOption,
   ExpenseCategory,
   ExpenseType,
   FinanceStatus,
@@ -177,19 +178,25 @@ export function r47Column(category: ExpenseCategory, type: ExpenseType): string 
   return columns[category] ?? 'OTHERS';
 }
 
-/** Upload picker names, in the server's order. */
-export const documentTypeOptions: { value: AttachmentDocumentType; title: string }[] = [
-  { value: 'Receipt', title: 'Receipt' },
-  { value: 'ActivityRequestForm', title: 'Activity Request Form' },
-  { value: 'IsoAttendanceSheet', title: 'ISO attendance sheet' },
-  { value: 'FoodReceipt', title: 'Food receipt' },
-  { value: 'LodgingReceipt', title: 'Lodging receipt' },
-  { value: 'GasReceipt', title: 'Gas receipt' },
-  { value: 'VehiclePurchaseReceipt', title: 'Vehicle purchase receipt' },
-  { value: 'JobOrder', title: 'Job Order (JO)' },
-  { value: 'PurchaseRequestForm', title: 'PR Form' },
-];
-export const documentTypeLabel = Object.fromEntries(documentTypeOptions.map((o) => [o.value, o.title])) as Record<AttachmentDocumentType, string>;
+/** Upload picker icon per type code; types added on Master data get a plain document icon. */
+const documentTypeIcons: Record<string, string> = {
+  Receipt: 'mdi-receipt-text-outline',
+  ActivityRequestForm: 'mdi-file-document-edit-outline',
+  IsoAttendanceSheet: 'mdi-clipboard-account-outline',
+  FoodReceipt: 'mdi-silverware-fork-knife',
+  LodgingReceipt: 'mdi-bed-outline',
+  GasReceipt: 'mdi-gas-station-outline',
+  VehiclePurchaseReceipt: 'mdi-car-wrench',
+  JobOrder: 'mdi-clipboard-text-outline',
+  PurchaseRequestForm: 'mdi-cart-outline',
+};
+export const documentTypeIcon = (code: AttachmentDocumentType): string => documentTypeIcons[code] ?? 'mdi-file-document-outline';
+
+/** Until the list loads (or if it fails): uploads still go in as receipts. */
+export const fallbackDocumentTypes: DocumentTypeOption[] = [{ code: 'Receipt', name: 'Receipt', hint: 'Official receipt or invoice' }];
+
+/** The name an attachment's type shows; the code when the server sent none. */
+export const attachmentTypeName = (a: Attachment): string => a.documentTypeName ?? a.documentType ?? 'Receipt';
 
 /** The document an attachment counts as; an attendance sheet counts only once its form code was found or confirmed (server rule). */
 /** Upload types that must show an ISO form code (attendance sheet R94, Job Order R42) to count. */

@@ -39,7 +39,13 @@ public sealed class ReceiptAttachmentService(
     {
         ArgumentNullException.ThrowIfNull(request);
         Validate(request);
-        var formCodeCheck = await CheckFormCodeAsync(request, ct);
+        var documentType = request.DocumentType?.Trim() ?? string.Empty;
+        if (!await db.AttachmentDocumentTypes.AnyAsync(t => t.Code == documentType && t.IsActive, ct))
+        {
+            throw new ValidationException("documentType", "Choose what the file is from the list.");
+        }
+
+        var formCodeCheck = await CheckFormCodeAsync(request, AttachmentDocumentCodes.BuiltIn(documentType), ct);
 
         var id = await tx.ExecuteAsync(async token =>
         {
@@ -60,7 +66,7 @@ public sealed class ReceiptAttachmentService(
                 Content = request.Content,
                 UploadedByUserId = user.UserId,
                 UploadedAt = clock.UtcNow,
-                DocumentType = request.DocumentType == AttachmentDocumentType.Receipt ? null : request.DocumentType,
+                DocumentType = documentType == AttachmentDocumentCodes.Receipt ? null : documentType,
                 FormCodeCheck = formCodeCheck,
             };
             db.ReceiptAttachments.Add(attachment);
@@ -132,10 +138,10 @@ public sealed class ReceiptAttachmentService(
     /// A PDF with the code in its text is Found; anything else needs the employee's confirmation or is refused.
     /// Only the outcome is logged, never the file or its name.
     /// </summary>
-    private async Task<FormCodeCheck?> CheckFormCodeAsync(UploadAttachmentRequest request, CancellationToken ct)
+    private async Task<FormCodeCheck?> CheckFormCodeAsync(UploadAttachmentRequest request, AttachmentDocumentType? builtIn, CancellationToken ct)
     {
         var rules = await settings.GetFinanceRulesAsync(ct);
-        if (CategoryDocumentRules.FormCodeFor(rules, request.DocumentType) is not { } code)
+        if (builtIn is not { } type || CategoryDocumentRules.FormCodeFor(rules, type) is not { } code)
         {
             return null;
         }
@@ -144,9 +150,9 @@ public sealed class ReceiptAttachmentService(
         FormCodeCheck? check = isPdf && PdfFormCodeReader.Contains(request.Content, code)
             ? FormCodeCheck.Found
             : request.FormCodeConfirmed ? FormCodeCheck.Confirmed : null;
-        logger.LogInformation("{DocumentType} form code check: {Outcome}", request.DocumentType, check?.ToString() ?? "Refused");
+        logger.LogInformation("{DocumentType} form code check: {Outcome}", type, check?.ToString() ?? "Refused");
 
-        return check ?? throw new ValidationException("formCodeConfirmed", CategoryDocumentRules.FormCodeNotFound(rules, request.DocumentType));
+        return check ?? throw new ValidationException("formCodeConfirmed", CategoryDocumentRules.FormCodeNotFound(rules, type));
     }
 
     private async Task EnsureCanViewAsync(Guid reportId, CancellationToken ct)

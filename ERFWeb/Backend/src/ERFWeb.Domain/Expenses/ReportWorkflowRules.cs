@@ -33,7 +33,32 @@ public static class ReportWorkflowRules
     public static bool UsesRevolvingFund(ReportType type) => type == ReportType.RevolvingFund;
 
     /// <summary>
+    /// The report period is required on every header save: both dates, Date To on or after Date From.
+    /// Returns field name to message; empty when the period is valid.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> ReportPeriodErrors(DateOnly? dateFrom, DateOnly? dateTo)
+    {
+        var errors = new Dictionary<string, string>();
+        if (dateFrom is null)
+        {
+            errors["dateFrom"] = "Date From is required.";
+        }
+
+        if (dateTo is null)
+        {
+            errors["dateTo"] = "Date To is required.";
+        }
+        else if (dateFrom is not null && dateTo < dateFrom)
+        {
+            errors["dateTo"] = "Date To must be on or after Date From.";
+        }
+
+        return errors;
+    }
+
+    /// <summary>
     /// Pre-conditions for filing. Returns human-readable reasons; empty when the report may be filed.
+    /// <paramref name="hasReportPeriod"/> is false for a draft saved without dates before they were required.
     /// </summary>
     public static IReadOnlyList<string> FilingBlockers(
         ReportStatus status,
@@ -47,7 +72,8 @@ public static class ReportWorkflowRules
         string? routingProblem = null,
         IReadOnlyList<string>? categoryProblems = null,
         IReadOnlyList<string>? workWithProblems = null,
-        IReadOnlyList<string>? mealProblems = null)
+        IReadOnlyList<string>? mealProblems = null,
+        bool hasReportPeriod = true)
     {
         var reasons = new List<string>();
 
@@ -74,6 +100,11 @@ public static class ReportWorkflowRules
         if (string.IsNullOrWhiteSpace(purpose))
         {
             reasons.Add("Purpose is required.");
+        }
+
+        if (!hasReportPeriod)
+        {
+            reasons.Add("The report period is required. Set Date From and Date To in Report details.");
         }
 
         if (UsesCashAdvance(reportType) && cashAdvanceAmount <= 0)

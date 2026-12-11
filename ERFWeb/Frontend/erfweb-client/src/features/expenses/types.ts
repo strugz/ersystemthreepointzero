@@ -8,17 +8,19 @@ export type FinanceStatus = 'Pending' | 'ReceiptsIncomplete' | 'ReceiptsReceived
 export type ExpenseType = 'Local' | 'Foreign';
 export type ExpenseCategory = 'Meals' | 'Transportation' | 'Toll' | 'Parking' | 'Others' | 'Representation' | 'Sponsorship' | 'Demo' | 'Lodging' | 'Gas' | 'VehicleEmergency';
 
-/** What an uploaded file is; Sponsorship, Demo, Representation, Lodging (and Gas, Vehicle emergency purchase by Finance rule) lines need their document attached first. */
-export type AttachmentDocumentType =
-  | 'Receipt'
-  | 'ActivityRequestForm'
-  | 'IsoAttendanceSheet'
-  | 'FoodReceipt'
-  | 'LodgingReceipt'
-  | 'GasReceipt'
-  | 'VehiclePurchaseReceipt'
-  | 'JobOrder'
-  | 'PurchaseRequestForm';
+/**
+ * The code of what an uploaded file is (Master data -> Document types). The Finance rules check the built-in codes:
+ * Sponsorship, Demo, Representation, Lodging (and Gas, Vehicle emergency purchase by Finance rule) lines need their
+ * document attached first. Types the System Administrator adds are labels only.
+ */
+export type AttachmentDocumentType = string;
+
+/** An active "This file is a" choice, in display order. */
+export interface DocumentTypeOption {
+  code: AttachmentDocumentType;
+  name: string;
+  hint: string | null;
+}
 /** How an ISO attendance sheet matched the Demo form code (R94): found in the PDF text, or confirmed by the employee. */
 export type FormCodeCheck = 'Found' | 'Confirmed';
 
@@ -173,6 +175,8 @@ export interface Attachment {
   documentType?: AttachmentDocumentType;
   /** Attendance sheets only; absent for sheets uploaded before the R94 check, which no longer count. */
   formCodeCheck?: FormCodeCheck | null;
+  /** The type's name on Master data; absent from an older API. */
+  documentTypeName?: string | null;
 }
 
 export interface ExpenseReportDetail {

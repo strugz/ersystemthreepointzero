@@ -11,14 +11,14 @@ import { formatMoney } from '@/shared/format';
 import { adminApi } from '@/features/admin/api';
 import MasterDataTable from '@/features/admin/components/MasterDataTable.vue';
 import type { Draft, MasterDataColumn, MasterDataField } from '@/features/admin/components/MasterDataTable.vue';
-import type { CostCenter, Currency, Department, ExpenseCategoryInfo, FareMode, JobGrade, Site } from '@/features/admin/types';
+import type { CostCenter, Currency, Department, DocumentType, ExpenseCategoryInfo, FareMode, JobGrade, Site } from '@/features/admin/types';
 
 const route = useRoute();
 const router = useRouter();
 const snack = useSnackbar();
 const { compact } = useLayoutMode();
 
-type Tab = 'departments' | 'cost-centers' | 'currencies' | 'sites' | 'job-grades' | 'fare-modes' | 'categories';
+type Tab = 'departments' | 'cost-centers' | 'currencies' | 'sites' | 'job-grades' | 'fare-modes' | 'document-types' | 'categories';
 const tabs: { value: Tab; title: string; icon: string }[] = [
   { value: 'departments', title: 'Departments', icon: 'mdi-office-building-outline' },
   { value: 'cost-centers', title: 'Cost centers', icon: 'mdi-sitemap-outline' },
@@ -26,6 +26,7 @@ const tabs: { value: Tab; title: string; icon: string }[] = [
   { value: 'sites', title: 'Sites', icon: 'mdi-map-marker-outline' },
   { value: 'job-grades', title: 'Job grades', icon: 'mdi-badge-account-horizontal-outline' },
   { value: 'fare-modes', title: 'Fare modes', icon: 'mdi-taxi' },
+  { value: 'document-types', title: 'Document types', icon: 'mdi-file-document-multiple-outline' },
   { value: 'categories', title: 'Expense categories', icon: 'mdi-shape-outline' },
 ];
 const isTab = (v: unknown): v is Tab => tabs.some((t) => t.value === v);
@@ -62,9 +63,19 @@ const currencies = useEntity<Currency>(() => adminApi.currencies());
 const sites = useEntity<Site>(() => adminApi.sites());
 const jobGrades = useEntity<JobGrade>(() => adminApi.jobGrades());
 const fareModes = useEntity<FareMode>(() => adminApi.fareModes());
+const documentTypes = useEntity<DocumentType>(() => adminApi.documentTypes());
 const categories = useEntity<ExpenseCategoryInfo>(() => adminApi.expenseCategories());
 
-const entityFor = { departments, 'cost-centers': costCenters, currencies, sites, 'job-grades': jobGrades, 'fare-modes': fareModes, categories } as const;
+const entityFor = {
+  departments,
+  'cost-centers': costCenters,
+  currencies,
+  sites,
+  'job-grades': jobGrades,
+  'fare-modes': fareModes,
+  'document-types': documentTypes,
+  categories,
+} as const;
 
 // Load lazily on first visit of each tab; departments are also needed for the cost-center form.
 watch(
@@ -367,6 +378,57 @@ function saveFareMode(draft: Draft, existing: FareMode | null) {
     'Fare mode',
   );
 }
+
+// ---- document types ("This file is a" on Receipts) --------------------------
+// Uploads store the code, so it cannot change. Built-in types are the ones the Finance rules check; they stay
+// active (the server refuses otherwise). Added types are labels only.
+const documentTypesTable = ref<{ close: () => void } | null>(null);
+const documentTypeColumns: MasterDataColumn<DocumentType>[] = [
+  { key: 'name', label: 'Name' },
+  { key: 'code', label: 'Code', mono: true, hideOnPhone: true },
+  { key: 'hint', label: 'Hint', hideOnPhone: true, render: (t) => t.hint ?? '' },
+  { key: 'sortOrder', label: 'Order', mono: true, hideOnPhone: true },
+  { key: 'isBuiltIn', label: 'Used by', render: (t) => (t.isBuiltIn ? 'Finance rules' : 'Label only') },
+];
+const documentTypeFields: MasterDataField[] = [
+  { key: 'code', label: 'Code', type: 'text', required: true, maxlength: 32, readonlyOnEdit: true, hint: 'Letters and digits, e.g. TollReceipt; cannot change later' },
+  { key: 'name', label: 'Name', type: 'text', required: true, maxlength: 60, hint: 'Shown in "This file is a" and on the file' },
+  { key: 'hint', label: 'Hint', type: 'text', maxlength: 100, hint: 'Optional; shown under the name, e.g. For Toll lines' },
+  { key: 'sortOrder', label: 'Order', type: 'text', required: true, maxlength: 4, hint: 'Lower numbers are listed first' },
+  { key: 'isActive', label: 'Active', type: 'switch', hint: 'Types used by the Finance rules stay active' },
+];
+const documentTypeDraft = (t: DocumentType): Draft => ({
+  code: t.code,
+  name: t.name,
+  hint: t.hint ?? '',
+  sortOrder: String(t.sortOrder),
+  isActive: t.isActive,
+});
+function saveDocumentType(draft: Draft, existing: DocumentType | null) {
+  const hint = str(draft, 'hint').trim();
+  const input = {
+    code: str(draft, 'code').trim(),
+    name: str(draft, 'name'),
+    hint: hint === '' ? null : hint,
+    sortOrder: Number(str(draft, 'sortOrder')),
+    isActive: bool(draft, 'isActive'),
+  };
+  void runSave(
+    documentTypes,
+    documentTypesTable.value,
+    existing,
+    async () => {
+      const saved = existing
+        ? await adminApi.updateDocumentType(existing.id, { ...input, rowVersion: existing.rowVersion })
+        : await adminApi.createDocumentType(input);
+      // The list is ordered by order; reload so a changed order lands in place.
+      await documentTypes.load();
+      return saved;
+    },
+    (a, b) => a.id === b.id,
+    'Document type',
+  );
+}
 </script>
 
 <template>
@@ -516,6 +578,27 @@ function saveFareMode(draft: Draft, existing: FareMode | null) {
           @deleted="fareModes.load"
           @retry="fareModes.load"
           @clear-errors="fareModes.errors.value = null"
+        />
+      </v-window-item>
+
+      <v-window-item value="document-types">
+        <MasterDataTable
+          ref="documentTypesTable"
+          title="Document types"
+          singular="document type"
+          :items="documentTypes.items.value"
+          :columns="documentTypeColumns"
+          :fields="documentTypeFields"
+          :key-of="(t: DocumentType) => t.id"
+          :to-draft="documentTypeDraft"
+          :loading="documentTypes.loading.value"
+          :error="documentTypes.error.value"
+          :saving="documentTypes.saving.value"
+          :errors="documentTypes.errors.value"
+          empty-icon="mdi-file-document-multiple-outline"
+          @save="saveDocumentType"
+          @retry="documentTypes.load"
+          @clear-errors="documentTypes.errors.value = null"
         />
       </v-window-item>
 

@@ -4,7 +4,7 @@ import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { useLayoutMode } from '@/shared/composables/useLayoutMode';
 import { openPdf, renderPdfPage } from '@/shared/pdfPreview';
 import { expensesApi } from '../api';
-import { documentTypeLabel, formCodeText, formCodeTitle, hasFormCode } from '../labels';
+import { attachmentTypeName, formCodeText, formCodeTitle, hasFormCode } from '../labels';
 import type { Attachment } from '../types';
 
 // One receipt at a time, fetched once with the session cookie and kept while the viewer is open.
@@ -266,7 +266,7 @@ function onCancel(e: PointerEvent) {
       <v-btn class="press" icon="mdi-chevron-right" size="small" variant="text" aria-label="Next file" :disabled="attachments.length < 2" @click="step(1)" />
       <div v-if="current" class="viewer__name">
         <span class="text-truncate" :title="current.fileName">{{ current.fileName }}</span>
-        <span v-if="current.documentType && current.documentType !== 'Receipt'" class="pill pill--neutral">{{ documentTypeLabel[current.documentType] }}</span>
+        <span v-if="current.documentType && current.documentType !== 'Receipt'" class="pill pill--neutral">{{ attachmentTypeName(current) }}</span>
         <span v-if="hasFormCode(current.documentType)" class="pill" :class="current.formCodeCheck === 'Found' ? 'pill--success' : 'pill--warning'" :title="formCodeTitle[current.formCodeCheck ?? 'None']">
           {{ formCodeText[current.formCodeCheck ?? 'None'] }}
         </span>
@@ -338,7 +338,7 @@ function onCancel(e: PointerEvent) {
     <div v-if="compact && current" class="caption">
       <v-icon :icon="isPdf ? 'mdi-file-pdf-box' : 'mdi-image-outline'" size="16" />
       <span class="caption__name text-truncate" :title="current.fileName">{{ current.fileName }}</span>
-      <span v-if="current.documentType && current.documentType !== 'Receipt'" class="pill pill--neutral">{{ documentTypeLabel[current.documentType] }}</span>
+      <span v-if="current.documentType && current.documentType !== 'Receipt'" class="pill pill--neutral">{{ attachmentTypeName(current) }}</span>
       <span v-if="hasFormCode(current.documentType)" class="pill" :class="current.formCodeCheck === 'Found' ? 'pill--success' : 'pill--warning'">
         {{ formCodeText[current.formCodeCheck ?? 'None'] }}
       </span>

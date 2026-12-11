@@ -143,7 +143,10 @@ public enum ExpenseCategory
     VehicleEmergency,
 }
 
-/// <summary>What an uploaded file is. A file uploaded without a type is a receipt.</summary>
+/// <summary>
+/// The upload document types the Finance rules check (built-in rows of Master data -> Document types, script 035).
+/// A file uploaded without a type is a receipt; types the System Administrator adds are stored by code only.
+/// </summary>
 public enum AttachmentDocumentType
 {
     Receipt,
@@ -164,9 +167,6 @@ public enum AttachmentDocumentType
 
     /// <summary>The company's ISO Job Order (JO) form (R42); a vehicle emergency purchase needs it as well as the receipt.</summary>
     JobOrder,
-
-    /// <summary>The company's Purchase Request (PR) form; an upload type only, no line or filing needs it.</summary>
-    PurchaseRequestForm,
 }
 
 /// <summary>How an ISO attendance sheet upload was matched to the Demo form code (e.g. R94).</summary>

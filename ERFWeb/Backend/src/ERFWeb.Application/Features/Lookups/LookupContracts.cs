@@ -53,9 +53,13 @@ public sealed record DepartmentOptionDto(long Id, string? Code, string Name);
 /// <summary>An active fare mode for the fare-leg picker, in display order.</summary>
 public sealed record FareModeOptionDto(long Id, string Code, string Name, bool RequiresDetail, bool ReceiptExpected);
 
+/// <summary>An active "This file is a" upload type, in display order.</summary>
+public sealed record DocumentTypeOptionDto(string Code, string Name, string? Hint);
+
 public interface ILookupService
 {
     Task<IReadOnlyList<FareModeOptionDto>> FareModesAsync(CancellationToken ct = default);
+    Task<IReadOnlyList<DocumentTypeOptionDto>> DocumentTypesAsync(CancellationToken ct = default);
     Task<IReadOnlyList<DepartmentOptionDto>> DepartmentsAsync(CancellationToken ct = default);
     Task<IReadOnlyList<WorkWithOptionDto>> WorkWithAsync(string? search, CancellationToken ct = default);
     /// <summary><paramref name="departmentId"/> is the report's department; one the employee may not charge to is ignored.</summary>

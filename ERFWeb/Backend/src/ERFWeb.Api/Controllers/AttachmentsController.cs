@@ -1,6 +1,6 @@
 using ERFWeb.Application.Common;
 using ERFWeb.Application.Features.Expenses;
-using ERFWeb.Domain;
+using ERFWeb.Domain.Expenses;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,8 +20,8 @@ public sealed class AttachmentsController(IReceiptAttachmentService attachments)
         Ok(await attachments.ListAsync(reportId, ct));
 
     /// <summary>
-    /// Uploads one file (multipart/form-data, field name <c>file</c>, optional <c>documentType</c>: Receipt,
-    /// ActivityRequestForm, IsoAttendanceSheet, FoodReceipt, LodgingReceipt, GasReceipt, VehiclePurchaseReceipt, JobOrder or PurchaseRequestForm). An IsoAttendanceSheet (or JobOrder) must show its form code
+    /// Uploads one file (multipart/form-data, field name <c>file</c>, optional <c>documentType</c>: the code of an active
+    /// type on Master data -> Document types, default Receipt; 400 on <c>documentType</c> otherwise). An IsoAttendanceSheet (or JobOrder) must show its form code
     /// (R94, R42; Rules page) in its PDF text or come with <c>formCodeConfirmed=true</c>; otherwise 400 with a <c>formCodeConfirmed</c>
     /// error. Limits come from <c>Attachments</c> in appsettings.json.
     /// </summary>
@@ -33,7 +33,7 @@ public sealed class AttachmentsController(IReceiptAttachmentService attachments)
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<AttachmentDto>> Upload(
-        Guid reportId, IFormFile? file, [FromForm] AttachmentDocumentType? documentType,
+        Guid reportId, IFormFile? file, [FromForm] string? documentType,
         [FromForm] bool? formCodeConfirmed, CancellationToken ct)
     {
         if (file is null || file.Length == 0)
@@ -48,7 +48,7 @@ public sealed class AttachmentsController(IReceiptAttachmentService attachments)
             content = stream.ToArray();
         }
 
-        var saved = await attachments.UploadAsync(reportId, new UploadAttachmentRequest(file.FileName, file.ContentType, content, documentType ?? AttachmentDocumentType.Receipt, formCodeConfirmed == true), ct);
+        var saved = await attachments.UploadAsync(reportId, new UploadAttachmentRequest(file.FileName, file.ContentType, content, documentType ?? AttachmentDocumentCodes.Receipt, formCodeConfirmed == true), ct);
         return Created($"/api/reports/{reportId}/attachments/{saved.Id}/content", saved);
     }
 

@@ -12,6 +12,8 @@ import type {
   CurrencyInput,
   Department,
   DepartmentInput,
+  DocumentType,
+  DocumentTypeInput,
   ExpenseCategoryInfo,
   FareMode,
   FareModeInput,
@@ -111,6 +113,11 @@ export const adminApi = {
   jobGrades: (includeInactive = true) => api.get<JobGrade[]>(`${md}/job-grades${qs({ includeInactive })}`),
   createJobGrade: (input: JobGradeInput) => api.post<JobGrade>(`${md}/job-grades`, input),
   updateJobGrade: (id: number, input: JobGradeInput) => api.put<JobGrade>(`${md}/job-grades/${id}`, input),
+
+  documentTypes: (includeInactive = true) => api.get<DocumentType[]>(`${md}/document-types${qs({ includeInactive })}`),
+  createDocumentType: (input: DocumentTypeInput) => changing(api.post<DocumentType>(`${md}/document-types`, input), 'document-types'),
+  updateDocumentType: (id: number, input: DocumentTypeInput) =>
+    changing(api.put<DocumentType>(`${md}/document-types/${id}`, input), 'document-types'),
 
   fareModes: (includeInactive = true) => api.get<FareMode[]>(`${md}/fare-modes${qs({ includeInactive })}`),
   createFareMode: (input: FareModeInput) => changing(api.post<FareMode>(`${md}/fare-modes`, input), 'fare-modes'),
