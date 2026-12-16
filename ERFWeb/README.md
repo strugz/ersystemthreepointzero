@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-16
 
-- **Finance hears of a full approval** (not yet committed). The final approval also texts and emails every active
+- **Finance hears of a full approval** (PR #112). The final approval also texts and emails every active
   Finance user ("… of <employee>: Fully approved by X. It is now in the Finance queue, waiting for the original
   receipts.", email subject `<ref> fully approved - for Finance`, R47 attached), one SMS per person and one email to
   all; a Finance user who is the claimant, the approver or a signatory of the report hears through the usual notice
