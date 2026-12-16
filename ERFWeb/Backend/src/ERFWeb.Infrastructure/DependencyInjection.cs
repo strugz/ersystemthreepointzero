@@ -164,6 +164,7 @@ public static class DependencyInjection
         services.AddOptions<ReminderOptions>();
         services.AddScoped<IApprovalReminderService, ApprovalReminderService>();
         services.AddScoped<IReminderStatusService, ReminderStatusService>();
+        services.AddScoped<IFinancePendingNoticeService, FinancePendingNoticeService>();
 
         // Contact IMS: concerns to the Rules page recipients by SMS and email.
         services.AddScoped<SupportConcernNotifier>();

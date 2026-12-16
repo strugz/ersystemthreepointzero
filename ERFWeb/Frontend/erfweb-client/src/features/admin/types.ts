@@ -558,6 +558,24 @@ export interface ReminderStatus {
   lastRun: ReminderLastRun | null;
 }
 
+/** What the Finance summary would cover now (fully approved reports whose receipts are still Pending). */
+export interface FinancePendingNoticePreview {
+  reports: number;
+  financeUsers: number;
+  withMobile: number;
+  withEmail: number;
+  smsConfigured: boolean;
+  emailConfigured: boolean;
+}
+
+export type FinanceNoticeChannelOutcome = 'Sent' | 'Failed' | 'Unconfirmed' | 'NotConfigured' | 'NoRecipients' | 'NothingToSend';
+
+export interface FinancePendingNoticeResult {
+  reports: number;
+  sms: FinanceNoticeChannelOutcome;
+  email: FinanceNoticeChannelOutcome;
+}
+
 export interface ReminderLastRun {
   at: string;
   /** False when the run stopped on an error; the counts are then null. */

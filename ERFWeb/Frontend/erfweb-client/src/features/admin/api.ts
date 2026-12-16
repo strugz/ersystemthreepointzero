@@ -26,6 +26,8 @@ import type {
   R47DesignState,
   R47PreviewReport,
   ReminderStatus,
+  FinancePendingNoticePreview,
+  FinancePendingNoticeResult,
   RoleActionInput,
   SetActiveInput,
   Site,
@@ -130,6 +132,9 @@ export const adminApi = {
   settings: () => api.get<SystemSettings>('/admin/settings'),
   updateSettings: (input: SystemSettingsInput) => changing(api.put<SystemSettings>('/admin/settings', input), 'my-rates'),
   reminderStatus: () => api.get<ReminderStatus>('/admin/reminders/status'),
+  financePendingNotice: () => api.get<FinancePendingNoticePreview>('/admin/finance-pending-notice'),
+  /** Sends the summary again on every call; the page confirms first. */
+  sendFinancePendingNotice: () => api.post<FinancePendingNoticeResult>('/admin/finance-pending-notice'),
 
   // ---- R47 designer --------------------------------------------------------
   r47Design: () => api.get<R47DesignState>('/admin/r47-design'),

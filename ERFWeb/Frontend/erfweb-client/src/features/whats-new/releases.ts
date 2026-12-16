@@ -18,6 +18,24 @@ export interface WhatsNewRelease {
 /** Newest first. */
 export const releases: WhatsNewRelease[] = [
   {
+    version: '0.40.0',
+    date: '2026-12-16',
+    slides: [
+      {
+        icon: 'mdi-cash-check',
+        title: 'Fully approved reports reach you',
+        text: 'When a report is fully approved you now get an SMS and an email (with the R47) saying it is in the Finance queue, waiting for the original receipts.',
+        roles: ['Finance'],
+      },
+      {
+        icon: 'mdi-send-outline',
+        title: 'Notify Finance of approved reports',
+        text: 'Rules, Notifications and sign-in has a Notify Finance button. It sends Finance one SMS and one email listing every fully approved report whose receipts are not received yet, for reports approved before Finance got its own notice.',
+        roles: ['SystemAdministrator'],
+      },
+    ],
+  },
+  {
     version: '0.39.0',
     date: '2026-12-11',
     slides: [

@@ -103,6 +103,25 @@ public class EmailApprovalNotifierTests
         Assert.Equal(["QueryRaised:9:21"], sms.UserCalls);
     }
 
+    [Fact]
+    public async Task FinanceNoticeOfFullApproval_GoesOnlyToFinance()
+    {
+        var (email, sms) = (new FakeEmail(), new FakeSms());
+        var key = $"{ApprovalAuditEvents.FullyApproved}:finance:{ReportId:N}:1";
+        var n = new WorkflowEventNotification(ApprovalAuditEvents.FullyApproved, ReportId, "ERF-2026-000001", "Jay Bryan Abaoag", [31, 32],
+            "Fully approved by Ana Reyes. It is now in the Finance queue, waiting for the original receipts.", DeliveryKey: key);
+
+        await Create(email, sms).NotifyWorkflowEventAsync(n);
+
+        Assert.Empty(email.Calls);
+        Assert.Empty(sms.Calls);
+        var call = Assert.Single(email.UserCalls);
+        Assert.Equal([31L, 32L], call.UserIds);
+        Assert.Equal("ERF-2026-000001 fully approved - for Finance", call.Content.Subject);
+        Assert.Contains("ERF-2026-000001 of Jay Bryan Abaoag: Fully approved by Ana Reyes.", call.Content.Body);
+        Assert.Equal([$"{key}:31", $"{key}:32"], sms.UserCalls);
+    }
+
     [Theory]
     [InlineData(VerificationAuditEvents.Requested, "ERF-2026-000001 - a line was sent for verification")]
     [InlineData(VerificationAuditEvents.Found, "ERF-2026-000001 - verification finding recorded")]

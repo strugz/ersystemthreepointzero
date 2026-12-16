@@ -10,9 +10,17 @@ import { ApiError } from '@/shared/api/client';
 import { adminApi } from '@/features/admin/api';
 import SettingsForm from '@/features/admin/components/SettingsForm.vue';
 import ReminderStatusCard from '@/features/admin/components/ReminderStatusCard.vue';
+import FinancePendingNoticeCard from '@/features/admin/components/FinancePendingNoticeCard.vue';
 import { rulesSectionOf } from '@/features/admin/types';
 import { useSupportOptions } from '@/features/support/useSupportOptions';
-import type { ReminderStatus, RulesSection, SystemSettings, SystemSettingsInput } from '@/features/admin/types';
+import type {
+  FinanceNoticeChannelOutcome,
+  FinancePendingNoticePreview,
+  ReminderStatus,
+  RulesSection,
+  SystemSettings,
+  SystemSettingsInput,
+} from '@/features/admin/types';
 
 const snack = useSnackbar();
 const support = useSupportOptions();
@@ -69,6 +77,48 @@ async function loadReminders() {
   }
 }
 onMounted(loadReminders);
+
+const financeNotice = ref<FinancePendingNoticePreview | null>(null);
+const financeNoticeLoading = ref(false);
+const financeNoticeSending = ref(false);
+const financeNoticeError = ref<string | null>(null);
+
+async function loadFinanceNotice() {
+  financeNoticeLoading.value = true;
+  financeNoticeError.value = null;
+  try {
+    financeNotice.value = await adminApi.financePendingNotice();
+  } catch {
+    financeNoticeError.value = 'Unable to load the reports waiting for Finance.';
+  } finally {
+    financeNoticeLoading.value = false;
+  }
+}
+onMounted(loadFinanceNotice);
+
+const outcomeText: Record<FinanceNoticeChannelOutcome, string> = {
+  Sent: 'sent',
+  Failed: 'refused by the server',
+  Unconfirmed: 'no answer (it may have gone out)',
+  NotConfigured: 'not set up',
+  NoRecipients: 'nobody on file',
+  NothingToSend: 'nothing to send',
+};
+
+async function sendFinanceNotice() {
+  financeNoticeSending.value = true;
+  try {
+    const result = await adminApi.sendFinancePendingNotice();
+    const text = `${result.reports} report(s): SMS ${outcomeText[result.sms]}, email ${outcomeText[result.email]}.`;
+    if (result.sms === 'Sent' || result.email === 'Sent') snack.success(`Finance notified. ${text}`);
+    else snack.error(`Finance was not notified. ${text}`);
+  } catch (err) {
+    snack.fromError(err, 'Unable to notify Finance.');
+  } finally {
+    financeNoticeSending.value = false;
+    await loadFinanceNotice();
+  }
+}
 
 async function save(input: SystemSettingsInput) {
   saving.value = true;
@@ -131,6 +181,16 @@ async function save(input: SystemSettingsInput) {
       :loading="remindersLoading"
       :error="remindersError"
       @refresh="loadReminders"
+    />
+    <FinancePendingNoticeCard
+      v-show="tab === 'access'"
+      class="mt-4"
+      :preview="financeNotice"
+      :loading="financeNoticeLoading"
+      :sending="financeNoticeSending"
+      :error="financeNoticeError"
+      @refresh="loadFinanceNotice"
+      @send="sendFinanceNotice"
     />
   </AuthenticatedLayout>
 </template>

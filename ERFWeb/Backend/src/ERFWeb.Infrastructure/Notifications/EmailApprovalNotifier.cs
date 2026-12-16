@@ -13,7 +13,7 @@ namespace ERFWeb.Infrastructure.Notifications;
 /// each approval, full approval, a return and a rejection email the employee and the report's Level 1
 /// and Level 2 signatories, with the R47 PDF as it stands after the event attached. Other workflow
 /// events (override, line adjustments, Finance steps) are only logged and texted as before. Events
-/// addressed to their recipients (verification steps) email those recipients only, R47 attached.
+/// addressed to their recipients (verification steps, Finance on full approval) email those recipients only, R47 attached.
 /// <para>
 /// Runs after the workflow has committed and never throws: an email problem is logged, never a failed
 /// action. Keys follow the SMS keys (report, approval cycle, step), so each event emails once.
@@ -68,6 +68,7 @@ public sealed class EmailApprovalNotifier(
         var reference = n.ReferenceNo ?? "An expense report";
         var subject = n.Kind switch
         {
+            ApprovalAuditEvents.FullyApproved => $"{reference} fully approved - for Finance",
             VerificationAuditEvents.Requested => $"{reference} - a line was sent for verification",
             VerificationAuditEvents.Found => $"{reference} - verification finding recorded",
             VerificationAuditEvents.QueryRaised => $"{reference} - your decision is needed on a verification query",
