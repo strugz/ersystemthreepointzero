@@ -83,6 +83,22 @@ public sealed class AdminRemindersController(IReminderStatusService reminders) :
     public async Task<ActionResult<ReminderStatusDto>> Status(CancellationToken ct) => Ok(await reminders.GetAsync(ct));
 }
 
+/// <summary>The Finance summary of fully approved reports still waiting for their receipts, sent by hand.</summary>
+[ApiController]
+[Route("api/admin/finance-pending-notice")]
+[Authorize(Policy = Policies.SystemAdministrator)]
+[Produces("application/json")]
+public sealed class AdminFinancePendingNoticeController(IFinancePendingNoticeService notices) : ControllerBase
+{
+    [HttpGet]
+    [ProducesResponseType<FinancePendingNoticePreviewDto>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<FinancePendingNoticePreviewDto>> Preview(CancellationToken ct) => Ok(await notices.PreviewAsync(ct));
+
+    [HttpPost]
+    [ProducesResponseType<FinancePendingNoticeResultDto>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<FinancePendingNoticeResultDto>> Send(CancellationToken ct) => Ok(await notices.SendAsync(ct));
+}
+
 /// <summary>Read-only audit trail: System Administrator and Finance (spec 9.10).</summary>
 [ApiController]
 [Route("api/admin/audit")]

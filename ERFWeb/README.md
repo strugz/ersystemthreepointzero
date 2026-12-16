@@ -18,6 +18,18 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-16
 
+- **Finance hears of a full approval** (PR #112). The final approval also texts and emails every active
+  Finance user ("… of <employee>: Fully approved by X. It is now in the Finance queue, waiting for the original
+  receipts.", email subject `<ref> fully approved - for Finance`, R47 attached), one SMS per person and one email to
+  all; a Finance user who is the claimant, the approver or a signatory of the report hears through the usual notice
+  only. Key `ReportApproved:finance:{reportId}:{cycle}`. For reports approved before this, **Rules → Notifications and
+  sign-in → Notify Finance of approved reports** (System Administrator) shows how many fully approved reports still
+  have Finance status Pending and, after a confirm, sends every Finance user one summary SMS (as many references as
+  fit, "and N more") and one email listing each report with its `/open/{id}` link, no PDFs
+  (`GET`/`POST /api/admin/finance-pending-notice`, Domain `FinancePendingSummary`, `FinancePendingNoticeService`;
+  each press sends again; audited `Finance.PendingSummarySent` with counts only). What's new slides for Finance and
+  the System Administrator. No database script. API 0.22.0, SPA 0.40.0 (minor); deploy backend, then frontend.
+
 - **Fare legs carry their own fare on the R47** (PR #111). When a Transportation line's fare legs
   add up to its total (every fare above 0, no VAT), each leg prints as its own row with its fare in the amount
   columns, e.g. `Taxi: base → LRT Gil Puyat` 200.00, and the Invoice/OR no. on the first leg's row; the line's
@@ -2058,7 +2070,9 @@ the approver: "… was approved by X and is now waiting for Y's approval", "… 
 the original receipts to Finance.", or "… was returned by X: "note". Please update and re-file it in ERFWeb." (a long
 note is shortened to fit). The key `{event}:{reportId}:{cycle}:{step}` texts once per decision. Reject, override,
 line adjustments and Finance steps send no SMS (a rejection is emailed; see Report email). Verification steps text
-their own recipients; see **Verification & queries**.
+their own recipients; see **Verification & queries**. The final approval also texts each active Finance user who is
+not the claimant, the approver or a signatory ("… Fully approved by X. It is now in the Finance queue, waiting for
+the original receipts."), key `ReportApproved:finance:{reportId}:{cycle}:{userId}`.
 
 Configure the gitignored `appsettings.json` (template in `appsettings.Example.json`):
 
@@ -2099,7 +2113,10 @@ re-filing, each approval step, the final approval, a return and a rejection emai
 Level 2 signatories, with the R47 rendered after the event attached and the approver's remarks quoted. Keys
 `filed:{reportId}:{cycle}` and `{event}:{reportId}:{cycle}:{step}` email once per event. It runs after the
 workflow commits and never fails it. Override, line adjustments and Finance steps send no email. Verification
-steps email their own recipients; see **Verification & queries**.
+steps email their own recipients; see **Verification & queries**. The final approval also emails the active Finance
+users (subject `<ref> fully approved - for Finance`, key `ReportApproved:finance:{reportId}:{cycle}`), leaving out
+any who are the claimant, the approver or a signatory. Reports approved before that can be sent to Finance as one summary
+from **Rules → Notifications and sign-in → Notify Finance of approved reports** (see the 2026-12-16 change log).
 
 Configure the gitignored `appsettings.json` (template in `appsettings.Example.json`); `Security` is `Auto`,
 `None`, `StartTls` or `SslOnConnect`, and `Username` may be empty for a relay that needs no login:

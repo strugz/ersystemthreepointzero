@@ -270,13 +270,26 @@ public sealed class ApprovalService(
             var notification = new WorkflowEventNotification(auditEvent, reportId, report.ReferenceNo, employeeName,
                 recipients.Where(id => id != user.UserId).Distinct().ToList(), summary,
                 ActorName: actor, Note: reason, NextApproverName: nextName, Cycle: report.CurrentCycle, StepOrder: acting.StepOrder);
+
+            // Finance is texted and emailed on its own; a Finance user who is the claimant, the actor or a signatory already hears through the notice above.
+            var financeNotice = decision.CompletesApproval
+                ? new WorkflowEventNotification(auditEvent, reportId, report.ReferenceNo, employeeName,
+                    finance.Where(id => id != user.UserId && id != report.EmployeeUserId && steps.All(s => s.ApproverUserId != id)).Distinct().ToList(),
+                    $"Fully approved by {actor}. It is now in the Finance queue, waiting for the original receipts.",
+                    DeliveryKey: $"{auditEvent}:finance:{reportId:N}:{report.CurrentCycle}")
+                : null;
             var verification = decision.CompletesApproval
                 ? await RaiseAutomaticVerificationsAsync(report, employeeName, token)
                 : null;
-            return (report.Status, nextName, notification, verification);
+            return (report.Status, nextName, notification, financeNotice, verification);
         }, ct);
 
         await NotifyAsync(outcome.notification, ct);
+        if (outcome.financeNotice is not null)
+        {
+            await NotifyAsync(outcome.financeNotice, ct);
+        }
+
         if (outcome.verification is not null)
         {
             await NotifyAsync(outcome.verification, ct);
