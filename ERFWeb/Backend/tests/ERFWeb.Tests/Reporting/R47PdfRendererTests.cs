@@ -108,11 +108,14 @@ public class R47PdfRendererTests
     [InlineData(R47PdfEngine.PdfSharp)]
     public void Render_FareLegRows_MatchTheLayoutPages(R47PdfEngine engine)
     {
-        var legs = Enumerable.Range(1, 30).Select(i => $"Jeep: stop {i} → stop {i + 1} (₱{i}.00)").ToList();
+        // The first line's legs add up to its total (one amount row per leg); the second's do not (text rows).
+        var legs = Enumerable.Range(1, 30).Select(i => new R47FareLeg($"stop {i}", $"stop {i + 1}", "Jeep", i)).ToList();
         var lines = new List<R47Line>
         {
             new(new DateOnly(2026, 12, 16), "Transportation", "OR-1", ExpenseType.Local, ExpenseCategory.Transportation,
                 465m, 0m, 465m, "CGH", null, null, null, null, 1, legs),
+            new(new DateOnly(2026, 12, 16), "Transportation", "OR-2", ExpenseType.Local, ExpenseCategory.Transportation,
+                500m, 0m, 500m, "CGH", null, null, null, null, 2, legs),
         };
         var doc = SampleDocument() with { Lines = lines };
 

@@ -19,7 +19,7 @@ public sealed record R47Line(
     string? ServiceNumber,
     string? WorkWith,
     int SortOrder,
-    IReadOnlyList<string>? FareLegs = null);
+    IReadOnlyList<R47FareLeg>? FareLegs = null);
 
 /// <summary>Amounts of one line spread into the R47 columns.</summary>
 public readonly record struct R47Buckets(
@@ -59,7 +59,7 @@ public sealed record R47GroupHeaderRow(DateOnly Date, bool ShowDate, string Text
 /// <summary>Detail line: particulars (indented), invoice/OR, and bucketed amounts.</summary>
 public sealed record R47DetailRow(string Particulars, string? InvoiceOrNo, R47Buckets Buckets, int Lines = 1) : R47Row(Lines);
 
-/// <summary>One fare leg under its Transportation line: text only, no amounts (the line's row carries the total).</summary>
+/// <summary>One fare leg under its Transportation line when the legs do not split the line total: text only, no amounts.</summary>
 public sealed record R47FareLegRow(string Text, int Lines = 1) : R47Row(Lines);
 
 /// <summary>Everything one rendered page needs: its rows, this page's totals, and the cash-advance block.</summary>

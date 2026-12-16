@@ -6,14 +6,29 @@ namespace ERFWeb.Domain.Reporting;
 public sealed record R47FareLeg(string? From, string? To, string? Mode, decimal Fare);
 
 /// <summary>
-/// Each fare leg prints as its own text row under its Transportation line, as the desktop's
-/// "From To To (Fare)" particulars did: "Taxi: base → LRT Gil Puyat (₱200.00)".
-/// A leg's fare prints only when it is not 0; the line's row keeps the amounts.
+/// Fare legs on the R47, as the desktop's one-line-per-fare particulars did. When the legs split the line's
+/// total exactly, each leg is its own row with its fare in the amount columns ("Taxi: base → LRT Gil Puyat",
+/// 200.00). Otherwise the line's row keeps the amounts and each leg is a text row under it with its fare in
+/// brackets, so the R47 totals never depend on fares that do not add up.
 /// </summary>
 public static class R47FareLegs
 {
-    /// <summary>The leg's row text; empty when the leg has nothing to print.</summary>
-    public static string Text(R47FareLeg leg)
+    /// <summary>
+    /// The legs replace the line's row only when every fare is above 0, they add up to the line total
+    /// (multiplier included) and the line has no VAT, which would otherwise need a row of its own.
+    /// </summary>
+    public static bool SplitsTotal(R47Line line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var legs = line.FareLegs ?? [];
+        return legs.Count > 0
+            && line.VatAmount == 0
+            && legs.All(l => l.Fare > 0)
+            && legs.Sum(l => l.Fare) == line.TotalAmount;
+    }
+
+    /// <summary>The leg's row text; the fare in brackets when <paramref name="withFare"/> and it is not 0.</summary>
+    public static string Text(R47FareLeg leg, bool withFare = true)
     {
         ArgumentNullException.ThrowIfNull(leg);
         var from = leg.From?.Trim();
@@ -30,7 +45,7 @@ public static class R47FareLegs
             _ => $"{mode}: {route}",
         };
 
-        if (leg.Fare == 0)
+        if (!withFare || leg.Fare == 0)
         {
             return text;
         }
