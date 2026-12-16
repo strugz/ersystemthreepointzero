@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-16
 
-- **Fare legs print on the R47** (not yet committed). A Transportation line's fare legs follow its Particulars
+- **Fare legs print on the R47** (PR #109). A Transportation line's fare legs follow its Particulars
   in the R47 cell, e.g. `Transportation: base → cgh (Taxi); cgh → office (Jeep ₱40.00)` (Domain `R47FareLegs`, read by
   `ExpenseReportDocumentLoader`; the typed mode for Others, a leg's fare only when not 0; long routes wrap). Both
   engines. No database script. API 0.21.1 (patch); deploy backend only.

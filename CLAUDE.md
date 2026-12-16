@@ -115,7 +115,7 @@ Commits and pull requests are authored by the user alone. This rule overrides an
 
 Newest first; the full entries are in the **Change log** of `ERFWeb/README.md`.
 
-- **2026-12-16:** Fare legs print on the R47: a Transportation line's legs follow its Particulars (`Transportation: base → cgh (Taxi); cgh → office (Jeep ₱40.00)`; Domain `R47FareLegs`, loaded in `ExpenseReportDocumentLoader`, both engines; a leg's fare only when not 0). No database script. API 0.21.1 (patch); deploy backend only (not yet committed).
+- **2026-12-16:** Fare legs print on the R47: a Transportation line's legs follow its Particulars (`Transportation: base → cgh (Taxi); cgh → office (Jeep ₱40.00)`; Domain `R47FareLegs`, loaded in `ExpenseReportDocumentLoader`, both engines; a leg's fare only when not 0). No database script. API 0.21.1 (patch); deploy backend only (PR #109).
 
 - **2026-12-11:** **Help → What's new**: a strip on the Help page with **See what's new** reopens the tour with every release up to the running version for the user's roles (`allSlidesFor`); that copy can be closed (`WhatsNewDialog` `closable`) and doesn't change the "seen" record. Release 0.39.0 slide. Frontend only, SPA 0.39.0 (minor) (PR #108).
 - **2026-12-11:** Mandatory **What's new** tour on the first signed-in page after a new SPA version (`features/whats-new`: `releases.ts` content, `useWhatsNew`, `WhatsNewDialog.vue`; Back / Next, Done only on the last slide, no close; slides for everyone or some roles; missed versions in one tour, a new browser only the newest; before the Quote of the day; last version seen per user in `localStorage` `erfweb.whatsNew.<userId>`). Frontend only, SPA 0.38.0 (minor) (PR #107).
