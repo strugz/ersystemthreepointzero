@@ -135,11 +135,11 @@ public sealed class ExpenseReportDocumentLoader(ErfDbContext db, ISystemSettings
                 orderby t.Id
                 select new { t.ExpenseLineId, t.FareFrom, t.FareTo, t.FareAmount, t.FareModeDetail, ModeName = m != null ? m.Name : null })
             .ToListAsync(ct))
-            .ToLookup(t => t.ExpenseLineId, t => new R47FareLeg(t.FareFrom, t.FareTo, t.FareModeDetail ?? t.ModeName, t.FareAmount));
+            .ToLookup(t => t.ExpenseLineId, t => R47FareLegs.Text(new R47FareLeg(t.FareFrom, t.FareTo, t.FareModeDetail ?? t.ModeName, t.FareAmount)));
 
         var lines = rawLines.Select(l => new R47Line(
             l.TransactionDate,
-            R47FareLegs.Particulars(l.Particulars, legs[l.Id].ToList()),
+            l.Particulars ?? string.Empty,
             l.InvoiceOrNo,
             l.ExpenseType,
             l.Category,
@@ -151,7 +151,8 @@ public sealed class ExpenseReportDocumentLoader(ErfDbContext db, ISystemSettings
             l.SerialNumber,
             l.ServiceNumber,
             l.WorkWith,
-            l.SortOrder)).ToList();
+            l.SortOrder,
+            legs[l.Id].Where(t => t.Length > 0).ToList())).ToList();
 
         return new ExpenseReportDocumentDto(
             header.Id,
