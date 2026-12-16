@@ -16,6 +16,13 @@ See `../ER System 3.0/CLAUDE.md` context and the project documentation for the f
 Newest first. Every change to ERFWeb adds a line here and updates the matching section below (and the ERFWeb
 section of the root `CLAUDE.md`) in the same change.
 
+### 2026-12-16
+
+- **Fare legs print on the R47** (PR #109). A Transportation line's fare legs follow its Particulars
+  in the R47 cell, e.g. `Transportation: base → cgh (Taxi); cgh → office (Jeep ₱40.00)` (Domain `R47FareLegs`, read by
+  `ExpenseReportDocumentLoader`; the typed mode for Others, a leg's fare only when not 0; long routes wrap). Both
+  engines. No database script. API 0.21.1 (patch); deploy backend only.
+
 ### 2026-12-11
 
 - **Help → What's new** (PR #108). The Help page has a **What's new** strip with **See what's new**, which
@@ -1182,7 +1189,7 @@ with an approval step assigned to them.
 
 Pipeline: `ExpenseReportDocumentLoader` (LINQ read model) → Domain `R47Bucketing` / `R47Layout`
 (column bucketing — each column carries the line total (amount × multiplier), VAT is its own memo column —
-per-date "Work With" grouping — the header prints `<location> Work w/: <initials>`, each Work With name shortened to its initials (`R47Layout.WorkWithInitials`: "Jay C Abaoag" → `JCA`, names joined by `/`, a one-word entry kept as typed) so full names never print — Crystal-style pagination by height — the detail area height comes from the R47 design (standard 255 pt, about 19 single-line rows; each wrapped line of a long client heading or particulars adds 8.2 pt; `R47Report:DetailHeight` until a design is saved; the old `RowsPerPage` key is ignored), grid text is 5.8 pt `R47Report:GridFont` (Tahoma) as on the Crystal printout, wrapped with the design's `R47GridMetrics`, a group header is never orphaned and is repeated with its date when a group continues on the next page — and the running cash-advance reconciliation: each page carries `cash advance − prior pages' expenses`, less this page's total, giving that page's BAL DUE) → `R47Composer` (every box, rule, text and image at its position, from the R47 design) → `R47Document` (QuestPDF, US Letter landscape) or `R47PdfSharpDocument` (PDFsharp) draws those shapes, as the R47 format says (see [Format of the R47](#format-of-the-r47-rules-page)) → `R47PdfRenderer`.
+fare legs of a Transportation line appended to its Particulars (`R47FareLegs`: `base → cgh (Taxi); cgh → office (Jeep ₱40.00)`, a leg's fare only when not 0) — per-date "Work With" grouping — the header prints `<location> Work w/: <initials>`, each Work With name shortened to its initials (`R47Layout.WorkWithInitials`: "Jay C Abaoag" → `JCA`, names joined by `/`, a one-word entry kept as typed) so full names never print — Crystal-style pagination by height — the detail area height comes from the R47 design (standard 255 pt, about 19 single-line rows; each wrapped line of a long client heading or particulars adds 8.2 pt; `R47Report:DetailHeight` until a design is saved; the old `RowsPerPage` key is ignored), grid text is 5.8 pt `R47Report:GridFont` (Tahoma) as on the Crystal printout, wrapped with the design's `R47GridMetrics`, a group header is never orphaned and is repeated with its date when a group continues on the next page — and the running cash-advance reconciliation: each page carries `cash advance − prior pages' expenses`, less this page's total, giving that page's BAL DUE) → `R47Composer` (every box, rule, text and image at its position, from the R47 design) → `R47Document` (QuestPDF, US Letter landscape) or `R47PdfSharpDocument` (PDFsharp) draws those shapes, as the R47 format says (see [Format of the R47](#format-of-the-r47-rules-page)) → `R47PdfRenderer`.
 
 The PDF engine and the header details (company, title, document code, effectivity date, revision) are the R47
 format, set on the Rules page; sizes, widths, type, colours and fixed texts are the R47 design, set in the

@@ -108,6 +108,7 @@ public sealed class ExpenseReportDocumentLoader(ErfDbContext db, ISystemSettings
             .OrderBy(l => l.SortOrder)
             .Select(l => new
             {
+                l.Id,
                 l.TransactionDate,
                 l.Particulars,
                 l.InvoiceOrNo,
@@ -125,9 +126,20 @@ public sealed class ExpenseReportDocumentLoader(ErfDbContext db, ISystemSettings
             })
             .ToListAsync(ct);
 
+        var lineIds = rawLines.Select(l => l.Id).ToList();
+        var legs = (await (
+                from t in db.ExpenseTransportItems.AsNoTracking()
+                where lineIds.Contains(t.ExpenseLineId)
+                join mj in db.FareModes.AsNoTracking() on t.FareModeId equals (long?)mj.Id into ms
+                from m in ms.DefaultIfEmpty()
+                orderby t.Id
+                select new { t.ExpenseLineId, t.FareFrom, t.FareTo, t.FareAmount, t.FareModeDetail, ModeName = m != null ? m.Name : null })
+            .ToListAsync(ct))
+            .ToLookup(t => t.ExpenseLineId, t => new R47FareLeg(t.FareFrom, t.FareTo, t.FareModeDetail ?? t.ModeName, t.FareAmount));
+
         var lines = rawLines.Select(l => new R47Line(
             l.TransactionDate,
-            l.Particulars ?? string.Empty,
+            R47FareLegs.Particulars(l.Particulars, legs[l.Id].ToList()),
             l.InvoiceOrNo,
             l.ExpenseType,
             l.Category,
