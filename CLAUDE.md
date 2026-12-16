@@ -115,7 +115,7 @@ Commits and pull requests are authored by the user alone. This rule overrides an
 
 Newest first; the full entries are in the **Change log** of `ERFWeb/README.md`.
 
-- **2026-12-16:** Fare legs carry their own fare on the R47: when a Transportation line's legs add up to its total (fares above 0, no VAT), each leg is its own amount row (Invoice/OR no. on the first) in place of the line's row; otherwise the PR #110 text rows stay (Domain `R47FareLegs.SplitsTotal`, `R47Layout.BuildRows`). No database script. API 0.21.3 (patch); deploy backend only (not yet committed).
+- **2026-12-16:** Fare legs carry their own fare on the R47: when a Transportation line's legs add up to its total (fares above 0, no VAT), each leg is its own amount row (Invoice/OR no. on the first) in place of the line's row; otherwise the PR #110 text rows stay (Domain `R47FareLegs.SplitsTotal`, `R47Layout.BuildRows`). No database script. API 0.21.3 (patch); deploy backend only (PR #111).
 - **2026-12-16:** One R47 row per fare leg: each leg prints as its own text row under its Transportation line (`Taxi: base → LRT Gil Puyat (₱200.00)`; Domain `R47FareLegRow`, `R47FareLegs.Text`, drawn by `R47Composer`); the line's row keeps the amounts, so totals are unchanged. Replaces the single-cell join of PR #109. No database script. API 0.21.2 (patch); deploy backend only (PR #110).
 - **2026-12-16:** Fare legs print on the R47: a Transportation line's legs follow its Particulars (`Transportation: base → cgh (Taxi); cgh → office (Jeep ₱40.00)`; Domain `R47FareLegs`, loaded in `ExpenseReportDocumentLoader`, both engines; a leg's fare only when not 0). No database script. API 0.21.1 (patch); deploy backend only (PR #109).
 

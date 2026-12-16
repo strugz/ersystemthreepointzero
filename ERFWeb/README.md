@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-16
 
-- **Fare legs carry their own fare on the R47** (not yet committed). When a Transportation line's fare legs
+- **Fare legs carry their own fare on the R47** (PR #111). When a Transportation line's fare legs
   add up to its total (every fare above 0, no VAT), each leg prints as its own row with its fare in the amount
   columns, e.g. `Taxi: base → LRT Gil Puyat` 200.00, and the Invoice/OR no. on the first leg's row; the line's
   own row is not printed. Otherwise the line keeps its row and the legs stay text rows under it, so totals never
