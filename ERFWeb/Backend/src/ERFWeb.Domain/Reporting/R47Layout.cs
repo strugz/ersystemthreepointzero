@@ -44,7 +44,8 @@ public static class R47Layout
 
     /// <summary>
     /// Builds grid rows: a group header whenever the (date, location, work-with) key changes,
-    /// with the date printed only on the first group of each date; then one detail row per line.
+    /// with the date printed only on the first group of each date; then one detail row per line,
+    /// followed by one text row per fare leg of that line.
     /// Each row carries its estimated printed line count and height so pagination can fill pages by height;
     /// <paramref name="metrics"/> are the R47 design's (column widths and grid type size), standard when null.
     /// </summary>
@@ -79,6 +80,11 @@ public static class R47Layout
                 R47TextMetrics.LineCount(line.Particulars, metrics.ParticularsCapacity),
                 R47TextMetrics.LineCount(line.InvoiceOrNo, metrics.InvoiceCapacity));
             rows.Add(new R47DetailRow(line.Particulars, line.InvoiceOrNo, R47Bucketing.Bucket(line), detailLines) { Height = metrics.RowHeight(detailLines) });
+            foreach (var leg in line.FareLegs ?? [])
+            {
+                var legLines = R47TextMetrics.LineCount(leg, metrics.ParticularsCapacity);
+                rows.Add(new R47FareLegRow(leg, legLines) { Height = metrics.RowHeight(legLines) });
+            }
         }
 
         return rows;
@@ -143,8 +149,9 @@ public static class R47Layout
                         break;
                     }
 
-                case R47DetailRow detail:
+                case R47DetailRow or R47FareLegRow:
                     {
+                        var detail = rows[i];
                         if (used > 0 && !Fits(detail.Height))
                         {
                             Flush();

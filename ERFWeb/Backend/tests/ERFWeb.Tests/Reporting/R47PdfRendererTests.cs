@@ -106,6 +106,26 @@ public class R47PdfRendererTests
     [Theory]
     [InlineData(R47PdfEngine.QuestPdf)]
     [InlineData(R47PdfEngine.PdfSharp)]
+    public void Render_FareLegRows_MatchTheLayoutPages(R47PdfEngine engine)
+    {
+        var legs = Enumerable.Range(1, 30).Select(i => $"Jeep: stop {i} → stop {i + 1} (₱{i}.00)").ToList();
+        var lines = new List<R47Line>
+        {
+            new(new DateOnly(2026, 12, 16), "Transportation", "OR-1", ExpenseType.Local, ExpenseCategory.Transportation,
+                465m, 0m, 465m, "CGH", null, null, null, null, 1, legs),
+        };
+        var doc = SampleDocument() with { Lines = lines };
+
+        var expected = R47Layout.Paginate(R47Layout.BuildRows(lines), 0m).Count;
+        var pdf = Renderer(engine).Render(doc, DateTimeOffset.UtcNow);
+
+        Assert.True(expected > 1);
+        Assert.Equal(expected, CountPages(pdf));
+    }
+
+    [Theory]
+    [InlineData(R47PdfEngine.QuestPdf)]
+    [InlineData(R47PdfEngine.PdfSharp)]
     public void Render_EmptyReport_StillProducesOnePage(R47PdfEngine engine)
     {
         var doc = SampleDocument() with { Lines = [] };

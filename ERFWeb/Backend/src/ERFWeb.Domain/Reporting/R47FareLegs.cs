@@ -6,52 +6,36 @@ namespace ERFWeb.Domain.Reporting;
 public sealed record R47FareLeg(string? From, string? To, string? Mode, decimal Fare);
 
 /// <summary>
-/// Fare legs print in the Particulars cell after the line's own text, as the desktop's
-/// "From To To (Fare)" particulars did: "Transportation: base → cgh (Taxi); cgh → office (Jeep ₱40.00)".
-/// A leg's fare prints only when it is not 0; the line's amount columns stay the total.
+/// Each fare leg prints as its own text row under its Transportation line, as the desktop's
+/// "From To To (Fare)" particulars did: "Taxi: base → LRT Gil Puyat (₱200.00)".
+/// A leg's fare prints only when it is not 0; the line's row keeps the amounts.
 /// </summary>
 public static class R47FareLegs
 {
-    public static string Particulars(string? particulars, IReadOnlyList<R47FareLeg> legs)
+    /// <summary>The leg's row text; empty when the leg has nothing to print.</summary>
+    public static string Text(R47FareLeg leg)
     {
-        ArgumentNullException.ThrowIfNull(legs);
-        var text = particulars?.Trim() ?? string.Empty;
-        var printed = legs.Select(Leg).Where(l => l.Length > 0).ToList();
-        if (printed.Count == 0)
-        {
-            return text;
-        }
-
-        var route = string.Join("; ", printed);
-        return text.Length == 0 ? route : $"{text}: {route}";
-    }
-
-    private static string Leg(R47FareLeg leg)
-    {
+        ArgumentNullException.ThrowIfNull(leg);
         var from = leg.From?.Trim();
         var to = leg.To?.Trim();
         var route = string.IsNullOrEmpty(from) || string.IsNullOrEmpty(to)
             ? from + to
             : $"{from} → {to}";
 
-        var details = new List<string>(2);
-        if (!string.IsNullOrWhiteSpace(leg.Mode))
+        var mode = leg.Mode?.Trim() ?? string.Empty;
+        var text = (mode, route) switch
         {
-            details.Add(leg.Mode.Trim());
-        }
-
-        if (leg.Fare != 0)
-        {
-            details.Add("₱" + leg.Fare.ToString("N2", CultureInfo.InvariantCulture));
-        }
-
-        var detail = string.Join(" ", details);
-        return (route, detail) switch
-        {
-            ("", "") => string.Empty,
-            ("", _) => detail,
-            (_, "") => route,
-            _ => $"{route} ({detail})",
+            ("", _) => route,
+            (_, "") => mode,
+            _ => $"{mode}: {route}",
         };
+
+        if (leg.Fare == 0)
+        {
+            return text;
+        }
+
+        var fare = "₱" + leg.Fare.ToString("N2", CultureInfo.InvariantCulture);
+        return text.Length == 0 ? fare : $"{text} ({fare})";
     }
 }

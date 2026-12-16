@@ -20,6 +20,7 @@ internal sealed class R47Composer
     private const double CellPadding = 1.5;
     private const double GroupHeaderIndent = 3;
     private const double DetailIndent = 5;
+    private const double FareLegIndent = 9;
     private const double StampSize = 5.6;
     private const double WatermarkSize = 6;
 
@@ -218,6 +219,10 @@ internal sealed class R47Composer
                         Amount(3 + k, y, h, amounts[k] == 0 ? string.Empty : Money(amounts[k]), bold: false);
                     }
 
+                    break;
+
+                case R47FareLegRow leg:
+                    GridText(1, FareLegIndent, y, h, leg.Text, _metrics.ParticularsCapacity, leg.Lines);
                     break;
             }
 
