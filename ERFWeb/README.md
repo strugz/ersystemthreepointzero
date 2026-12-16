@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-16
 
-- **One R47 row per fare leg** (not yet committed). Each fare leg prints as its own text row under its
+- **One R47 row per fare leg** (PR #110). Each fare leg prints as its own text row under its
   Transportation line, e.g. `Taxi: base → LRT Gil Puyat (₱200.00)` (Domain `R47FareLegRow`, `R47FareLegs.Text`;
   the leg's fare only when not 0). The line's row keeps the Particulars and all amounts, so totals are unchanged;
   leg rows count toward the page height and continue under the repeated group header. Replaces the single-cell

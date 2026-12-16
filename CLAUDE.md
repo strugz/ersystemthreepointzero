@@ -115,7 +115,7 @@ Commits and pull requests are authored by the user alone. This rule overrides an
 
 Newest first; the full entries are in the **Change log** of `ERFWeb/README.md`.
 
-- **2026-12-16:** One R47 row per fare leg: each leg prints as its own text row under its Transportation line (`Taxi: base → LRT Gil Puyat (₱200.00)`; Domain `R47FareLegRow`, `R47FareLegs.Text`, drawn by `R47Composer`); the line's row keeps the amounts, so totals are unchanged. Replaces the single-cell join of PR #109. No database script. API 0.21.2 (patch); deploy backend only (not yet committed).
+- **2026-12-16:** One R47 row per fare leg: each leg prints as its own text row under its Transportation line (`Taxi: base → LRT Gil Puyat (₱200.00)`; Domain `R47FareLegRow`, `R47FareLegs.Text`, drawn by `R47Composer`); the line's row keeps the amounts, so totals are unchanged. Replaces the single-cell join of PR #109. No database script. API 0.21.2 (patch); deploy backend only (PR #110).
 - **2026-12-16:** Fare legs print on the R47: a Transportation line's legs follow its Particulars (`Transportation: base → cgh (Taxi); cgh → office (Jeep ₱40.00)`; Domain `R47FareLegs`, loaded in `ExpenseReportDocumentLoader`, both engines; a leg's fare only when not 0). No database script. API 0.21.1 (patch); deploy backend only (PR #109).
 
 - **2026-12-11:** **Help → What's new**: a strip on the Help page with **See what's new** reopens the tour with every release up to the running version for the user's roles (`allSlidesFor`); that copy can be closed (`WhatsNewDialog` `closable`) and doesn't change the "seen" record. Release 0.39.0 slide. Frontend only, SPA 0.39.0 (minor) (PR #108).
