@@ -52,10 +52,10 @@ export function useAppNavigation() {
   const support = useSupportOptions();
   watch(() => session.user?.userId, (id) => void support.ensure(id), { immediate: true });
 
-  // Concerns shows while Contact IMS is on, and always to those who answer concerns.
+  // Concerns shows while Contact IMS is on, and always to those who answer or view all concerns.
   const helpNav = computed<NavItem[]>(() => {
     const o = support.options.value;
-    return o && (o.enabled || o.canAnswer) ? [helpItem, concernsItem] : [helpItem];
+    return o && (o.enabled || o.canAnswer || o.canView) ? [helpItem, concernsItem] : [helpItem];
   });
 
   const isSignatory = computed(() => session.hasRole('SignatoryLevel1') || session.hasRole('SignatoryLevel2'));

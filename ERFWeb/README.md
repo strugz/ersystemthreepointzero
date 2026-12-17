@@ -18,6 +18,17 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-17
 
+- **Concerns are view only for the System Administrator** (not yet committed). The System Administrator still sees
+  every concern (**Open**, **Closed**, page, ERS version, messages sent, TTP no.) but replies, closes and records in
+  FWMS only as a Contact IMS recipient on the Rules page; otherwise the concern says "You can view this concern only"
+  and reply, close and fwms-ttp answer 403. Their own concerns they still follow as the sender. `SupportOptionsDto`
+  adds `canView` (Open and Closed tabs, Concerns in the navigation) and `SupportConcernDto` `showImsDetails`; `canAnswer`
+  now means a recipient only. What's new slide for the System Administrator. No database script. API 0.26.0, SPA
+  0.43.0 (minor); deploy backend, then frontend.
+- **Record in FWMS only for the closer** (not yet committed). The button shows only to the IMS user who closed the
+  concern, and only when their account has a CRM link (`crm_employee_id`), since FWMS records the closer as the IMS
+  engineer. `POST /api/support/concerns/{id}/fwms-ttp` answers 403 for anyone else. No database script. Ships in
+  API 0.26.0 with the change below.
 - **Record in FWMS button** (PR #114). A closed concern without a TTP no. shows **Record in FWMS** to IMS
   (who answers its category) while `FwmsTtp` is set: it sends the concern to FWMS now
   (`POST /api/support/concerns/{id}/fwms-ttp`, `FwmsTtpSender.SendNowAsync`), also after a 400/422 or a skipped send
@@ -2263,7 +2274,7 @@ counts only, never the text, numbers or addresses. Test mode (`App:Mode` `Test`)
 
 **Concerns page** (`/concerns`, in the Help group of the navigation while Contact IMS is on or for those who answer):
 everyone sees **My concerns**; recipients see **Open** (oldest first) and **Closed** for their categories, and the System
-Administrator sees all. A concern opens as a conversation: the sender and IMS write in the same box and the other side
+Administrator sees all of them but only views them (no reply or close) unless also a recipient. A concern opens as a conversation: the sender and IMS write in the same box and the other side
 gets each reply by SMS and email; IMS closes it (optionally with a closing note sent to the sender). Who may answer is
 read from the Rules page on every request, so removing a recipient takes their access away at once.
 
@@ -2279,7 +2290,9 @@ TTP no.); 400 and 422 (`ENGINEER_NOT_IMS`, `REQUESTER_NOT_FOUND`) stay Failed. O
 `support_concerns.fwms_ttp_no` and IMS sees **FWMS: Recorded as TTP #…** on the concern and **Recorded in FWMS** under
 Messages sent. Audit `Support.DeliverySent` / `Support.DeliveryFailed` with ids and the HTTP status only.
 
-**Record in FWMS:** a closed concern without a TTP no. shows **Record in FWMS** to IMS while `FwmsTtp` is set. It sends
+**Record in FWMS:** a closed concern without a TTP no. shows **Record in FWMS** while `FwmsTtp` is set, only to the IMS
+user who closed it and only when their account has a CRM link (FWMS records the closer as the IMS engineer; anyone
+else gets 403). It sends
 the concern now (reusing its FWMS row or making one), also after 400/422 or a Skipped send, since the person fixed the
 cause first (for example the CRM link on the user form), and for concerns closed before `FwmsTtp` was set. When FWMS
 does not record it, the dialog says why (Domain `FwmsTtpRules.RefusalMessage`): 409 for not an IMS engineer, sender
@@ -2290,11 +2303,11 @@ not found, a field or no CRM link; 503 for no answer, 5xx or a wrong key. Audite
 | `GET /api/support/contact` | anyone (sign-in page) | Office phone and hours; empty while Contact IMS is off |
 | `GET /api/support/options` | signed in | On/off, office line, whether the caller answers concerns, daily limit and how many sent |
 | `POST /api/support/concerns` | signed in | Send a concern: JSON, or `multipart/form-data` with up to 3 `screenshots` (emailed, not stored) (503 `support_disabled` while off, 400 past the daily limit or on a bad screenshot) |
-| `GET /api/support/concerns?view=Mine\|Open\|Closed` | signed in; Open/Closed for recipients and the System Administrator | List, paged |
+| `GET /api/support/concerns?view=Mine\|Open\|Closed` | signed in; Open/Closed for recipients and the System Administrator (view only) | List, paged |
 | `GET /api/support/concerns/{id}` | the sender, or who answers its category | The concern with its replies (and, for IMS, the messages sent) |
 | `POST /api/support/concerns/{id}/replies` | the sender, or who answers | Add to the thread; 409 once closed |
 | `POST /api/support/concerns/{id}/close` | who answers | Close with an optional note (then sent to FWMS when `FwmsTtp` is set); 409 when already closed |
-| `POST /api/support/concerns/{id}/fwms-ttp` | who answers | **Record in FWMS**: send a closed concern without a TTP no. now; 409 while open, already recorded or refused (with the reason), 503 when `FwmsTtp` is not set (`fwms_not_configured`) or FWMS does not answer (`fwms_unavailable`) |
+| `POST /api/support/concerns/{id}/fwms-ttp` | who closed it | **Record in FWMS**: send a closed concern without a TTP no. now; 409 while open, already recorded or refused (with the reason), 503 when `FwmsTtp` is not set (`fwms_not_configured`) or FWMS does not answer (`fwms_unavailable`) |
 
 ## Test mode (test-only deletes)
 

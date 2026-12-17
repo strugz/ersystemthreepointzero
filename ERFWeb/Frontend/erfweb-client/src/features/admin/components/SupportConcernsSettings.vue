@@ -86,7 +86,7 @@ function removeRecipient(index: number) {
   <div>
     <p class="text-body-2 text-medium-emphasis mb-3">
       Users send IMS a concern from the Help page. It goes by SMS and email to the recipients below whose categories match;
-      they answer it on the Concerns page, and the sender gets each reply by SMS and email. The System Administrator sees every concern.
+      they answer it on the Concerns page, and the sender gets each reply by SMS and email. The System Administrator sees every concern but only views it; to answer, add yourself as a recipient.
     </p>
 
     <v-switch
