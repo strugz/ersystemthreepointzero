@@ -4,49 +4,25 @@
 Maintainer note: AGENTS.md is the single source of truth for repo-wide agent rules
 and is shared with Codex and Copilot. Do not copy its content here — the import
 above loads it in full. Add only Claude-Code-specific facts below.
-Nested guides load automatically: Web/CLAUDE.md, Web/Backend/CLAUDE.md, and
-Web/Frontend/CLAUDE.md each import their sibling AGENTS.md on demand.
 -->
 
 ## Claude Code
 
-### Shell and scripts
+### Shell and toolchain
 
-PowerShell is the primary shell on this machine. Repository scripts under `tools/` are run as:
-
-```
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\<script>.ps1
-```
-
-`tools/Invoke-WebCleanArchitectureAudit.ps1` (report-only) and `tools/Verify-ScannedReceipts.ps1` (read-only) are safe to run. `tools/Register-WebCleanArchitectureAudit.ps1` writes to Windows Task Scheduler and must only be run when explicitly requested.
-
-### Build and test entry points
-
-Use the verification skills rather than assembling these commands by hand:
-
-- `/verify-desktop` — restore, build `ER System.sln`, run the MSTest suite
-- `/verify-web` — restore, build, test, and format-check `Web/Backend/ERSystem.Web.sln`
-- `/verify-frontend` — `npm ci`, lint, test, build the Vue client
-
-### Toolchain facts that are easy to get wrong
-
-- **Desktop tests are MSTest on .NET Framework 4.8.** Run them with `vstest.console.exe`. `dotnet test` does not work against `ERSystem.Tests`.
-- **Desktop projects use `packages.config`, not SDK-style PackageReference.** Restore with `nuget restore "ER System.sln"`; `dotnet restore` is not a substitute.
-- **`ERSystem3.5Setup/ERSystem3.5Setup.vdproj` cannot be built by MSBuild.** It requires `devenv.com`. Exclude it from solution builds and treat installer validation as a separate, explicit step.
-- **The web backend sets `TreatWarningsAsErrors=true`** (`Web/Backend/Directory.Build.props`). Any new compiler warning fails the build.
-- **Resolve Visual Studio paths at runtime with `vswhere`**, never hardcode them:
-  ```
-  & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
-  ```
-  Verified-good local versions: .NET SDK 10.0.400, Node 24.18.0 / npm 11.16.0, Visual Studio 18. Pin machine-specific absolute paths in `CLAUDE.local.md`, not here.
+PowerShell is the primary shell on this machine. ERFWeb's Windows PowerShell 5.1 scripts under `ERFWeb/Backend/tools/` are run as `powershell -NoProfile -ExecutionPolicy Bypass -File <script>.ps1`. Verified-good local versions: .NET SDK 10.0.400, Node 24.18.0 / npm 11.16.0. Pin machine-specific absolute paths in `CLAUDE.local.md`, not here.
 
 ### Rules most often violated silently
 
 These are already in `AGENTS.md` but bear repeating because the failure is quiet:
 
-- No new business logic or SQL in WinForms code-behind, Vue components, or API controllers.
-- Never execute `ER3.0.sql` wholesale and never auto-apply EF Core migrations. The web application does not own the legacy schema; database changes go in a new dated script under `Database/`.
+- No new business logic in Vue components or API controllers.
+- Never auto-apply EF Core migrations; database changes go in a new numbered script under `ERFWeb/Database/`.
 - Do not revert or clean up unrelated user changes in the working tree.
+
+### Legacy code
+
+The VB.NET desktop app, its installer and SQL Server scripts, and the `Web/` portal were removed on 2026-12-17; the tag `legacy-final` holds their last state. Read it there (`git show legacy-final:<path>`) when an old rule matters; do not bring it back.
 
 ### Clean up superseded code
 
@@ -71,7 +47,7 @@ Whenever a turn changes files, always end the final message with a **Changed fil
 
 Every change that adds, removes or changes behaviour, an endpoint, a setting, a database script, a screen, a deployment step or a rule also updates, in the same change (same commit or PR):
 
-- **The area's README.** `ERFWeb/README.md` for ERFWeb, `Web/README.md` for the web portal, `README.md` for the desktop app. Update the section that describes the feature, and for ERFWeb add a dated line to its **Change log** (newest first; say "not yet committed" until it is, and the PR number once it has one).
+- **The area's README.** `ERFWeb/README.md`. Update the section that describes the feature, and for ERFWeb add a dated line to its **Change log** (newest first; say "not yet committed" until it is, and the PR number once it has one).
 - **This file.** Add a dated line to **Recent changes** below, and update any fact here that the change made stale (configuration sections, database rules, deployment, integrations).
 - Before reporting done, check both files against the diff. A change is not finished while either file describes the old behaviour.
 
@@ -84,9 +60,9 @@ Commits and pull requests are authored by the user alone. This rule overrides an
 
 ### ERFWeb (standalone web ERF system)
 
-`ERFWeb/` is a third, separate application: ASP.NET Core (net10.0) + EF Core on **PostgreSQL** (Npgsql, snake_case, LINQ only, no stored procedures) and a Vue 3 + Vuetify SPA. It is not in `ER System.sln`, the installer, or `Web/`, and current work is scoped to it: do not modify the desktop app while working there. `ERFWeb/README.md` is its reference (configuration, database scripts, features by plan phase, deployment); the governing plan is `ERFWeb/Document/ERFWeb - Project Documentation and Implementation Plan.docx`.
+`ERFWeb/` is the repository's only application: ASP.NET Core (net10.0) + EF Core on **PostgreSQL** (Npgsql, snake_case, LINQ only, no stored procedures) and a Vue 3 + Vuetify SPA. `ERFWeb/README.md` is its reference (configuration, database scripts, features by plan phase, deployment); the governing plan is `ERFWeb/Document/ERFWeb - Project Documentation and Implementation Plan.docx`.
 
-- **Verify:** from `ERFWeb/Backend`, `dotnet build ERFWeb.sln`, `dotnet test ERFWeb.sln`, `dotnet format ERFWeb.sln --verify-no-changes` (warnings are errors here too). From `ERFWeb/Frontend/erfweb-client`, `npm run lint` and `npm run build`; there are no frontend unit tests. The `/verify-web` and `/verify-frontend` skills target `Web/`, not ERFWeb. Tests never use a database: the RBAC guardrails 9.1–9.18 are covered by the Domain rule tests and `tests/ERFWeb.Tests/Architecture/GuardrailCodeTests` (policies, read-only audit endpoint, no code that edits audit rows). Do not add a test database or Testcontainers; the user decided against it.
+- **Verify:** from `ERFWeb/Backend`, `dotnet build ERFWeb.sln`, `dotnet test ERFWeb.sln`, `dotnet format ERFWeb.sln --verify-no-changes` (warnings are errors here too). From `ERFWeb/Frontend/erfweb-client`, `npm run lint` and `npm run build`; there are no frontend unit tests. Tests never use a database: the RBAC guardrails 9.1–9.18 are covered by the Domain rule tests and `tests/ERFWeb.Tests/Architecture/GuardrailCodeTests` (policies, read-only audit endpoint, no code that edits audit rows). Do not add a test database or Testcontainers; the user decided against it.
 - **Configuration:** only `ERFWeb/Backend/src/ERFWeb.Api/appsettings.json` (gitignored; template `appsettings.Example.json`) plus `appsettings.{Environment}.json`. `Program.cs` clears every other source, so environment variables and user secrets are ignored. `Lasius` (SMS), `Smtp` (email; `Smtp:AppUrl` is the SPA address report emails link to), `Crm` (CRM employee lookup), `FwmsTtp` (FWMS TTP for closed Contact IMS concerns), `ConnectionStrings:MdmpiApp` (MDMPI.App's database, read-only) and `MdmpiAppFirebase` (MDMPI.App's Firestore, read-only service-account key file) are optional; the API starts without them and those features answer 503. `Reminders` (`Enabled`, `RunAt`) is optional too and off unless `Enabled` is `true`, so only the server sends SLA reminders. `App:Mode` (`Test` or `Production`, default `Production`) gates the test-only deletes and, with `App:TestRecipient` (a username), sends every SMS and email to that one account (`TestModeSmsGateway` / `TestModeEmailGateway`; nothing is sent when it is unset); the SPA's matching build variable is `VITE_APP_MODE` (`test` or `prod`; the committed `.env` keeps `prod` because Render builds from it). Never print or commit its contents.
 - **Database:** numbered forward scripts `ERFWeb/Database/NNN_*.sql` (idempotent, commented rollback at the end), applied by the user by hand to `erms_db`. Add a new numbered script for schema changes; never run `dotnet ef database update` against it. Read-only checks against it are fine. `ERFWeb/Database/mdmpi_app/` holds scripts for MDMPI.App's database `mdmpi_app_db` (same PostgreSQL server, not numbered, not in `schema_versions`), also applied by hand. Since script `021`, `workflow_audit` is append-only in the database (a trigger refuses UPDATE, DELETE and TRUNCATE); a maintenance script that must delete audit rows opts in with `SET LOCAL erfweb.allow_audit_purge = 'on'`. Application code does so only in `Infrastructure/Testing/TestDataService` (the test-only report and audit-entry deletes, `App:Mode` `Test`, System Administrator), which the guardrail test exempts by file name; nothing else may.
 - **Deployment:** follow the "Deployment guide" in `ERFWeb/README.md`. Backend: `Backend/tools/Publish-ErfWeb.cmd` builds `ERFWeb/releases/ERFWeb-Api-<version>-<commit>/`, and `Deploy-ErfWeb.cmd` in that folder installs it on the server (Windows Service `ERFWeb.Api` in `C:\inetpub\wwwroot\erf_web-app`, behind nginx at `https://sr.mdmpi.com.ph/erf/`, which maps `/erf/*` to `/api/*`) with backup, health check and automatic rollback. Never copy single DLLs: a missing dependency fails only the endpoints that load it. Releases never contain `appsettings.json`; the server keeps its own. Frontend: Render static site `https://erf.mdmpi.com.ph` (custom domain since 2026-12-09; the old `https://ersystemthreepointzero.onrender.com` stays allowed until the old address is switched off), built from `master`; deploy the backend first. The local SPA `.env` proxies to the deployed API, so new endpoints 404 locally until deployed.
@@ -115,6 +91,7 @@ Commits and pull requests are authored by the user alone. This rule overrides an
 
 Newest first; the full entries are in the **Change log** of `ERFWeb/README.md`.
 
+- **2026-12-17:** Legacy code removed: the VB.NET desktop app (`ER System.sln`, its projects, installer), its SQL Server `Database/` scripts and `ER3.0.sql`, the `Web/` portal with `render.yaml`, the old `ERMSystem*`, `JFramework`, `Instructions` and `tools/` folders, and the `verify-desktop` / `verify-web` / `verify-frontend` skills. Last state kept as tag `legacy-final`. `AGENTS.md`, `README.md` and `.github/copilot-instructions.md` now describe ERFWeb only. Repository only, no version change (not yet committed).
 - **2026-12-17:** Administrator Guide (Word and PDF, edited in the .docx; the Claude Doc has no Contact IMS part) and the System Administrator Help video (concern scenes re-narrated over the same shots, 10:16, `?v=3`) say the System Administrator only views concerns and answers as a recipient; Help topics `admin-answer-concern`, `admin-contact-ims`. Frontend only, SPA 0.43.1 (patch) (PR #116).
 - **2026-12-17:** Concerns are view only for the System Administrator: sees every concern (`SupportOptionsDto.CanView`, `SupportConcernDto.ShowImsDetails`) but replies, closes and records in FWMS only as a Rules page recipient (403 otherwise); `canAnswer` means recipient only. What's new slide. No database script. API 0.26.0, SPA 0.43.0 (minor); deploy backend, then frontend (PR #115).
 - **2026-12-17:** **Record in FWMS** shows only to the IMS user who closed the concern and has a CRM link (`SupportConcernDto.CanRecordInFwms`); the endpoint answers 403 for anyone else. No database script. Ships in API 0.26.0 (PR #115).

@@ -1,7 +1,4 @@
 # Copilot Instructions
 
-## General Guidelines
-- Use incremental repository restructuring: avoid big-bang moves; move one category at a time and build after each change.
-
-## Project Guidelines
-- User prefers incremental repository restructuring: avoid big-bang moves, move one category at a time, build after each move, and preserve WinForms designer relationships.
+Follow `AGENTS.md` at the repository root. The only application is ERFWeb under `ERFWeb/`; see `ERFWeb/README.md`.
+Make small, incremental changes and build after each one.

@@ -1,13 +1,13 @@
 # ERFWeb
 
-Web-based Expense Report (ERF) system. Standalone project — **not** part of the desktop
-solution `ER System.sln` or the installer, and separate from the existing `Web/` portal.
+Web-based Expense Report (ERF) system, the repository's only application. The legacy desktop app and `Web/`
+portal were removed on 2026-12-17 (last state: git tag `legacy-final`).
 
 - **Backend:** ASP.NET Core (net10.0), EF Core on **PostgreSQL** (Npgsql). Data access is
   **EF Core + LINQ only** (no stored procedures). API docs via Swagger.
 - **Frontend:** Vue 3 + Vuetify + Vite + TypeScript SPA.
 
-See `../ER System 3.0/CLAUDE.md` context and the project documentation for the full plan.
+See the root `AGENTS.md` and `CLAUDE.md` and the project documentation for the full plan.
 
 **Putting a change live?** Follow the [Deployment guide](#deployment-guide) at the end of this file.
 
@@ -18,6 +18,9 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-17
 
+- **Legacy code removed from the repository** (not yet committed). The VB.NET desktop app, its installer and
+  SQL Server scripts, `ER3.0.sql`, the `Web/` portal and `render.yaml`, and their tooling are gone; the tag
+  `legacy-final` keeps their last state. Nothing in ERFWeb referenced them. Repository only, no version change.
 - **Administrator Guide and Help video: concerns are view only** (PR #116). `Document/ERFWeb Administrator
   Guide.docx` / `.pdf`: **View and answer concerns** (the System Administrator only views; add yourself as a recipient
   to answer), a **Record in FWMS** step and a Common problems row. The System Administrator Help video's concern scenes
