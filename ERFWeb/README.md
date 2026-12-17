@@ -18,14 +18,14 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-17
 
-- **Concerns are view only for the System Administrator** (not yet committed). The System Administrator still sees
+- **Concerns are view only for the System Administrator** (PR #115). The System Administrator still sees
   every concern (**Open**, **Closed**, page, ERS version, messages sent, TTP no.) but replies, closes and records in
   FWMS only as a Contact IMS recipient on the Rules page; otherwise the concern says "You can view this concern only"
   and reply, close and fwms-ttp answer 403. Their own concerns they still follow as the sender. `SupportOptionsDto`
   adds `canView` (Open and Closed tabs, Concerns in the navigation) and `SupportConcernDto` `showImsDetails`; `canAnswer`
   now means a recipient only. What's new slide for the System Administrator. No database script. API 0.26.0, SPA
   0.43.0 (minor); deploy backend, then frontend.
-- **Record in FWMS only for the closer** (not yet committed). The button shows only to the IMS user who closed the
+- **Record in FWMS only for the closer** (PR #115). The button shows only to the IMS user who closed the
   concern, and only when their account has a CRM link (`crm_employee_id`), since FWMS records the closer as the IMS
   engineer. `POST /api/support/concerns/{id}/fwms-ttp` answers 403 for anyone else. No database script. Ships in
   API 0.26.0 with the change below.
