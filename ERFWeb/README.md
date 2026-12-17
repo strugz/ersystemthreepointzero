@@ -77,6 +77,10 @@ section of the root `CLAUDE.md`) in the same change.
   each press sends again; audited `Finance.PendingSummarySent` with counts only). What's new slides for Finance and
   the System Administrator. No database script. API 0.22.0, SPA 0.40.0 (minor); deploy backend, then frontend.
 
+- **Maintenance script `create_approved_test_report.sql`** (PR #118). Creates one test report filed by
+  `test.employee` and approved by `test.l1` and `test.l2`, waiting in the Finance queue. See **Test accounts**.
+  No numbered script, no version change.
+
 - **Fare legs carry their own fare on the R47** (PR #111). When a Transportation line's fare legs
   add up to its total (every fare above 0, no VAT), each leg prints as its own row with its fare in the amount
   columns, e.g. `Taxi: base → LRT Gil Puyat` 200.00, and the Invoice/OR no. on the first leg's row; the line's
@@ -92,6 +96,30 @@ section of the root `CLAUDE.md`) in the same change.
   in the R47 cell, e.g. `Transportation: base → cgh (Taxi); cgh → office (Jeep ₱40.00)` (Domain `R47FareLegs`, read by
   `ExpenseReportDocumentLoader`; the typed mode for Others, a leg's fare only when not 0; long routes wrap). Both
   engines. No database script. API 0.21.1 (patch); deploy backend only.
+
+### 2026-12-13
+
+- **ERS Stories, Employee** (PR #118). New kit `Document/help-video/stories/`: one story per role with
+  the ERS Process cast plus a System Administrator and the ERS Guide who explains, and a roadmap scene of the
+  story's stops. First story: Employee, "My first report" (21 scenes, eight stops), as
+  `Document/ERS Story - Employee.mp4` and the click-through `stories/deck.html`. Second story: Level 1, "A report
+  is waiting for you" (19 scenes, seven stops), `Document/ERS Story - Level 1.mp4`; the deck now holds both, picked
+  by `#<key>` links or its Story menu. Third story: Level 2, "The final say" (16 scenes, five stops: Level 1's
+  work, approve, return or reject, Override of a stuck Level 1, and Queries after a Not verified finding),
+  `Document/ERS Story - Level 2.mp4`. Fourth story: Expense Verifier, "Checking the facts" (17 scenes, five stops:
+  automatic and Finance requests, Pick up, checking gas and vehicle emergency lines, Record finding, what happens
+  after), `Document/ERS Story - Expense Verifier.mp4`. Fifth story: Finance, "From approved to cleared" (21 scenes,
+  six stops: the queue, credit, verifications and queries, Record receipts, Follow up and Aging, Clear for payment,
+  plus Meal claims, Signatures and Budgets), `Document/ERS Story - Finance.mp4`. Sixth story: System
+  Administrator, "Setting the rules of the road" (21 scenes, eight stops: accounts and links, roles, scope, rates,
+  master data, the Rules tabs, Concerns, the Audit log), `Document/ERS Story - System Administrator.mp4`. All six
+  stories are now in the videos and the deck, and in one combined video, `Document/ERS Stories.mp4`
+  (`join_stories.py`: one opening, fades between stories, a chapter per story). `make_video.py`
+  takes `CDP_PORT` to render one story while another builds. Docs only, no version change.
+- **ERS Process motion deck** (PR #118). `Document/help-video/process/deck.html`: the ERS Process video's
+  23 scenes as a click-through narrative motion deck for live training (same cast, props and reveals, paced by the
+  presenter; narration as speaker notes). Reuses the kit's `characters.js`, `stage.js`, `scenes.js` and
+  `player.js` unchanged. Docs only, no version change.
 
 ### 2026-12-11
 
@@ -1094,6 +1122,15 @@ else's routing changes). Roles and scope are recorded as granted by `admin_usern
 `new_password_hash` with a PBKDF2 hash as for `unlock_user.sql`; never commit it. Safe to re-run (existing accounts,
 roles and scope stay); one `Users.TestUsersCreatedByScript` event is written. The header has the rollback.
 
+**Test approved report.** `Database/maintenance/create_approved_test_report.sql` adds one report filed by
+`employee_username` and approved by `level1_username` then `level2_username` (defaults: the three test accounts),
+status Approved with Finance tracking Pending, so it waits in the Finance queue. It writes the rows filing and
+approval write: the next ERF reference no. from `reference_series`, two lines (Parking, Toll) in the report period,
+two Approved `approval_steps`, `finance_tracking`, and the `ReportFiled`, `ReportStepApproved`, `ReportApproved`
+audit rows plus `Reports.TestReportCreatedByScript`. It skips routing and the filing checks and sends no SMS or
+email; the approvers only need an active Signatory Level 1 / Level 2 role. Each run adds one report; remove them
+with `delete_user_reports.sql` (the reference numbers stay used).
+
 ### Database setup — Option B: EF Core migrations (when EF tooling is available)
 
 The DbContext and entities are migration-ready. Generate and apply the initial schema:
@@ -1253,6 +1290,30 @@ verification and a Finance follow up. It is built by `Document/help-video/proces
 storyboard in `process/scenes.js` (scenes and narration; `storyboard.html` shows them all, `characters.html` the
 cast and its moves). Every frame is drawn because the characters keep moving; `--stills` checks scene starts,
 ends and logo handovers first. It reuses the orientation opening and music handling (`MUSIC`, `--music-only`).
+
+`process/deck.html` is the same story as a click-through motion deck for live training: one slide per scene, each
+click (or →) plays the next narration piece's reveal with `player.js` timing while the cast keeps moving, ← goes
+back, N shows the narration as speaker notes, F is full screen, and `#<scene>-<piece>` opens a given step. It reads
+`scenes.js`, so a storyboard change reaches the video and the deck alike. It needs a web server for its scripts
+(e.g. `python -m http.server` in the `process` folder); it is also published as a private Claude artifact.
+
+`Document/help-video/stories/` builds the **ERS Stories**: one character-driven story per role (Employee, Level 1,
+Level 2, Expense Verifier, Finance, System Administrator), each as a narrated video and a click-through deck. They
+reuse the ERS Process cast and add two people: the System Administrator and the **ERS Guide**, who explains each
+step. A **roadmap** scene (a winding road with one stop per chapter, the hero walking to the next stop) opens each
+story and comes back between chapters. `config.js` holds the cast, palette, logo and the `stories` list with each
+video's file name; `scenes/<story>.js` holds one story's scenes and narration. Commands, from the `stories` folder:
+`python make_video.py --cast` (cast sheet), then with `--story <key>`: `--thumbs`, `--stills`, or no option for the
+full build (`MUSIC` for the stock track). `deck.html` is the deck for every story: the logo opening, then one click
+per narration piece, N for notes, F for full screen. `#<key>` opens a story and `#<key>-<scene>-<step>` a step in it
+(`?story=<key>` works locally too); the **Story** menu in the bottom bar lists the stories marked `ready: true` in
+`config.js`. Done so far: Employee ("My first report", `Document/ERS Story - Employee.mp4`), Level 1 ("A report is waiting
+for you", `Document/ERS Story - Level 1.mp4`), Level 2 ("The final say", `Document/ERS Story - Level 2.mp4`) and
+Expense Verifier ("Checking the facts", `Document/ERS Story - Expense Verifier.mp4`), Finance ("From approved to
+cleared", `Document/ERS Story - Finance.mp4`) and System Administrator ("Setting the rules of the road",
+`Document/ERS Story - System Administrator.mp4`). All six are done. `python join_stories.py` joins them into one video,
+`Document/ERS Stories.mp4`: the logo opening once, each later story from its cover, a fade through black between
+stories and one chapter per story.
 
 ## Reporting — R47 "EXPENSE REPORT" (plan Phase 3)
 

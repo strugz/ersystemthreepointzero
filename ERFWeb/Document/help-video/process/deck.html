@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERS Process: motion deck</title>
+<meta name="claude:search" content="A click-through animated presentation of how an expense report moves through ERS, from filing to Finance clearing it. Flat cartoon characters for the employee, two signatory levels, the expense verifier and Finance act out each step, with side stories for returns, lowered amounts, verification and late paper. Each click reveals the next part and the narration shows as speaker notes. A narrative motion deck version of the ERS Process training video.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="characters.css">
+<link rel="stylesheet" href="stage.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #070B14; overflow: hidden; font-family: 'Inter', 'Segoe UI', Arial, sans-serif; }
+  #view { position: fixed; inset: 0; overflow: hidden; cursor: pointer; user-select: none; }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; box-shadow: 0 0 80px rgba(0,0,0,.6); }
+  #intro { display: none; }
+  .frame .sms { animation: none; }
+  #hud { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 14px; padding: 8px 16px;
+    color: #7C869C; font-size: 13px; background: linear-gradient(transparent, rgba(7,11,20,.9)); opacity: 0; transition: opacity .3s; }
+  body:hover #hud, body.notes #hud { opacity: 1; }
+  #hud .dots { display: flex; gap: 5px; }
+  #hud .dots i { width: 8px; height: 8px; border-radius: 50%; background: #2A3556; }
+  #hud .dots i.on { background: #E2B765; }
+  #hud .keys { margin-left: auto; }
+  #hud button { background: #18213A; color: #D5DAE6; border: 1px solid #2A3556; border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; }
+  #notes { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); width: min(1100px, 92vw); max-height: 34vh; overflow: auto;
+    background: rgba(24,33,58,.96); border: 1px solid #2A3556; border-radius: 12px; padding: 14px 20px; color: #A3ABBD; font-size: 17px; line-height: 1.5; display: none; }
+  body.notes #notes { display: block; }
+  #notes b { color: #F0F4FF; font-weight: 600; }
+  #notes ol { margin: 6px 0 0; padding-left: 22px; }
+  #notes li.now { color: #F0F4FF; }
+  #notes li.later { opacity: .45; }
+</style>
+</head>
+<body>
+<div id="view"><section id="intro"></section><div id="stage"></div></div>
+<div id="notes"></div>
+<div id="hud"><span id="pos"></span><span class="dots" id="dots"></span>
+  <span class="keys">→ / click: next · ← back · N notes · F full screen</span>
+  <button id="btn-notes" type="button">Notes</button><button id="btn-full" type="button">Full screen</button></div>
+<script src="characters.js"></script>
+<script src="stage.js"></script>
+<script src="scenes.js"></script>
+<script src="player.js"></script>
+<script>
+// Click-paced version of the ERS process video: each click plays the next narration piece's reveal (player.js
+// timing), the narration itself is the speaker notes. Not-yet-revealed pieces start "never" (FAR).
+(function () {
+  const scenes = window.ERSScenes;
+  const FAR = 1e9;
+  const REVEAL = 2.2;
+  const stage = document.getElementById('stage');
+  let scene = 0, beat = 0, starts = [], t0 = performance.now();
+
+  const fit = () => {
+    const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = `translate(-50%, -50%) scale(${k})`;
+  };
+
+  const now = () => (performance.now() - t0) / 1000;
+
+  function enter(idx, b, instant) {
+    scene = idx; beat = b;
+    t0 = performance.now();
+    const n = scenes[idx].say.length;
+    starts = Array.from({ length: n }, (_, k) => (k <= b ? (instant && k < b ? -REVEAL : 0) : FAR));
+    if (instant) t0 -= REVEAL * 1000;
+    history.replaceState(null, '', `#${idx + 1}-${b + 1}`);
+    ui();
+  }
+
+  function next() {
+    const s = scenes[scene];
+    if (beat < s.say.length - 1) {
+      beat++;
+      starts[beat] = now();
+      history.replaceState(null, '', `#${scene + 1}-${beat + 1}`);
+      ui();
+    } else if (scene < scenes.length - 1) enter(scene + 1, 0);
+  }
+
+  function prev() {
+    if (beat > 0) {
+      starts[beat] = FAR;
+      beat--;
+      history.replaceState(null, '', `#${scene + 1}-${beat + 1}`);
+      ui();
+    } else if (scene > 0) enter(scene - 1, scenes[scene - 1].say.length - 1, true);
+  }
+
+  const voice = (p) => p.replace(/E R S/g, 'ERS');
+  function ui() {
+    const s = scenes[scene];
+    document.getElementById('pos').textContent = `${scene + 1} / ${scenes.length} · ${voice(s.title)}`;
+    document.getElementById('dots').innerHTML = s.say.map((_, k) => `<i class="${k <= beat ? 'on' : ''}"></i>`).join('');
+    document.getElementById('notes').innerHTML = `<b>${scene + 1}. ${voice(s.title)}</b><ol>${s.say
+      .map((p, k) => `<li class="${k === beat ? 'now' : k > beat ? 'later' : ''}">${voice(p)}</li>`).join('')}</ol>`;
+    document.querySelector('#notes li.now')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  function frame() {
+    const t = now();
+    const s = scenes[scene];
+    // total only drives the walker and the cover's logo glide to the corner, which plays when leaving the cover.
+    window.show(scene, t, starts, s.id === 'cover' ? FAR : Math.max(12, t));
+    requestAnimationFrame(frame);
+  }
+
+  const toggleNotes = () => document.body.classList.toggle('notes');
+  const toggleFull = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+
+  addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') enter(0, 0);
+    else if (e.key === 'End') enter(scenes.length - 1, scenes[scenes.length - 1].say.length - 1, true);
+    else if (e.key === 'n' || e.key === 'N') toggleNotes();
+    else if (e.key === 'f' || e.key === 'F') toggleFull();
+  });
+  document.getElementById('view').addEventListener('click', (e) => (e.clientX < innerWidth / 4 ? prev() : next()));
+  document.getElementById('btn-notes').addEventListener('click', toggleNotes);
+  document.getElementById('btn-full').addEventListener('click', toggleFull);
+  addEventListener('resize', fit);
+
+  const m = /^#(\d+)-(\d+)$/.exec(location.hash);
+  const si = m ? Math.min(scenes.length, Math.max(1, +m[1])) - 1 : 0;
+  const bi = m ? Math.min(scenes[si].say.length, Math.max(1, +m[2])) - 1 : 0;
+  fit();
+  enter(si, bi, bi > 0);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
