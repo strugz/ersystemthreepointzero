@@ -34,8 +34,8 @@ export const HELP_VIDEOS: Record<HelpVideoKey, { title: string; url: string; hd:
   },
   admin: {
     title: 'System Administrator',
-    url: `${import.meta.env.BASE_URL}help/erfweb-admin-guide.mp4?v=2`,
-    hd: { url: `${import.meta.env.BASE_URL}help/erfweb-admin-guide-hd.mp4?v=2`, size: '19.7 MB' },
+    url: `${import.meta.env.BASE_URL}help/erfweb-admin-guide.mp4?v=3`,
+    hd: { url: `${import.meta.env.BASE_URL}help/erfweb-admin-guide-hd.mp4?v=3`, size: '18.9 MB' },
   },
 };
 
@@ -1132,7 +1132,7 @@ const adminTopics: TopicEntry[] = [
     group: 'Rules',
     question: 'Who receives the concerns users send?',
     start: 477.8,
-    answer: ['Rules, Notifications and sign-in tab, Contact IMS (concerns): switch it on, add recipients with SMS, Email and their categories (none = all), and set the daily limit and the IMS office phone. Tick Email for at least one recipient: screenshots go by email only.'],
+    answer: ['Rules, Notifications and sign-in tab, Contact IMS (concerns): switch it on, add recipients with SMS, Email and their categories (none = all), and set the daily limit and the IMS office phone. Tick Email for at least one recipient: screenshots go by email only. Only recipients answer concerns; you see them all but only view them.'],
     keywords: 'contact ims concerns recipients sms email support',
   },
   {
@@ -1154,9 +1154,9 @@ const adminTopics: TopicEntry[] = [
   {
     id: 'admin-answer-concern',
     group: 'Concerns',
-    question: 'How do I answer or close a concern?',
+    question: 'Can I answer or close a concern?',
     start: 561.0,
-    answer: ['Open Concerns, Open tab. Open a concern, type your answer and select Send reply; the sender gets it by text and email. Select Close concern when it is resolved; any text in the box goes to the sender as the closing note.'],
+    answer: ['Open Concerns: the Open and Closed tabs list every concern, and as System Administrator you only view them (no reply box, no Close concern). To answer, add your account as a recipient under Contact IMS (concerns) on the Rules page; a recipient types an answer and selects Send reply, then Close concern when it is resolved, and any text in the box goes to the sender as the closing note.'],
     keywords: 'concerns answer reply close ims',
   },
 ];

@@ -216,17 +216,17 @@
  },
  {
   "scene": "ad-44-concern-reply.jpg",
-  "caption": "Answer a concern",
-  "start": 573.3
+  "caption": "Answer as a recipient",
+  "start": 576.8
  },
  {
   "scene": "ad-45-concern-thread.jpg",
   "caption": "Close a concern",
-  "start": 588.1
+  "start": 597.2
  },
  {
   "scene": "end",
   "caption": "Thank you",
-  "start": 598.9
+  "start": 608.8
  }
 ]

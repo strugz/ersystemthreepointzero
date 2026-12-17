@@ -128,13 +128,14 @@ SCENES = [
      "The Audit log records who did what and when. Entries cannot be changed. Filter by event and dates, "
      "or show only administration changes, and expand a row to see its details."),
     ("ad-43-concerns-open.jpg", "Concerns",
-     "Concerns sent to IMS are listed under Concerns. The Open tab shows the ones waiting, oldest first. "
-     "You see every concern; other recipients see only their categories."),
-    ("ad-44-concern-reply.jpg", "Answer a concern",
-     "Open a concern to read it, with the page and version it was sent from. Type your answer and select Send reply. "
+     "Concerns sent to IMS are listed under Concerns. The Open tab shows the ones waiting, oldest first, and Closed the finished ones. "
+     "You see every concern, but you only view them; the recipients you set under Contact IMS answer them."),
+    ("ad-44-concern-reply.jpg", "Answer as a recipient",
+     "To answer concerns yourself, add your account as a recipient under Contact IMS. A recipient opens a concern, "
+     "with the page and version it was sent from, types an answer and selects Send reply. "
      "The sender receives it by text message and email. Messages sent lists every text and email for the concern."),
     ("ad-45-concern-thread.jpg", "Close a concern",
-     "Your reply appears in the conversation. When the concern is resolved, select Close concern. "
+     "The reply appears in the conversation. When the concern is resolved, the recipient selects Close concern. "
      "Any text in the box is sent to the sender as the closing note."),
     ("end", "Thank you",
      "For complete details, refer to the ERFWeb System Administrator Guide. Thank you for watching."),
