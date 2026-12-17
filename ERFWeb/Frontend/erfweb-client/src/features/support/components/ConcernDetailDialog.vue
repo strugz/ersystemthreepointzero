@@ -26,6 +26,7 @@ const emit = defineEmits<{
   'update:modelValue': [value: boolean];
   reply: [message: string];
   close: [note: string | null];
+  'record-fwms': [];
   'open-report': [reportId: string];
 }>();
 
@@ -108,6 +109,10 @@ function dismiss() {
             <dt>Closed</dt>
             <dd>{{ formatDateTime(concern.closedAt) }}<span v-if="concern.closedByName"> by {{ concern.closedByName }}</span></dd>
           </template>
+          <template v-if="concern.fwmsTtpNo">
+            <dt>FWMS</dt>
+            <dd>Recorded as TTP #<span class="mono">{{ concern.fwmsTtpNo }}</span></dd>
+          </template>
         </dl>
 
         <ol class="thread">
@@ -154,6 +159,11 @@ function dismiss() {
         </template>
       </v-card-text>
 
+      <v-card-actions v-if="concern?.canRecordInFwms">
+        <span class="text-caption text-medium-emphasis">Not recorded in FWMS yet.</span>
+        <v-spacer />
+        <v-btn class="press" color="primary" variant="tonal" prepend-icon="mdi-file-send-outline" :loading="saving" @click="emit('record-fwms')">Record in FWMS</v-btn>
+      </v-card-actions>
       <v-card-actions v-if="concern && isOpen">
         <v-btn v-if="concern.canAnswer" class="press" variant="text" color="error" :disabled="saving || tooLong" @click="closeConcern">Close concern</v-btn>
         <v-spacer />

@@ -28,6 +28,7 @@ public sealed class SupportConcernService(
     IWorkflowAuditWriter audit,
     ISystemSettingsService settings,
     SupportConcernNotifier notifier,
+    FwmsTtpSender fwms,
     IOptions<ReferenceNumberOptions> calendar,
     IOptions<SmtpOptions> smtp) : ISupportConcernService
 {
@@ -250,7 +251,9 @@ public sealed class SupportConcernService(
             concern.ClosedByUserId is { } closer ? NameOf(closer) : null,
             canAnswer,
             replies.Select(r => new SupportConcernReplyDto(r.Id, NameOf(r.UserId), r.UserId == concern.UserId, r.Message, r.CreatedAt)).ToList(),
-            deliveries);
+            deliveries,
+            canAnswer ? concern.FwmsTtpNo : null,
+            canAnswer && concern.Status == ConcernStatus.Closed && concern.FwmsTtpNo is null && fwms.IsConfigured);
     }
 
     public async Task<SupportConcernDto> ReplyAsync(long id, ReplyConcernRequest request, CancellationToken ct = default)
@@ -359,6 +362,49 @@ public sealed class SupportConcernService(
             : SupportConcernTexts.Reply(reference, user.FullName, note, fromSender: false, closed: true, SupportConcernTexts.ConcernUrl(smtp.Value.AppUrl, concern.Id));
         await notifier.DeliverAsync(new SupportNotice(
             id, ClosedEvent, SupportConcernNotifier.SenderAudience, [concern.UserId], [concern.UserId], message));
+        await fwms.SendAfterCloseAsync(id);
+
+        return await GetAsync(id, ct);
+    }
+
+    public async Task<SupportConcernDto> RecordInFwmsAsync(long id, CancellationToken ct = default)
+    {
+        var routing = await settings.GetSupportConcernRoutingAsync(ct);
+        var concern = await db.SupportConcerns.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, ct)
+            ?? throw new NotFoundException("The concern was not found.");
+        if (!CanAnswer(routing, concern.Category))
+        {
+            throw concern.UserId == user.UserId
+                ? new ForbiddenException("Only IMS records a concern in FWMS.")
+                : new NotFoundException("The concern was not found.");
+        }
+
+        if (concern.Status != ConcernStatus.Closed)
+        {
+            throw new ConflictException("Close the concern first; FWMS records closed concerns only.");
+        }
+
+        if (concern.FwmsTtpNo is not null)
+        {
+            throw new ConflictException($"This concern is already recorded as TTP #{concern.FwmsTtpNo}.");
+        }
+
+        if (!fwms.IsConfigured)
+        {
+            throw new ServiceUnavailableException("FWMS is not set up on the server (FwmsTtp).", "fwms_not_configured");
+        }
+
+        await audit.WriteAsync(new WorkflowAuditEntry(
+            SupportAuditEvents.FwmsTtpRequested, null, user.UserId, JsonSerializer.Serialize(new { concernId = id })), ct);
+        var result = await fwms.SendNowAsync(id, ct)
+            ?? throw new ConflictException(FwmsTtpRules.NotLinkedMessage);
+        if (!result.Recorded)
+        {
+            var message = FwmsTtpRules.RefusalMessage(result.HttpStatus, result.Code, result.Field);
+            throw FwmsTtpRules.IsUnavailable(result.HttpStatus)
+                ? new ServiceUnavailableException(message, "fwms_unavailable")
+                : new ConflictException(message);
+        }
 
         return await GetAsync(id, ct);
     }

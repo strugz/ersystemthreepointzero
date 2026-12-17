@@ -19,8 +19,9 @@ export const deliveryStatusTone: Record<ConcernDelivery['status'], string> = {
   Skipped: 'pill--neutral',
 };
 
-/** "SMS to IMS", "Email to the sender", … */
+/** "SMS to IMS", "Email to the sender", "Recorded in FWMS", … */
 export function deliveryLabel(d: ConcernDelivery): string {
+  if (d.channel === 'FWMS') return 'Recorded in FWMS';
   const who = d.audience === 'Recipients' ? 'IMS' : 'the sender';
   return `${d.channel} to ${who}`;
 }

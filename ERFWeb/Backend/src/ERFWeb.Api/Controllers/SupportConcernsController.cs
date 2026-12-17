@@ -108,6 +108,14 @@ public sealed class SupportConcernsController(ISupportConcernService support) : 
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<SupportConcernDto>> Close(long id, [FromBody] CloseConcernRequest request, CancellationToken ct) =>
         Ok(await support.CloseAsync(id, request, ct));
+
+    [HttpPost("concerns/{id:long}/fwms-ttp")]
+    [ProducesResponseType<SupportConcernDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<SupportConcernDto>> RecordInFwms(long id, CancellationToken ct) =>
+        Ok(await support.RecordInFwmsAsync(id, ct));
 }
 
 /// <summary>The multipart form of a concern with screenshots: the fields of <see cref="SubmitConcernRequest"/> plus the files.</summary>

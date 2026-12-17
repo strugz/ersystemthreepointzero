@@ -168,6 +168,10 @@ public static class DependencyInjection
 
         // Contact IMS: concerns to the Rules page recipients by SMS and email.
         services.AddScoped<SupportConcernNotifier>();
+        services.AddOptions<FwmsTtpOptions>();
+        services.AddHttpClient<FwmsTtpClient>((sp, client) =>
+            client.Timeout = TimeSpan.FromSeconds(Math.Max(1, sp.GetRequiredService<IOptions<FwmsTtpOptions>>().Value.TimeoutSeconds)));
+        services.AddScoped<FwmsTtpSender>();
         services.AddScoped<ISupportConcernService, SupportConcernService>();
 
         // Test-only deletes of test data; refused unless App:Mode is Test.

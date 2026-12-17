@@ -11,6 +11,7 @@ using ERFWeb.Infrastructure.Expenses;
 using ERFWeb.Infrastructure.MdmpiApp;
 using ERFWeb.Infrastructure.Notifications;
 using ERFWeb.Infrastructure.Reporting;
+using ERFWeb.Infrastructure.Support;
 using ERFWeb.Infrastructure.Testing;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http.Features;
@@ -127,6 +128,11 @@ builder.Services.Configure<MdmpiAppFirebaseOptions>(config.GetSection(MdmpiAppFi
 // Daily SLA reminders: off unless Reminders:Enabled is true, so only the server sends them.
 builder.Services.Configure<ReminderOptions>(config.GetSection(ReminderOptions.SectionName));
 builder.Services.AddHostedService<ApprovalReminderJob>();
+
+// FWMS TTP for closed Contact IMS concerns: optional. Without FwmsTtp:Url and FwmsTtp:ApiKey nothing is sent to
+// FWMS and the hourly retry job stays off.
+builder.Services.Configure<FwmsTtpOptions>(config.GetSection(FwmsTtpOptions.SectionName));
+builder.Services.AddHostedService<FwmsTtpRetryJob>();
 
 // Test or production install: off (Production) unless App:Mode is Test, which allows the System Administrator's
 // test-only deletes (api/test-data). Keep it Production on any server whose data must stay.
