@@ -74,7 +74,7 @@ section of the root `CLAUDE.md`) in the same change.
   each press sends again; audited `Finance.PendingSummarySent` with counts only). What's new slides for Finance and
   the System Administrator. No database script. API 0.22.0, SPA 0.40.0 (minor); deploy backend, then frontend.
 
-- **Maintenance script `create_approved_test_report.sql`** (not yet committed). Creates one test report filed by
+- **Maintenance script `create_approved_test_report.sql`** (PR #118). Creates one test report filed by
   `test.employee` and approved by `test.l1` and `test.l2`, waiting in the Finance queue. See **Test accounts**.
   No numbered script, no version change.
 
@@ -96,7 +96,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-13
 
-- **ERS Stories, Employee** (no PR yet). New kit `Document/help-video/stories/`: one story per role with
+- **ERS Stories, Employee** (PR #118). New kit `Document/help-video/stories/`: one story per role with
   the ERS Process cast plus a System Administrator and the ERS Guide who explains, and a roadmap scene of the
   story's stops. First story: Employee, "My first report" (21 scenes, eight stops), as
   `Document/ERS Story - Employee.mp4` and the click-through `stories/deck.html`. Second story: Level 1, "A report
@@ -113,7 +113,7 @@ section of the root `CLAUDE.md`) in the same change.
   stories are now in the videos and the deck, and in one combined video, `Document/ERS Stories.mp4`
   (`join_stories.py`: one opening, fades between stories, a chapter per story). `make_video.py`
   takes `CDP_PORT` to render one story while another builds. Docs only, no version change.
-- **ERS Process motion deck** (no PR yet). `Document/help-video/process/deck.html`: the ERS Process video's
+- **ERS Process motion deck** (PR #118). `Document/help-video/process/deck.html`: the ERS Process video's
   23 scenes as a click-through narrative motion deck for live training (same cast, props and reveals, paced by the
   presenter; narration as speaker notes). Reuses the kit's `characters.js`, `stage.js`, `scenes.js` and
   `player.js` unchanged. Docs only, no version change.
