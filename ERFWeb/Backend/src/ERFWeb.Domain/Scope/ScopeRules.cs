@@ -20,6 +20,7 @@ public sealed record ScopeCandidate(
 /// <summary>
 /// The employee being routed. <see cref="DepartmentId"/> is the report's department; <see cref="ByNameApplies"/> is
 /// false for a report charged to another department when that department's signatories win (MultiDepartmentRules).
+/// It skips only by-name assignments without a department.
 /// </summary>
 public sealed record ScopeSubject(long UserId, long? DepartmentId, bool ByNameApplies = true);
 
@@ -32,7 +33,9 @@ public sealed record ScopeResolution(int Level, ScopeCandidate? Assignment, stri
 
 /// <summary>
 /// Pure scope rules from the RBAC specification v0.6 section 4: who signs for an employee at a
-/// level on a date. A by-name (Individual) assignment beats a by-department one; within the
+/// level on a date. A by-name (Individual) assignment for the report's department beats one without a
+/// department, which beats a by-department one; a by-name assignment for another department does not
+/// apply. Within the
 /// winning tier there must be exactly one holder, otherwise the employee is ambiguous and filing
 /// is blocked. Exclusion assignments cover a department minus their named members.
 /// </summary>
@@ -44,11 +47,21 @@ public static class ScopeRules
         ArgumentNullException.ThrowIfNull(subject);
         var inForce = assignments.Where(a => a.Level == level && a.InForceOn(date)).ToList();
 
+        var named = inForce
+            .Where(a => a.Type == ScopeAssignmentType.Individual && a.MemberUserIds.Contains(subject.UserId))
+            .ToList();
+
+        // A by-name assignment for one department was set for exactly this case, so the multi-department
+        // setting never skips it; one for another department does not apply.
+        var namedForDepartment = named.Where(a => a.DepartmentId is not null && a.DepartmentId == subject.DepartmentId).ToList();
+        if (namedForDepartment.Count > 0)
+        {
+            return Pick(namedForDepartment, level, "named");
+        }
+
         if (subject.ByNameApplies)
         {
-            var byName = inForce
-                .Where(a => a.Type == ScopeAssignmentType.Individual && a.MemberUserIds.Contains(subject.UserId))
-                .ToList();
+            var byName = named.Where(a => a.DepartmentId is null).ToList();
             if (byName.Count > 0)
             {
                 return Pick(byName, level, "named");
@@ -108,11 +121,6 @@ public static class ScopeRules
         switch (type)
         {
             case ScopeAssignmentType.Individual:
-                if (departmentId is not null)
-                {
-                    errors["departmentId"] = "A by-name assignment does not take a department.";
-                }
-
                 if (memberUserIds.Count == 0)
                 {
                     errors["memberUserIds"] = "Name at least one person this signatory covers.";

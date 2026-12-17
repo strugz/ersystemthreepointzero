@@ -10,7 +10,7 @@ export const scopeTypeLabel: Record<ScopeAssignmentType, string> = {
 
 export const scopeTypeHint: Record<ScopeAssignmentType, string> = {
   Department: 'Signs for everyone in the department.',
-  Individual: 'Signs only for the people named. No department.',
+  Individual: 'Signs only for the people named, for all their reports or only those charged to one department.',
   Exclusion: 'Signs for the department minus the people named.',
 };
 
