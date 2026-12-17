@@ -369,6 +369,7 @@ public class ErfDbContext(DbContextOptions<ErfDbContext> options) : DbContext(op
             e.Property(x => x.Subject).HasMaxLength(120);
             e.Property(x => x.Page).HasMaxLength(200);
             e.Property(x => x.AppVersion).HasMaxLength(40);
+            e.Property(x => x.FwmsTtpNo).HasMaxLength(40);
             e.HasIndex(x => new { x.Status, x.CreatedAt });
             e.HasIndex(x => new { x.UserId, x.CreatedAt });
             e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);

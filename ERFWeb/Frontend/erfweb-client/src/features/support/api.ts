@@ -24,4 +24,5 @@ export const supportApi = {
   submit,
   reply: (id: number, message: string) => api.post<Concern>(`${c(id)}/replies`, { message }),
   close: (id: number, note: string | null) => api.post<Concern>(`${c(id)}/close`, { note }),
+  recordInFwms: (id: number) => api.post<Concern>(`${c(id)}/fwms-ttp`, {}),
 };

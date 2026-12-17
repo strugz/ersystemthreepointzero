@@ -122,6 +122,10 @@ function closeConcern(note: string | null) {
   if (detail.value) void act(() => supportApi.close(detail.value!.id, note), 'Concern closed.');
 }
 
+function recordInFwms() {
+  if (detail.value) void act(() => supportApi.recordInFwms(detail.value!.id), 'Recorded in FWMS.');
+}
+
 watch(detailOpen, (open) => {
   if (!open && route.query.id) void router.replace({ query: { ...route.query, id: undefined } });
 });
@@ -182,6 +186,7 @@ watch(detailOpen, (open) => {
       :error="detailError"
       @reply="reply"
       @close="closeConcern"
+      @record-fwms="recordInFwms"
       @open-report="(id) => router.push({ name: 'report-edit', params: { id } })"
     />
   </AuthenticatedLayout>

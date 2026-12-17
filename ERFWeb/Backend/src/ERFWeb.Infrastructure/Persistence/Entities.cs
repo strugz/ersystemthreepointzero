@@ -601,6 +601,7 @@ public class SupportConcern
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ClosedAt { get; set; }
     public long? ClosedByUserId { get; set; }
+    public string? FwmsTtpNo { get; set; }
 }
 
 public class SupportConcernReply

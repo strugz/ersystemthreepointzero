@@ -54,7 +54,7 @@ export interface ConcernReply {
 /** One message sent about the concern: counts and status only. */
 export interface ConcernDelivery {
   eventKey: string;
-  channel: 'SMS' | 'Email';
+  channel: 'SMS' | 'Email' | 'FWMS';
   audience: 'Recipients' | 'Sender';
   status: 'Sending' | 'Sent' | 'Failed' | 'Unconfirmed' | 'Skipped';
   recipientCount: number;
@@ -81,6 +81,10 @@ export interface Concern {
   canAnswer: boolean;
   replies: ConcernReply[];
   deliveries: ConcernDelivery[];
+  /** FWMS TTP no. once the closed concern is recorded there; IMS only. */
+  fwmsTtpNo: string | null;
+  /** Closed, no TTP no. yet, FWMS set up and the viewer answers it: Record in FWMS is offered. */
+  canRecordInFwms: boolean;
 }
 
 /** One of the sender's own reports, offered in the form. */
