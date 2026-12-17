@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-17
 
-- **Legacy code removed from the repository** (not yet committed). The VB.NET desktop app, its installer and
+- **Legacy code removed from the repository** (PR #117). The VB.NET desktop app, its installer and
   SQL Server scripts, `ER3.0.sql`, the `Web/` portal and `render.yaml`, and their tooling are gone; the tag
   `legacy-final` keeps their last state. Nothing in ERFWeb referenced them. Repository only, no version change.
 - **Administrator Guide and Help video: concerns are view only** (PR #116). `Document/ERFWeb Administrator
