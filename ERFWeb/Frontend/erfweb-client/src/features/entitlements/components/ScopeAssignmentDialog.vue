@@ -17,9 +17,9 @@ import type {
 
 /**
  * Create or edit one scope assignment. On create the type decides which fields apply:
- * Individual = named members only, Department = the whole department, Exclusion = department
- * minus the named members. Every field can be edited; an unchanged effective-from date may stay
- * in the past. The server is the authority on who may set which level and whether the result
+ * Individual = named members, optionally only for reports charged to one department; Department = the
+ * whole department; Exclusion = department minus the named members. Every field can be edited; an
+ * unchanged effective-from date may stay in the past. The server is the authority on who may set which level and whether the result
  * would give someone two signatories (errors.scope).
  */
 const props = withDefaults(
@@ -99,14 +99,15 @@ watch(
   },
 );
 
-const usesDepartment = computed(() => form.type !== 'Individual');
+// Named people may be limited to reports charged to one department (an employee who files for more than one);
+// the other types need a department.
+const departmentRequired = computed(() => form.type !== 'Individual');
 const usesMembers = computed(() => form.type !== 'Department');
 
-// Switching type drops fields that no longer apply, so the request carries only what the type needs.
+// Switching type drops members when they no longer apply, so the request carries only what the type needs.
 watch(
   () => form.type,
   (type) => {
-    if (type === 'Individual') form.departmentId = null;
     if (type === 'Department') form.memberUserIds = [];
   },
 );
@@ -145,7 +146,7 @@ const canSave = computed(() => {
   if (props.saving || toBeforeFrom.value) return false;
   if (usesMembers.value && form.memberUserIds.length === 0) return false;
   if (!form.holderUserId || fromInPast.value) return false;
-  if (usesDepartment.value && !form.departmentId) return false;
+  if (departmentRequired.value && !form.departmentId) return false;
   return true;
 });
 
@@ -162,7 +163,7 @@ function save() {
       holderUserId: form.holderUserId as number,
       level: form.level,
       type: form.type,
-      departmentId: usesDepartment.value ? form.departmentId : null,
+      departmentId: form.departmentId,
       effectiveFrom: form.effectiveFrom || null,
       memberUserIds: usesMembers.value ? form.memberUserIds : [],
       approvalLimit,
@@ -177,7 +178,7 @@ function save() {
     holderUserId: form.holderUserId as number,
     level: form.level,
     type: form.type,
-    departmentId: usesDepartment.value ? form.departmentId : null,
+    departmentId: form.departmentId,
     memberUserIds: usesMembers.value ? form.memberUserIds : [],
     approvalLimit,
     effectiveFrom: form.effectiveFrom || null,
@@ -242,18 +243,17 @@ function close() {
             </v-radio-group>
           </fieldset>
 
-          <v-expand-transition>
-            <div v-if="usesDepartment">
-              <v-autocomplete
-                v-model="form.departmentId"
-                :items="departmentItems"
-                label="Department *"
-                class="mt-3"
-                :error-messages="err('departmentId')"
-                :no-data-text="departments.length ? 'No match' : 'No departments available'"
-              />
-            </div>
-          </v-expand-transition>
+          <v-autocomplete
+            v-model="form.departmentId"
+            :items="departmentItems"
+            :label="departmentRequired ? 'Department *' : 'Only for reports charged to'"
+            :clearable="!departmentRequired"
+            :hint="departmentRequired ? undefined : 'Blank: every report of these people. Pick a department for someone who files for more than one.'"
+            :persistent-hint="!departmentRequired"
+            class="mt-3"
+            :error-messages="err('departmentId')"
+            :no-data-text="departments.length ? 'No match' : 'No departments available'"
+          />
 
           <v-expand-transition>
             <div v-if="usesMembers">

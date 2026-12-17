@@ -38,6 +38,12 @@ function coverText(a: ScopeAssignment): string {
   return `${a.departmentName ?? '—'} except ${shown || 'nobody'}`;
 }
 
+/** The type, plus the department a Named people assignment is limited to. */
+function typeText(a: ScopeAssignment): string {
+  const label = scopeTypeLabel[a.type];
+  return a.type === 'Individual' && a.departmentName ? `${label} · ${a.departmentName} reports only` : label;
+}
+
 function periodText(a: ScopeAssignment): string {
   return `${formatDate(a.effectiveFrom)} – ${a.effectiveTo ? formatDate(a.effectiveTo) : 'open'}`;
 }
@@ -91,7 +97,7 @@ function onRow(a: ScopeAssignment) {
             <span v-if="!a.isActive" class="pill pill--neutral">Inactive</span>
             <v-chip v-if="a.isBootstrap" size="x-small" label variant="tonal" color="primary">Bootstrap</v-chip>
           </div>
-          <div class="row__meta">{{ scopeTypeLabel[a.type] }} · {{ coverText(a) }}</div>
+          <div class="row__meta">{{ typeText(a) }} · {{ coverText(a) }}</div>
           <div class="row__meta">
             {{ periodText(a) }}<template v-if="a.approvalLimit !== null"> · limit {{ formatMoney(a.approvalLimit) }}</template>
           </div>
@@ -133,7 +139,7 @@ function onRow(a: ScopeAssignment) {
             <td class="text-no-wrap">{{ scopeLevelLabel[a.level] }}</td>
             <td>
               <div>{{ coverText(a) }}</div>
-              <div class="text-caption text-medium-emphasis">{{ scopeTypeLabel[a.type] }}</div>
+              <div class="text-caption text-medium-emphasis">{{ typeText(a) }}</div>
             </td>
             <td class="d-none d-md-table-cell r mono text-no-wrap">{{ a.approvalLimit === null ? '—' : formatMoney(a.approvalLimit) }}</td>
             <td class="d-none d-md-table-cell text-no-wrap">{{ periodText(a) }}</td>

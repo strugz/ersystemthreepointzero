@@ -215,14 +215,25 @@ public sealed class ScopeService(
     private async Task EnsureNoNewAmbiguityAsync(IReadOnlyList<ScopeCandidate> before, IReadOnlyList<ScopeCandidate> after, int level, DateOnly date, CancellationToken ct)
     {
         var subjects = await context.SubjectsAsync(ct);
-        var clashes = subjects
-            .Where(s =>
+        var names = subjects.ToDictionary(s => s.UserId, s => s.FullName);
+
+        // Besides each person's main department, check the departments a by-name assignment is limited to,
+        // since those routes apply only to reports charged there.
+        var departmentRoutes = before.Concat(after)
+            .Where(a => a.Level == level && a.Type == ScopeAssignmentType.Individual && a.DepartmentId is not null)
+            .SelectMany(a => a.MemberUserIds.Where(names.ContainsKey).Select(m => new ScopeSubject(m, a.DepartmentId)));
+
+        var clashes = subjects.Select(s => s.Scope)
+            .Concat(departmentRoutes)
+            .Distinct()
+            .Where(scope =>
             {
-                var now = ScopeRules.Resolve(after, s.Scope, level, date);
-                var was = ScopeRules.Resolve(before, s.Scope, level, date);
+                var now = ScopeRules.Resolve(after, scope, level, date);
+                var was = ScopeRules.Resolve(before, scope, level, date);
                 return now.IsAmbiguous && !was.IsAmbiguous;
             })
-            .Select(s => s.FullName)
+            .Select(scope => names[scope.UserId])
+            .Distinct()
             .ToList();
 
         if (clashes.Count > 0)

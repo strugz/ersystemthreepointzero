@@ -70,8 +70,43 @@ public class ScopeRulesTests
     public void No_department_and_no_named_assignment_is_unresolved() =>
         Assert.False(ScopeRules.Resolve([Dept(1, Maria, 1, Sales)], new ScopeSubject(Ana, null), 1, Today).IsResolved);
 
+    [Fact]
+    public void Named_assignment_for_the_report_department_beats_named_and_department()
+    {
+        const long Hr = 20;
+        var assignments = new[] { Dept(1, Maria, 1, Hr), Named(2, Jose, 1, Ana), Named(3, Ramon, 1, Ana) with { DepartmentId = Hr } };
+        Assert.Equal(Ramon, ScopeRules.Resolve(assignments, new ScopeSubject(Ana, Hr), 1, Today).HolderUserId);
+    }
+
+    [Fact]
+    public void Named_assignment_for_another_department_does_not_apply()
+    {
+        const long Hr = 20;
+        var assignments = new[] { Dept(1, Maria, 1, Sales), Named(2, Jose, 1, Ana) with { DepartmentId = Hr } };
+        Assert.Equal(Maria, ScopeRules.Resolve(assignments, new ScopeSubject(Ana, Sales), 1, Today).HolderUserId);
+    }
+
+    [Fact]
+    public void Named_assignment_for_the_department_applies_when_department_signatories_win()
+    {
+        const long Hr = 20;
+        var assignments = new[] { Dept(1, Maria, 1, Hr), Named(2, Jose, 1, Ana), Named(3, Ramon, 1, Ana) with { DepartmentId = Hr } };
+        Assert.Equal(Ramon, ScopeRules.Resolve(assignments, new ScopeSubject(Ana, Hr, ByNameApplies: false), 1, Today).HolderUserId);
+        Assert.Equal(Maria, ScopeRules.Resolve(assignments.Take(2), new ScopeSubject(Ana, Hr, ByNameApplies: false), 1, Today).HolderUserId);
+    }
+
+    [Fact]
+    public void Two_named_signatories_for_one_department_are_ambiguous()
+    {
+        var assignments = new[] { Named(1, Jose, 1, Ana) with { DepartmentId = Sales }, Named(2, Ramon, 1, Ana) with { DepartmentId = Sales } };
+        Assert.True(ScopeRules.Resolve(assignments, new ScopeSubject(Ana, Sales), 1, Today).IsAmbiguous);
+    }
+
+    [Fact]
+    public void A_named_assignment_may_name_a_department() =>
+        Assert.Empty(ScopeRules.ShapeErrors(1, ScopeAssignmentType.Individual, Sales, [Ana], Maria, Today, null, null));
+
     [Theory]
-    [InlineData(ScopeAssignmentType.Individual, true, false, "departmentId")]
     [InlineData(ScopeAssignmentType.Individual, false, false, "memberUserIds")]
     [InlineData(ScopeAssignmentType.Department, false, false, "departmentId")]
     [InlineData(ScopeAssignmentType.Department, true, true, "memberUserIds")]

@@ -16,6 +16,17 @@ See `../ER System 3.0/CLAUDE.md` context and the project documentation for the f
 Newest first. Every change to ERFWeb adds a line here and updates the matching section below (and the ERFWeb
 section of the root `CLAUDE.md`) in the same change.
 
+### 2026-12-17
+
+- **Named people for one department** (PR #113). A Named people (`Individual`) scope assignment may name a
+  department in the new **Only for reports charged to** box: it then signs only the named people's reports charged to
+  that department, whatever **Reports for other departments** says, and beats a Named people assignment without a
+  department and the department's signatories; for any other department it does not apply. For an employee who files
+  for two departments with a different approver in each. Blank works as before, so existing assignments are unchanged.
+  Script `036` loosens `ck_scope_department` (Department and Exclusion still need a department), `SchemaVersion.Required`
+  36; saving checks those department routes for two signatories too. API 0.23.0, SPA 0.41.0 (minor); apply `036`,
+  deploy backend, then frontend.
+
 ### 2026-12-16
 
 - **Finance hears of a full approval** (PR #112). The final approval also texts and emails every active
@@ -946,6 +957,7 @@ psql -d erfweb -f Database/032_multi_department_reports.sql     # reports charge
 psql -d erfweb -f Database/033_support_concerns.sql            # Contact IMS concerns, their replies and the SMS/email sent
 psql -d erfweb -f Database/034_user_mdmpi_app_username.sql     # users.mdmpi_app_username: the collector's MDMPI.App username
 psql -d erfweb -f Database/035_attachment_document_types.sql   # "This file is a" upload types as master data (nine seeded)
+psql -d erfweb -f Database/036_scope_named_department.sql      # a Named people scope assignment may name a department
 ```
 
 `Database/mdmpi_app/` holds scripts for **MDMPI.App's database** (`mdmpi_app_db`), not for `erms_db`, and they are
@@ -1815,13 +1827,16 @@ records, so existing employees keep their approvers and rates. The old tables ar
 
 **Scope: who signs for whom.** An assignment gives a signatory (holder) a Level 1 or Level 2 scope over a
 department (`Department`), named people (`Individual`), or a department minus named people (`Exclusion`), with an
-optional approval limit and effective dates. Domain `ScopeRules` resolves an employee on a date: a by-name
-assignment beats a by-department one, and within the winning tier there must be exactly one holder. A save that
+optional approval limit and effective dates. A Named people assignment may also name a department (**Only for
+reports charged to**, script `036`); it then applies only to reports charged to that department. Domain `ScopeRules`
+resolves an employee for a report's department on a date: a by-name assignment for that department beats a by-name
+assignment without a department, which beats a by-department one; within the winning tier there must be exactly one
+holder. A save that
 would give anyone two signatories at one level is refused (400 `errors.scope`). Every field of an assignment can
 be edited, including the signatory, level, type and department; a changed effective-from date cannot be in the
 past, and a new signatory must hold the matching Active signatory role. Reports already filed keep the signatories
 they were routed to. `GET /api/scope/coverage` lists every active employee with their resolved Level 1 and
-Level 2, or the problem.
+Level 2, or the problem, for the main department (by-name assignments limited to another department do not show there).
 
 **Routing at filing** (Domain `ApprovalRouting`, replaces `approval_routes`). Level 1 comes from scope. A Level 2
 step is added when the rules say Level 2 is always required (the default), when the total reaches the Level 2
@@ -1834,8 +1849,8 @@ are snapshotted into `approval_steps` (with `signatory_level`) so later scope ch
 for other departments** on (`users.multi_department_enabled`) may charge a report to its main department or one of
 its **Other departments** (`users.other_department_ids`, never the main one). The report keeps the choice in
 `expense_reports.charged_department_id` (null = main; set on create or update, `departmentId` in the request, 400 for
-a department the account may not use). Routing resolves scope for that department; a by-name assignment counts for it
-only when the Rules page says **The by-name approver, for every report** (`Workflow.MultiDepartmentByName`, default
+a department the account may not use). Routing resolves scope for that department; a by-name assignment limited to
+that department always counts, and one without a department counts for it only when the Rules page says **The by-name approver, for every report** (`Workflow.MultiDepartmentByName`, default
 `DepartmentWins`). Rates follow the main department unless the Rules page picks the report's department
 (`Workflow.MultiDepartmentRates`; `my-rates?departmentId=`, the Lodging cap). `my-filing-readiness?departmentId=` lists
 the allowed `departments` and previews that route. Filing re-checks the choice: if the switch was turned off or the

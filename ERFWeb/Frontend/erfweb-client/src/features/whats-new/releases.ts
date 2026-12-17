@@ -18,6 +18,18 @@ export interface WhatsNewRelease {
 /** Newest first. */
 export const releases: WhatsNewRelease[] = [
   {
+    version: '0.41.0',
+    date: '2026-12-17',
+    slides: [
+      {
+        icon: 'mdi-account-arrow-right-outline',
+        title: 'Named people for one department',
+        text: 'On Scope, a Named people assignment has a new Only for reports charged to box. Pick a department and the signatory signs only those people\'s reports charged to it, for someone who files for more than one department. Leave it blank and nothing changes.',
+        roles: ['SystemAdministrator'],
+      },
+    ],
+  },
+  {
     version: '0.40.0',
     date: '2026-12-16',
     slides: [
