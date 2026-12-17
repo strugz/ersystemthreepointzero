@@ -18,6 +18,11 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-17
 
+- **Administrator Guide and Help video: concerns are view only** (not yet committed). `Document/ERFWeb Administrator
+  Guide.docx` / `.pdf`: **View and answer concerns** (the System Administrator only views; add yourself as a recipient
+  to answer), a **Record in FWMS** step and a Common problems row. The System Administrator Help video's concern scenes
+  say the same (new narration over the same screenshots, now 10:16, `?v=3`), and the Help topics
+  `admin-answer-concern` and `admin-contact-ims` too. Frontend only, SPA 0.43.1 (patch).
 - **Concerns are view only for the System Administrator** (PR #115). The System Administrator still sees
   every concern (**Open**, **Closed**, page, ERS version, messages sent, TTP no.) but replies, closes and records in
   FWMS only as a Contact IMS recipient on the Rules page; otherwise the concern says "You can view this concern only"
