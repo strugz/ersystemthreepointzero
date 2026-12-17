@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-17
 
-- **Record in FWMS button** (not yet committed). A closed concern without a TTP no. shows **Record in FWMS** to IMS
+- **Record in FWMS button** (PR #114). A closed concern without a TTP no. shows **Record in FWMS** to IMS
   (who answers its category) while `FwmsTtp` is set: it sends the concern to FWMS now
   (`POST /api/support/concerns/{id}/fwms-ttp`, `FwmsTtpSender.SendNowAsync`), also after a 400/422 or a skipped send
   once the cause is fixed, and for concerns closed before `FwmsTtp` was set. FWMS's refusal is shown in words
@@ -26,7 +26,7 @@ section of the root `CLAUDE.md`) in the same change.
   data FWMS refused, 503 when FWMS does not answer. Audited `Support.FwmsTtpRequested`. No database script.
   API 0.25.0 (minor; 0.24.0 was deployed without it); the SPA stays 0.42.0 in the same PR. Deploy backend, then
   frontend.
-- **Closed concerns recorded in FWMS** (not yet committed). When IMS closes a Contact IMS concern, the API sends it to
+- **Closed concerns recorded in FWMS** (PR #114). When IMS closes a Contact IMS concern, the API sends it to
   FWMS (`POST /sr/servicettp/internal`, `X-Api-Key`), which records it as an IMS Internal Support TTP: reference,
   the closer's and the sender's CRM employee IDs, category, `<subject> - <message>`, the closing note, sent and closed
   times. No screenshots, replies, numbers or emails. The send is a `support_concern_deliveries` row (`closed`, `FWMS`,
@@ -918,6 +918,7 @@ else. A missing required key stops startup with a clear error naming the key.
 | `ReferenceNumber:Prefix` / `Digits` / `UtcOffsetHours` | ERF reference number series, e.g. `ERF-2026-000142` (prefix, zero-padding, which local year a filing belongs to) |
 | `Lasius:*` (optional) | Notification SMS gateway URL, API key and header (see Notification SMS) |
 | `Crm:*` (optional) | CRM employee and activity lookups: `BaseUrl` (e.g. `https://<crm-host>/api2/erf/v1`), `ApiKey`, `ApiKeyHeaderName` (`X-Api-Key`), `TimeoutSeconds`. Without it the Add User CRM search answers 503, accounts save unlinked, and the line editor hides **From CRM** |
+| `FwmsTtp:*` (optional) | FWMS TTP for closed Contact IMS concerns: `Url` (full endpoint, `https://<public-host>/sr/servicettp/internal`), `ApiKey` (from the FWMS team, never in git), `ApiKeyHeaderName` (`X-Api-Key`), `TimeoutSeconds` (default 10). Without it nothing is sent to FWMS and the hourly retry job is off (see Contact IMS) |
 | `Smtp:*` (optional) | Mail server, sender mailbox and login for report email, and `AppUrl`, the SPA address the emails link to (see Report email) |
 | `Reminders:Enabled` / `RunAt` (optional) | Daily SLA approval reminders; off unless `Enabled` is `true`, run at `RunAt` (`HH:mm`, business time, default `08:00`) on working days (see SLA reminders) |
 | `App:Mode` (optional, default `Production`) | `Test` lets the System Administrator hard-delete test data and sends every SMS and email to `App:TestRecipient` (see Test mode); anything else is production |
@@ -946,7 +947,6 @@ psql -d erfweb -f Database/004_seed_test_users.sql  # optional: employee1 / mana
 psql -d erfweb -f Database/005_cash_advance_lines.sql # cash advances become rows (replaces the one-row cash_advances table)
 psql -d erfweb -f Database/006_user_roles_and_administration.sql # Phase 1: additive roles (user_roles), master data, rules, second admin
 psql -d erfweb -f Database/007_scope_and_rate_profiles.sql # Phase 2: scope assignments and rate profiles (migrates routes and rates)
-| `FwmsTtp:*` (optional) | FWMS TTP for closed Contact IMS concerns: `Url` (full endpoint, `https://<public-host>/sr/servicettp/internal`), `ApiKey` (from the FWMS team, never in git), `ApiKeyHeaderName` (`X-Api-Key`), `TimeoutSeconds` (default 10). Without it nothing is sent to FWMS and the hourly retry job is off (see Contact IMS) |
 psql -d erfweb -f Database/008_approvals_and_finance.sql # Phase 5: line adjustments and Finance receipt tracking columns
 psql -d erfweb -f Database/009_verification_requests.sql # Phase 6: verification requests and queries
 psql -d erfweb -f Database/010_seed_test_verifier.sql   # optional, dev/UAT only: verifier1 / Test!1234 (needs 004)
@@ -976,6 +976,7 @@ psql -d erfweb -f Database/033_support_concerns.sql            # Contact IMS con
 psql -d erfweb -f Database/034_user_mdmpi_app_username.sql     # users.mdmpi_app_username: the collector's MDMPI.App username
 psql -d erfweb -f Database/035_attachment_document_types.sql   # "This file is a" upload types as master data (nine seeded)
 psql -d erfweb -f Database/036_scope_named_department.sql      # a Named people scope assignment may name a department
+psql -d erfweb -f Database/037_support_concern_fwms_ttp.sql     # the FWMS TTP no. of a closed concern
 ```
 
 `Database/mdmpi_app/` holds scripts for **MDMPI.App's database** (`mdmpi_app_db`), not for `erms_db`, and they are
@@ -1004,7 +1005,6 @@ psql -d erms_db -f Database/maintenance/reset_data_keep_admins.sql
 with its lines, meal and fare items, receipts, cash advances, approval steps, finance tracking, verifications and
 SMS/email/reminder deliveries, plus the `workflow_audit` rows about them: those with a `report_id`, the test-mode
 `TestData.Deleted` rows for a report, line, cash advance, receipt or verification, and earlier
-psql -d erfweb -f Database/037_support_concern_fwms_ttp.sql     # the FWMS TTP no. of a closed concern
 `Reports.ResetByScript` rows. It also clears their `record_history` and the `reference_series` counters, then writes
 one `Reports.ResetByScript` event with the counts. Users, roles, scope, rates, delegations, master data, settings
 and all other audit rows stay. One transaction, safe to re-run, no rollback, so take a `pg_dump` first:
@@ -2267,6 +2267,24 @@ Administrator sees all. A concern opens as a conversation: the sender and IMS wr
 gets each reply by SMS and email; IMS closes it (optionally with a closing note sent to the sender). Who may answer is
 read from the Rules page on every request, so removing a recipient takes their access away at once.
 
+**Recorded in FWMS:** with `FwmsTtp` set (script `037`), closing a concern also sends it to FWMS, which records it as
+an IMS Internal Support TTP (`FwmsTtpSender`, after the close is saved; a failed call never fails the close). It sends
+the reference, the closer's CRM employee ID (`engineerId`) and the sender's (`requesterId`), the category, `<subject> -
+<message>` (at most 8000 characters), the closing note (`actionTaken`) and the sent and closed times in Philippine
+time; never screenshots, replies, numbers or emails (Domain `FwmsTtpRules`). When either person has no
+`crm_employee_id` nothing is sent and the row is Skipped. The row in `support_concern_deliveries` is `closed` /
+`FWMS` / `Recipients` with the HTTP status in `failure_code`; `FwmsTtpRetryJob` sends Failed rows again once an hour
+for three days after the close when FWMS gave no answer, 401 or 5xx (FWMS answers a repeated reference with the same
+TTP no.); 400 and 422 (`ENGINEER_NOT_IMS`, `REQUESTER_NOT_FOUND`) stay Failed. On 200 the TTP no. is saved in
+`support_concerns.fwms_ttp_no` and IMS sees **FWMS: Recorded as TTP #…** on the concern and **Recorded in FWMS** under
+Messages sent. Audit `Support.DeliverySent` / `Support.DeliveryFailed` with ids and the HTTP status only.
+
+**Record in FWMS:** a closed concern without a TTP no. shows **Record in FWMS** to IMS while `FwmsTtp` is set. It sends
+the concern now (reusing its FWMS row or making one), also after 400/422 or a Skipped send, since the person fixed the
+cause first (for example the CRM link on the user form), and for concerns closed before `FwmsTtp` was set. When FWMS
+does not record it, the dialog says why (Domain `FwmsTtpRules.RefusalMessage`): 409 for not an IMS engineer, sender
+not found, a field or no CRM link; 503 for no answer, 5xx or a wrong key. Audited `Support.FwmsTtpRequested`.
+
 | Endpoint | Who | Purpose |
 |---|---|---|
 | `GET /api/support/contact` | anyone (sign-in page) | Office phone and hours; empty while Contact IMS is off |
@@ -2329,24 +2347,6 @@ of change in **Which steps do I follow?** and do only those steps.
 | **Backend** (ERFWeb API) | Windows server, folder `C:\inetpub\wwwroot\erf_web-app`, Windows Service **ERFWeb.Api** | `Publish-ErfWeb.cmd` on your PC, then `Deploy-ErfWeb.cmd` on the server |
 | **Public API address** | nginx at **https://sr.mdmpi.com.ph/erf** → the service at `http://192.168.4.206:5080/5081` | nginx forwards `/erf/*` to the API's `/api/*`, so the health check is `/erf/health` |
 | **Database** | PostgreSQL `erms_db` | SQL scripts in `ERFWeb/Database/`, run by hand |
-**Recorded in FWMS:** with `FwmsTtp` set (script `037`), closing a concern also sends it to FWMS, which records it as
-an IMS Internal Support TTP (`FwmsTtpSender`, after the close is saved; a failed call never fails the close). It sends
-the reference, the closer's CRM employee ID (`engineerId`) and the sender's (`requesterId`), the category, `<subject> -
-<message>` (at most 8000 characters), the closing note (`actionTaken`) and the sent and closed times in Philippine
-time; never screenshots, replies, numbers or emails (Domain `FwmsTtpRules`). When either person has no
-`crm_employee_id` nothing is sent and the row is Skipped. The row in `support_concern_deliveries` is `closed` /
-`FWMS` / `Recipients` with the HTTP status in `failure_code`; `FwmsTtpRetryJob` sends Failed rows again once an hour
-for three days after the close when FWMS gave no answer, 401 or 5xx (FWMS answers a repeated reference with the same
-TTP no.); 400 and 422 (`ENGINEER_NOT_IMS`, `REQUESTER_NOT_FOUND`) stay Failed. On 200 the TTP no. is saved in
-`support_concerns.fwms_ttp_no` and IMS sees **FWMS: Recorded as TTP #…** on the concern and **Recorded in FWMS** under
-Messages sent. Audit `Support.DeliverySent` / `Support.DeliveryFailed` with ids and the HTTP status only.
-
-**Record in FWMS:** a closed concern without a TTP no. shows **Record in FWMS** to IMS while `FwmsTtp` is set. It sends
-the concern now (reusing its FWMS row or making one), also after 400/422 or a Skipped send, since the person fixed the
-cause first (for example the CRM link on the user form), and for concerns closed before `FwmsTtp` was set. When FWMS
-does not record it, the dialog says why (Domain `FwmsTtpRules.RefusalMessage`): 409 for not an IMS engineer, sender
-not found, a field or no CRM link; 503 for no answer, 5xx or a wrong key. Audited `Support.FwmsTtpRequested`.
-
 | **Server settings** | `C:\inetpub\wwwroot\erf_web-app\appsettings.json` on the server only | Edited by hand on the server; never in git, never in a release |
 
 The backend and the frontend are deployed separately, and Render deploys as soon as `master` changes. Always put
