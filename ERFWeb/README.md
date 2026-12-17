@@ -74,6 +74,10 @@ section of the root `CLAUDE.md`) in the same change.
   each press sends again; audited `Finance.PendingSummarySent` with counts only). What's new slides for Finance and
   the System Administrator. No database script. API 0.22.0, SPA 0.40.0 (minor); deploy backend, then frontend.
 
+- **Maintenance script `create_approved_test_report.sql`** (not yet committed). Creates one test report filed by
+  `test.employee` and approved by `test.l1` and `test.l2`, waiting in the Finance queue. See **Test accounts**.
+  No numbered script, no version change.
+
 - **Fare legs carry their own fare on the R47** (PR #111). When a Transportation line's fare legs
   add up to its total (every fare above 0, no VAT), each leg prints as its own row with its fare in the amount
   columns, e.g. `Taxi: base → LRT Gil Puyat` 200.00, and the Invoice/OR no. on the first leg's row; the line's
@@ -1114,6 +1118,15 @@ else's routing changes). Roles and scope are recorded as granted by `admin_usern
 `skip_cooling_period` (default true) dates the accounts 30 days back so `test.employee` can file at once. Fill
 `new_password_hash` with a PBKDF2 hash as for `unlock_user.sql`; never commit it. Safe to re-run (existing accounts,
 roles and scope stay); one `Users.TestUsersCreatedByScript` event is written. The header has the rollback.
+
+**Test approved report.** `Database/maintenance/create_approved_test_report.sql` adds one report filed by
+`employee_username` and approved by `level1_username` then `level2_username` (defaults: the three test accounts),
+status Approved with Finance tracking Pending, so it waits in the Finance queue. It writes the rows filing and
+approval write: the next ERF reference no. from `reference_series`, two lines (Parking, Toll) in the report period,
+two Approved `approval_steps`, `finance_tracking`, and the `ReportFiled`, `ReportStepApproved`, `ReportApproved`
+audit rows plus `Reports.TestReportCreatedByScript`. It skips routing and the filing checks and sends no SMS or
+email; the approvers only need an active Signatory Level 1 / Level 2 role. Each run adds one report; remove them
+with `delete_user_reports.sql` (the reference numbers stay used).
 
 ### Database setup — Option B: EF Core migrations (when EF tooling is available)
 
