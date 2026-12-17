@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-17
 
-- **Administrator Guide and Help video: concerns are view only** (not yet committed). `Document/ERFWeb Administrator
+- **Administrator Guide and Help video: concerns are view only** (PR #116). `Document/ERFWeb Administrator
   Guide.docx` / `.pdf`: **View and answer concerns** (the System Administrator only views; add yourself as a recipient
   to answer), a **Record in FWMS** step and a Common problems row. The System Administrator Help video's concern scenes
   say the same (new narration over the same screenshots, now 10:16, `?v=3`), and the Help topics
