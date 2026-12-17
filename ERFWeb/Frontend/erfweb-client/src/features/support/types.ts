@@ -2,7 +2,7 @@ import type { ConcernCategory } from '@/shared/concernCategories';
 
 export type ConcernStatus = 'Open' | 'Closed';
 
-/** Mine: my own concerns. Open and Closed: the concerns I answer (Rules page recipient or System Administrator). */
+/** Mine: my own concerns. Open and Closed: the concerns I answer (Rules page recipient) or view (System Administrator). */
 export type ConcernListView = 'Mine' | 'Open' | 'Closed';
 
 /** The IMS office line for the sign-in page; both null while Contact IMS is off. */
@@ -15,10 +15,12 @@ export interface SupportOptions {
   enabled: boolean;
   officePhone: string | null;
   officeHours: string | null;
-  /** A recipient on the Rules page, or the System Administrator. */
+  /** A recipient on the Rules page: replies to and closes concerns. */
   canAnswer: boolean;
   dailyLimit: number;
   sentLast24Hours: number;
+  /** Sees the Open and Closed lists: a recipient, or the System Administrator (view only unless also a recipient). */
+  canView: boolean;
 }
 
 export interface SubmitConcernInput {
@@ -85,6 +87,8 @@ export interface Concern {
   fwmsTtpNo: string | null;
   /** Closed, no TTP no. yet, FWMS set up and the viewer answers it: Record in FWMS is offered. */
   canRecordInFwms: boolean;
+  /** IMS view: page, ERS version, messages sent and TTP no. (recipients and the System Administrator). */
+  showImsDetails: boolean;
 }
 
 /** One of the sender's own reports, offered in the form. */

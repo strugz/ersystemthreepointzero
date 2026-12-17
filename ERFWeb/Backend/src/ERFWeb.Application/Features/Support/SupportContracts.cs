@@ -16,7 +16,8 @@ public sealed record SupportOptionsDto(
     string? OfficeHours,
     bool CanAnswer,
     int DailyLimit,
-    int SentLast24Hours);
+    int SentLast24Hours,
+    bool CanView);
 
 public sealed record SubmitConcernRequest(
     ConcernCategory Category,
@@ -82,7 +83,8 @@ public sealed record SupportConcernDto(
     IReadOnlyList<SupportConcernReplyDto> Replies,
     IReadOnlyList<SupportDeliveryDto> Deliveries,
     string? FwmsTtpNo,
-    bool CanRecordInFwms);
+    bool CanRecordInFwms,
+    bool ShowImsDetails);
 
 public interface ISupportConcernService
 {
@@ -107,8 +109,9 @@ public interface ISupportConcernService
     Task<SupportConcernDto> CloseAsync(long id, CloseConcernRequest request, CancellationToken ct = default);
 
     /// <summary>
-    /// Record in FWMS: IMS sends a closed concern without a TTP no. to FWMS now. 409 while open, already recorded or
-    /// refused by FWMS (with the reason); 503 while FwmsTtp is not set up or FWMS does not answer.
+    /// Record in FWMS: the IMS user who closed the concern sends it (no TTP no. yet) to FWMS now. 403 for anyone else;
+    /// 409 while open, already recorded or refused by FWMS (with the reason); 503 while FwmsTtp is not set up or FWMS
+    /// does not answer.
     /// </summary>
     Task<SupportConcernDto> RecordInFwmsAsync(long id, CancellationToken ct = default);
 }

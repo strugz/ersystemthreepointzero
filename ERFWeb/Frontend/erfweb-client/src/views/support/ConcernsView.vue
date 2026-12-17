@@ -14,8 +14,8 @@ import type { Concern, ConcernListItem, ConcernListView } from '@/features/suppo
 import { useContactIms } from '@/features/support/useContactIms';
 import { useSupportOptions } from '@/features/support/useSupportOptions';
 
-// Contact IMS: everyone follows their own concerns here; the Rules page recipients and the System Administrator
-// also answer the open ones. ?id=<id> opens a concern (email links).
+// Contact IMS: everyone follows their own concerns here; the Rules page recipients answer the open ones and the
+// System Administrator views them all (view only unless also a recipient). ?id=<id> opens a concern (email links).
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
@@ -24,7 +24,8 @@ const { compact } = useLayoutMode();
 const { options, ensure } = useSupportOptions();
 
 const canAnswer = computed(() => options.value?.canAnswer ?? false);
-const views = computed<ConcernListView[]>(() => (canAnswer.value ? ['Open', 'Closed', 'Mine'] : ['Mine']));
+const canView = computed(() => options.value?.canView ?? canAnswer.value);
+const views = computed<ConcernListView[]>(() => (canView.value ? ['Open', 'Closed', 'Mine'] : ['Mine']));
 const view = ref<ConcernListView>('Mine');
 const page = ref(1);
 const pageSize = 20;
@@ -136,7 +137,7 @@ watch(detailOpen, (open) => {
     <div v-if="!compact" class="d-flex align-baseline ga-3 flex-wrap mb-5">
       <h1 class="page-title">Concerns</h1>
       <span class="text-body-2 text-medium-emphasis">
-        {{ canAnswer ? 'Answer the concerns sent to IMS, and follow your own.' : 'Your concerns to IMS and their replies.' }}
+        {{ canAnswer ? 'Answer the concerns sent to IMS, and follow your own.' : canView ? 'View the concerns sent to IMS, and follow your own.' : 'Your concerns to IMS and their replies.' }}
       </span>
     </div>
 

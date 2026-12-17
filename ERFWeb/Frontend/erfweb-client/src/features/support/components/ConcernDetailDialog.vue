@@ -97,11 +97,11 @@ function dismiss() {
               <span v-else>{{ concern.reportReferenceNo ?? 'Draft report' }}</span>
             </dd>
           </template>
-          <template v-if="concern.canAnswer && concern.page">
+          <template v-if="concern.showImsDetails && concern.page">
             <dt>Page</dt>
             <dd class="mono">{{ concern.page }}</dd>
           </template>
-          <template v-if="concern.canAnswer && concern.appVersion">
+          <template v-if="concern.showImsDetails && concern.appVersion">
             <dt>ERS version</dt>
             <dd class="mono">{{ concern.appVersion }}</dd>
           </template>
@@ -145,9 +145,10 @@ function dismiss() {
             <template v-if="concern.canAnswer"> Close sends the text above, if any, as the closing note.</template>
           </p>
         </template>
+        <p v-else-if="isOpen && concern.showImsDetails" class="text-body-2 text-medium-emphasis mt-4 mb-0">You can view this concern only; the IMS recipients set on the Rules page answer it.</p>
         <p v-else-if="!isOpen" class="text-body-2 text-medium-emphasis mt-4 mb-0">This concern is closed. If you still need help, send a new one from the Help page.</p>
 
-        <template v-if="concern.canAnswer && concern.deliveries.length">
+        <template v-if="concern.showImsDetails && concern.deliveries.length">
           <div class="lbl mt-5 mb-1">Messages sent</div>
           <ul class="deliveries">
             <li v-for="(d, i) in concern.deliveries" :key="i">

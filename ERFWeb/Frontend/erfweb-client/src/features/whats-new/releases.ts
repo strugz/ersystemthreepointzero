@@ -18,6 +18,18 @@ export interface WhatsNewRelease {
 /** Newest first. */
 export const releases: WhatsNewRelease[] = [
   {
+    version: '0.43.0',
+    date: '2026-12-17',
+    slides: [
+      {
+        icon: 'mdi-eye-outline',
+        title: 'Concerns are view only for you',
+        text: 'On Concerns you still see every concern sent to IMS, with its messages and FWMS record, but you can no longer reply to or close them. The IMS recipients on Rules, Notifications and sign-in, Contact IMS answer them. To answer, add yourself as a recipient there.',
+        roles: ['SystemAdministrator'],
+      },
+    ],
+  },
+  {
     version: '0.41.0',
     date: '2026-12-17',
     slides: [

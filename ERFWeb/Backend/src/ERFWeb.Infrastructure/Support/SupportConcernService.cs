@@ -17,7 +17,7 @@ namespace ERFWeb.Infrastructure.Support;
 /// Contact IMS. A signed-in user sends a concern; it is saved, then sent by SMS and email to the recipients the
 /// System Administrator routes its category to on the Rules page (<see cref="SupportConcernRouting"/>). The sender
 /// sees their own concerns; a recipient sees and answers the concerns of their categories; the System
-/// Administrator sees and answers all of them. Who answers is read from the routing at each request, so a
+/// Administrator sees all of them but answers only as a recipient (view only otherwise). Who answers is read from the routing at each request, so a
 /// recipient removed on the Rules page loses access at once.
 /// </summary>
 public sealed class SupportConcernService(
@@ -54,7 +54,8 @@ public sealed class SupportConcernService(
             Blank(routing.OfficeHours),
             AnswerCategories(routing) is not null,
             routing.DailyLimitPerUser,
-            sent);
+            sent,
+            ViewCategories(routing) is not null);
     }
 
     public async Task<SupportConcernDto> SubmitAsync(SubmitConcernRequest request, IReadOnlyList<byte[]>? screenshots = null, CancellationToken ct = default)
@@ -156,7 +157,7 @@ public sealed class SupportConcernService(
         }
         else
         {
-            var categories = AnswerCategories(await settings.GetSupportConcernRoutingAsync(ct))
+            var categories = ViewCategories(await settings.GetSupportConcernRoutingAsync(ct))
                 ?? throw new ForbiddenException("Only the Contact IMS recipients see these concerns.");
             var status = query.View == ConcernListView.Open ? ConcernStatus.Open : ConcernStatus.Closed;
             concerns = concerns.Where(c => c.Status == status && categories.Contains(c.Category));
@@ -196,7 +197,8 @@ public sealed class SupportConcernService(
             ?? throw new NotFoundException("The concern was not found.");
         var isMine = concern.UserId == user.UserId;
         var canAnswer = CanAnswer(routing, concern.Category);
-        if (!isMine && !canAnswer)
+        var canView = CanView(routing, concern.Category);
+        if (!isMine && !canView)
         {
             throw new NotFoundException("The concern was not found.");
         }
@@ -214,7 +216,7 @@ public sealed class SupportConcernService(
         var ids = userIds.Distinct().ToList();
         var people = await db.Users.AsNoTracking()
             .Where(u => ids.Contains(u.Id))
-            .Select(u => new { u.Id, u.FullName, u.Position })
+            .Select(u => new { u.Id, u.FullName, u.Position, u.CrmEmployeeId })
             .ToDictionaryAsync(u => u.Id, ct);
         string NameOf(long userId) => people.TryGetValue(userId, out var p) ? p.FullName : string.Empty;
 
@@ -223,7 +225,7 @@ public sealed class SupportConcernService(
             : null;
 
         IReadOnlyList<SupportDeliveryDto> deliveries = [];
-        if (canAnswer)
+        if (canView)
         {
             deliveries = await db.SupportConcernDeliveries.AsNoTracking()
                 .Where(d => d.ConcernId == id)
@@ -252,8 +254,11 @@ public sealed class SupportConcernService(
             canAnswer,
             replies.Select(r => new SupportConcernReplyDto(r.Id, NameOf(r.UserId), r.UserId == concern.UserId, r.Message, r.CreatedAt)).ToList(),
             deliveries,
-            canAnswer ? concern.FwmsTtpNo : null,
-            canAnswer && concern.Status == ConcernStatus.Closed && concern.FwmsTtpNo is null && fwms.IsConfigured);
+            canView ? concern.FwmsTtpNo : null,
+            canAnswer && concern.Status == ConcernStatus.Closed && concern.FwmsTtpNo is null && fwms.IsConfigured
+                && concern.ClosedByUserId == user.UserId
+                && people.TryGetValue(user.UserId, out var me) && !string.IsNullOrWhiteSpace(me.CrmEmployeeId),
+            canView);
     }
 
     public async Task<SupportConcernDto> ReplyAsync(long id, ReplyConcernRequest request, CancellationToken ct = default)
@@ -265,7 +270,7 @@ public sealed class SupportConcernService(
         var fromSender = concern.UserId == user.UserId;
         if (!fromSender && !CanAnswer(routing, concern.Category))
         {
-            throw new NotFoundException("The concern was not found.");
+            throw NotAnswerer(routing, concern, "The concern was not found.");
         }
 
         if (SupportConcernRules.MessageError(request.Message) is { } error)
@@ -320,9 +325,7 @@ public sealed class SupportConcernService(
             ?? throw new NotFoundException("The concern was not found.");
         if (!CanAnswer(routing, concern.Category))
         {
-            throw concern.UserId == user.UserId
-                ? new ForbiddenException("Only IMS closes a concern.")
-                : new NotFoundException("The concern was not found.");
+            throw NotAnswerer(routing, concern, "Only IMS closes a concern.");
         }
 
         var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
@@ -374,14 +377,18 @@ public sealed class SupportConcernService(
             ?? throw new NotFoundException("The concern was not found.");
         if (!CanAnswer(routing, concern.Category))
         {
-            throw concern.UserId == user.UserId
-                ? new ForbiddenException("Only IMS records a concern in FWMS.")
-                : new NotFoundException("The concern was not found.");
+            throw NotAnswerer(routing, concern, "Only IMS records a concern in FWMS.");
         }
 
         if (concern.Status != ConcernStatus.Closed)
         {
             throw new ConflictException("Close the concern first; FWMS records closed concerns only.");
+        }
+
+        // FWMS records the closer as the IMS engineer, so only they send it, and only once linked to the CRM.
+        if (concern.ClosedByUserId != user.UserId)
+        {
+            throw new ForbiddenException("Only the person who closed this concern records it in FWMS.");
         }
 
         if (concern.FwmsTtpNo is not null)
@@ -409,14 +416,29 @@ public sealed class SupportConcernService(
         return await GetAsync(id, ct);
     }
 
-    /// <summary>The categories the caller answers: all for the System Administrator; null when they answer none.</summary>
+    /// <summary>The categories the caller answers: only a Rules page recipient's; null when they answer none.</summary>
     private IReadOnlyList<ConcernCategory>? AnswerCategories(SupportConcernRouting routing) =>
+        SupportConcernRoutingRules.CategoriesOf(routing, user.UserId);
+
+    /// <summary>The categories the caller sees: all for the System Administrator (view only unless also a recipient), else those they answer.</summary>
+    private IReadOnlyList<ConcernCategory>? ViewCategories(SupportConcernRouting routing) =>
         user.IsInRole(UserRole.SystemAdministrator)
             ? Enum.GetValues<ConcernCategory>()
-            : SupportConcernRoutingRules.CategoriesOf(routing, user.UserId);
+            : AnswerCategories(routing);
 
     private bool CanAnswer(SupportConcernRouting routing, ConcernCategory category) =>
         AnswerCategories(routing)?.Contains(category) == true;
+
+    private bool CanView(SupportConcernRouting routing, ConcernCategory category) =>
+        ViewCategories(routing)?.Contains(category) == true;
+
+    /// <summary>The refusal for someone who may not answer: view only for the System Administrator, else as before.</summary>
+    private Exception NotAnswerer(SupportConcernRouting routing, SupportConcern concern, string senderMessage) =>
+        CanView(routing, concern.Category)
+            ? new ForbiddenException("The System Administrator only views concerns; the IMS recipients on the Rules page answer them.")
+            : concern.UserId == user.UserId
+                ? new ForbiddenException(senderMessage)
+                : new NotFoundException("The concern was not found.");
 
     private string Reference(long id, DateTimeOffset createdAt) =>
         SupportConcernRules.ReferenceNo(id, createdAt.ToOffset(TimeSpan.FromHours(calendar.Value.UtcOffsetHours)).Year);
