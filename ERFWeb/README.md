@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-17
 
-- **Named people for one department** (not yet committed). A Named people (`Individual`) scope assignment may name a
+- **Named people for one department** (PR #113). A Named people (`Individual`) scope assignment may name a
   department in the new **Only for reports charged to** box: it then signs only the named people's reports charged to
   that department, whatever **Reports for other departments** says, and beats a Named people assignment without a
   department and the department's signatories; for any other department it does not apply. For an employee who files
