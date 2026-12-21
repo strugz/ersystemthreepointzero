@@ -457,6 +457,34 @@ const formCodeDialog = ref(false);
 const formCodeMessage = ref('');
 const pendingSheet = ref<{ file: File; note: string; documentType: AttachmentDocumentType } | null>(null);
 
+const UNCONFIRMED_UPLOAD =
+  'The connection dropped before ERS answered, and the file is not in Receipts yet. Reload the page in a minute and check Receipts before you upload it again.';
+
+// When no answer reaches the browser (a lost connection, or an nginx timeout page the browser hides from a
+// cross-site request), the API may still save the file a few seconds later. Look for it before calling the
+// upload failed, so the employee does not upload the same receipt twice.
+async function sendAttachment(file: File, documentType: AttachmentDocumentType, formCodeConfirmed = false): Promise<boolean> {
+  const before = new Set(report.value?.attachments.map((a) => a.id) ?? []);
+  try {
+    await expensesApi.upload(reportId, file, documentType, formCodeConfirmed);
+    return true;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+  }
+  for (let check = 0; check < 4; check++) {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    try {
+      const list = await expensesApi.attachments(reportId);
+      if (list.some((a) => !before.has(a.id) && a.fileName === file.name.trim() && a.sizeBytes === file.size)) {
+        return true;
+      }
+    } catch {
+      // Still offline; try again on the next check.
+    }
+  }
+  return false;
+}
+
 async function upload(picked: File, documentType: AttachmentDocumentType) {
   uploading.value = true;
   try {
@@ -464,7 +492,11 @@ async function upload(picked: File, documentType: AttachmentDocumentType) {
     const { file, originalBytes, compressed } = await compressImage(picked);
     const note = compressed ? ` (${formatBytes(originalBytes)} → ${formatBytes(file.size)})` : '';
     try {
-      await expensesApi.upload(reportId, file, documentType);
+      if (!(await sendAttachment(file, documentType))) {
+        snack.error(UNCONFIRMED_UPLOAD);
+        await load();
+        return;
+      }
     } catch (err) {
       const formCodeError = err instanceof ApiError && err.status === 400 ? err.problem?.errors?.formCodeConfirmed?.[0] : undefined;
       if (!formCodeError) throw err;
@@ -487,9 +519,14 @@ async function confirmFormCode() {
   if (!sheet) return;
   uploading.value = true;
   try {
-    await expensesApi.upload(reportId, sheet.file, sheet.documentType, true);
+    const saved = await sendAttachment(sheet.file, sheet.documentType, true);
     formCodeDialog.value = false;
     pendingSheet.value = null;
+    if (!saved) {
+      snack.error(UNCONFIRMED_UPLOAD);
+      await load();
+      return;
+    }
     snack.success(`Uploaded ${sheet.file.name}${sheet.note}.`);
     await load();
   } catch (err) {

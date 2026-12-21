@@ -47,8 +47,16 @@ public sealed class ReceiptAttachmentService(
 
         var formCodeCheck = await CheckFormCodeAsync(request, AttachmentDocumentCodes.BuiltIn(documentType), ct);
 
+        var attempt = 0;
         var id = await tx.ExecuteAsync(async token =>
         {
+            // A replay after a serialization failure would otherwise still track the previous attempt's
+            // unsaved attachment (inserting the receipt twice) and the report with its old xmin.
+            if (attempt++ > 0)
+            {
+                db.ChangeTracker.Clear();
+            }
+
             var report = await gate.LoadEditableAsync(reportId, token);
 
             var count = await db.ReceiptAttachments.CountAsync(a => a.ReportId == reportId, token);
