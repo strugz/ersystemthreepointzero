@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-21
 
-- **VISMIN copy on full approval** (not yet committed). Report details has a **VISMIN report** switch
+- **VISMIN copy on full approval** (PR #122). Report details has a **VISMIN report** switch
   (`expense_reports.is_vismin`, script `038`, `SchemaVersion.Required` 38; off by default, editable while the report
   can be edited). When such a report is fully approved, `ApprovalService` sends a third addressed notice (kind
   `ReportApprovedVisminCopy`, key `ReportApproved:vismin:{reportId}:{cycle}`) by SMS and email to the accounts on
