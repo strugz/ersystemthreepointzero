@@ -12,6 +12,7 @@ import type {
   WorkWithScope,
 } from '../types';
 import SupportConcernsSettings from './SupportConcernsSettings.vue';
+import VisminCopySettings from './VisminCopySettings.vue';
 
 /** Workflow rules (approval thresholds, SLAs, filing cut-off, Finance rules, R47 reviewer and format, notifications, sign-in lockout). The parent owns the save. */
 const props = withDefaults(
@@ -50,6 +51,7 @@ const blank = (): SystemSettingsInput => ({
   financeRules: blankFinanceRules(),
   multiDepartment: { byName: 'DepartmentWins', rates: 'MainDepartment' },
   supportConcerns: blankSupportConcerns(),
+  visminCopy: { enabled: false, recipientUserIds: [] },
 });
 
 // Same defaults as the server (Domain SupportConcernRouting.Default): off, no recipients.
@@ -189,6 +191,8 @@ function load(value: SystemSettings | null) {
       multiDepartment: { ...blank().multiDepartment, ...value.multiDepartment },
       // And for an API older than Contact IMS.
       supportConcerns: { ...blankSupportConcerns(), ...value.supportConcerns },
+      // And for an API older than the VISMIN copy.
+      visminCopy: { ...blank().visminCopy, ...value.visminCopy },
     } satisfies SystemSettingsInput);
   }
   snapshot = JSON.stringify(form);
@@ -259,12 +263,17 @@ const supportError = computed(() => {
   if (s.enabled && s.recipients.length === 0) return 'Add at least one recipient before switching Contact IMS on.';
   return null;
 });
+// Same rule as the server (VisminCopyRules).
+const visminError = computed(() =>
+  form.visminCopy.enabled && form.visminCopy.recipientUserIds.length === 0 ? 'Add at least one recipient before switching the VISMIN copy on.' : null,
+);
 const supportLimitError = computed(() => rangeError(form.supportConcerns.dailyLimitPerUser, { min: 1, max: 20 }, 'concerns'));
 const canSubmit = computed(
   () =>
     isDirty.value &&
     !supportError.value &&
     !supportLimitError.value &&
+    !visminError.value &&
     !props.saving &&
     !localInvalid.value &&
     !fromInvalid.value &&
@@ -305,6 +314,7 @@ function submit() {
     officePhone: form.supportConcerns.officePhone.trim(),
     officeHours: form.supportConcerns.officeHours.trim(),
   };
+  out.visminCopy = { ...form.visminCopy, recipientUserIds: [...form.visminCopy.recipientUserIds] };
   emit('submit', out);
 }
 
@@ -833,6 +843,13 @@ defineExpose({ isDirty });
           :field-errors="fieldErrors"
           :local-error="supportError ?? supportLimitError"
         />
+      </div>
+    </v-card>
+
+    <v-card v-show="shows('access')" class="mb-4">
+      <div class="card-h"><span class="card-t">VISMIN copy</span></div>
+      <div class="pa-4">
+        <VisminCopySettings v-model="form.visminCopy" :field-errors="fieldErrors" :local-error="visminError" />
       </div>
     </v-card>
 

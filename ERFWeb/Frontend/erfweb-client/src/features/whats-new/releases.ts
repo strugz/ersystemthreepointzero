@@ -18,6 +18,23 @@ export interface WhatsNewRelease {
 /** Newest first. */
 export const releases: WhatsNewRelease[] = [
   {
+    version: '0.45.0',
+    date: '2026-12-21',
+    slides: [
+      {
+        icon: 'mdi-map-marker-outline',
+        title: 'VISMIN reports',
+        text: 'Report details has a new VISMIN report switch. Turn it on for a report from the Visayas or Mindanao area: when it is fully approved, the VISMIN contact gets a copy by SMS and email with the R47. Approvals work as before.',
+      },
+      {
+        icon: 'mdi-email-fast-outline',
+        title: 'Who gets the VISMIN copy',
+        text: 'On Rules, Notifications and sign-in, the new VISMIN copy card sets who gets a copy of each fully approved VISMIN report (SMS, and email with the R47 attached, no link). Switch it on and pick the accounts.',
+        roles: ['SystemAdministrator'],
+      },
+    ],
+  },
+  {
     version: '0.44.0',
     date: '2026-12-21',
     slides: [

@@ -32,6 +32,7 @@ const blank = (): ReportHeaderInput => ({
   dateTo: null,
   revolvingFundAmount: 0,
   departmentId: null,
+  isVismin: false,
 });
 
 // Deep copy that works on Vue reactive proxies (structuredClone throws DataCloneError on a Proxy).
@@ -150,6 +151,15 @@ defineExpose({ isDirty });
           label="Revolving fund amount"
           prefix="₱"
           hide-details="auto"
+        />
+      </v-col>
+      <v-col cols="12">
+        <v-switch
+          v-model="form.isVismin"
+          color="primary"
+          label="VISMIN report"
+          hint="Turn on for a report from the Visayas or Mindanao area. When it is fully approved, a copy goes to the VISMIN contact by SMS and email."
+          persistent-hint
         />
       </v-col>
     </v-row>

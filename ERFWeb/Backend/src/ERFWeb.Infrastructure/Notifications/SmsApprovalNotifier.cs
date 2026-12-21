@@ -64,15 +64,17 @@ public sealed class SmsApprovalNotifier(
         }
 
         var text = $"{n.ReferenceNo ?? "An expense report"} of {n.EmployeeName}: {n.Summary.Trim()}";
-        const string Tail = " See ERFWeb.";
-        var room = SmsRules.MaxMessageLength - Tail.Length;
+
+        // The VISMIN copy's summary already points to the emailed R47; its recipients may not open ERFWeb.
+        var tail = n.Kind == ApprovalAuditEvents.VisminCopy ? string.Empty : " See ERFWeb.";
+        var room = SmsRules.MaxMessageLength - tail.Length;
         if (text.Length > room)
         {
             // Plain dots, as in a return note: "…" would shrink every segment to 70 characters.
             text = text[..(room - 3)].TrimEnd() + "...";
         }
 
-        return text + Tail;
+        return text + tail;
     }
 
     /// <summary>

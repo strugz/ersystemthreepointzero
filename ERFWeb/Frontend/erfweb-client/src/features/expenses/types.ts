@@ -216,6 +216,8 @@ export interface ExpenseReportDetail {
   departmentName?: string | null;
   /** The employee charged it to one of their other departments, whose signatories approve it. */
   chargedToOtherDepartment?: boolean;
+  /** Marked VISMIN: its full approval is copied to the VISMIN recipients. Absent from an older API. */
+  isVismin?: boolean;
 }
 
 export interface FileReportResult {
@@ -233,6 +235,7 @@ export interface ReportHeaderInput {
   revolvingFundAmount: number;
   /** One of the employee's departments; null on create is the main one, on update keeps the current one. */
   departmentId?: number | null;
+  isVismin: boolean;
 }
 
 /** A department the employee may charge a report to (main first). */

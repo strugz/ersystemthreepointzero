@@ -508,6 +508,13 @@ export interface SystemSettingsInput {
   financeRules: FinanceRules;
   multiDepartment: MultiDepartmentSettings;
   supportConcerns: SupportConcernRouting;
+  visminCopy: VisminCopy;
+}
+
+/** Who gets a copy (SMS and email, R47 attached, no link) when a report marked VISMIN is fully approved. */
+export interface VisminCopy {
+  enabled: boolean;
+  recipientUserIds: number[];
 }
 
 /** One account that receives Contact IMS concerns, by SMS, email or both, for some or all categories. */

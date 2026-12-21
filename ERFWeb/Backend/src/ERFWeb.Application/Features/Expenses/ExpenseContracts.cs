@@ -138,7 +138,8 @@ public sealed record ExpenseReportDetailDto(
     VerificationPanelDto? Verification = null,
     long? DepartmentId = null,
     string? DepartmentName = null,
-    bool ChargedToOtherDepartment = false);
+    bool ChargedToOtherDepartment = false,
+    bool IsVismin = false);
 
 /// <summary>What the viewer may do on the report as an approver. Computed by the same rules the actions enforce.</summary>
 public sealed record ReviewActionsDto(bool CanApprove, bool CanReturn, bool CanReject, bool CanOverride, bool CanAdjustLines);
@@ -165,6 +166,7 @@ public sealed record ExpenseReportListQuery : PagedRequest
 /// <summary>
 /// Report header. The ERF reference number is issued by the system on first filing; cash advances are separate rows.
 /// <see cref="DepartmentId"/> charges the report to one of the employee's departments (null: the main one).
+/// <see cref="IsVismin"/> marks it VISMIN, so its full approval is copied to the VISMIN recipients.
 /// </summary>
 public sealed record CreateExpenseReportRequest(
     ReportType ReportType,
@@ -172,9 +174,13 @@ public sealed record CreateExpenseReportRequest(
     DateOnly? DateFrom,
     DateOnly? DateTo,
     decimal RevolvingFundAmount,
-    long? DepartmentId = null);
+    long? DepartmentId = null,
+    bool IsVismin = false);
 
-/// <summary><see cref="DepartmentId"/> null keeps the report's department; the main department's ID charges it there.</summary>
+/// <summary>
+/// <see cref="DepartmentId"/> null keeps the report's department; the main department's ID charges it there.
+/// <see cref="IsVismin"/> null keeps the VISMIN mark (a client that predates it).
+/// </summary>
 public sealed record UpdateExpenseReportRequest(
     ReportType ReportType,
     string? Purpose,
@@ -182,7 +188,8 @@ public sealed record UpdateExpenseReportRequest(
     DateOnly? DateTo,
     decimal RevolvingFundAmount,
     uint RowVersion,
-    long? DepartmentId = null);
+    long? DepartmentId = null,
+    bool? IsVismin = null);
 
 /// <summary>Create or replace one cash advance row. <see cref="RowVersion"/> is required on update.</summary>
 public sealed record SaveCashAdvanceLineRequest(

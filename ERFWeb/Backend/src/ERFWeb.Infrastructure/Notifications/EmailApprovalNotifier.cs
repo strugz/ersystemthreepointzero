@@ -69,13 +69,16 @@ public sealed class EmailApprovalNotifier(
         var subject = n.Kind switch
         {
             ApprovalAuditEvents.FullyApproved => $"{reference} fully approved - for Finance",
+            ApprovalAuditEvents.VisminCopy => $"{reference} fully approved - VISMIN copy",
             VerificationAuditEvents.Requested => $"{reference} - a line was sent for verification",
             VerificationAuditEvents.Found => $"{reference} - verification finding recorded",
             VerificationAuditEvents.QueryRaised => $"{reference} - your decision is needed on a verification query",
             VerificationAuditEvents.QueryDecided => $"{reference} - verification query decided",
             _ => $"{reference} - update",
         };
-        return new ReportEmailContent(n.Kind, subject, Body($"{reference} of {n.EmployeeName}: {n.Summary.Trim()}", reportUrl));
+        // The VISMIN copy is for people who may not open the report in ERFWeb: the attached R47 is the copy.
+        var text = $"{reference} of {n.EmployeeName}: {n.Summary.Trim()}";
+        return new ReportEmailContent(n.Kind, subject, n.Kind == ApprovalAuditEvents.VisminCopy ? CopyBody(text) : Body(text, reportUrl));
     }
 
     /// <summary>The email for a filing or re-filing. Public for tests.</summary>
@@ -126,6 +129,9 @@ public sealed class EmailApprovalNotifier(
         var open = reportUrl is null ? "Sign in to ERFWeb to view the report." : $"Open the report in ERFWeb:\n{reportUrl}";
         return $"Good day,\n\n{text}\n\nThe Expense Report (R47) PDF is attached. {open}\n\nThis is an automated message; please do not reply.";
     }
+
+    private static string CopyBody(string text) =>
+        $"Good day,\n\n{text}\n\nThe Expense Report (R47) PDF is attached for your copy.\n\nThis is an automated message; please do not reply.";
 
     private string? LinkFor(Guid reportId) => ReportLinkRules.OpenUrl(smtp.Value.AppUrl, reportId);
 

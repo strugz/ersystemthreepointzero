@@ -114,7 +114,8 @@ public sealed class ExpenseReportDetailLoader(ErfDbContext db, ICurrentUser user
             panel.Requests.Count > 0 || panel.CanRequest ? panel : null,
             departmentId,
             departmentName,
-            rep.ChargedDepartmentId is not null);
+            rep.ChargedDepartmentId is not null,
+            rep.IsVismin);
     }
 
     public async Task<IReadOnlyList<ExpenseLineDto>> LoadLinesAsync(Guid reportId, CancellationToken ct)

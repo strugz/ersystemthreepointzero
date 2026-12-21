@@ -130,6 +130,18 @@ public class SmsApprovalNotifierTests
     }
 
     [Fact]
+    public void VisminCopy_DoesNotPointToERFWeb()
+    {
+        var message = SmsApprovalNotifier.ComposeAddressedSms(
+            new WorkflowEventNotification(ApprovalAuditEvents.VisminCopy, ReportId, "ERF-2026-000001", "Jay Bryan Abaoag", [12],
+                "VISMIN report fully approved by Test Manager One. The R47 is sent to your email.", DeliveryKey: "ReportApproved:vismin:1"));
+
+        Assert.NotNull(message);
+        Assert.DoesNotContain("See ERFWeb", message, StringComparison.Ordinal);
+        Assert.Null(SmsRules.MessageError(message));
+    }
+
+    [Fact]
     public void EventsWithoutADeliveryKeyOrRecipients_AreNotAddressed()
     {
         Assert.Null(SmsApprovalNotifier.ComposeAddressedSms(Decision(ApprovalAuditEvents.Cleared, step: 1)));

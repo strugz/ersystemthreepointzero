@@ -5,6 +5,7 @@ using ERFWeb.Application.Features.Administration;
 using ERFWeb.Domain.Administration;
 using ERFWeb.Domain.Authentication;
 using ERFWeb.Domain.Expenses;
+using ERFWeb.Domain.Notifications;
 using ERFWeb.Domain.Reporting;
 using ERFWeb.Domain.Scope;
 using ERFWeb.Domain.Support;
@@ -44,6 +45,9 @@ public static class SystemSettingKeys
 
     /// <summary>Contact IMS, one JSON row (<see cref="SupportConcernRouting"/>).</summary>
     public const string SupportConcernRouting = "Support.ConcernRouting";
+
+    /// <summary>The copy of fully approved VISMIN reports, one JSON row (<see cref="VisminCopy"/>).</summary>
+    public const string VisminCopy = "Notifications.VisminCopy";
 
     // The R47 format (Rules page). No built-in defaults: a key never saved falls back to the server's
     // R47Report settings in appsettings.json, so they are not in Defaults.
@@ -85,6 +89,7 @@ public static class SystemSettingKeys
         [MultiDepartmentByName] = MultiDepartmentSettings.Default.ByName.ToString(),
         [MultiDepartmentRates] = MultiDepartmentSettings.Default.Rates.ToString(),
         [SupportConcernRouting] = SupportConcernRoutingJson.Serialize(Domain.Support.SupportConcernRouting.Default),
+        [VisminCopy] = VisminCopyJson.Serialize(Domain.Notifications.VisminCopy.Default),
     };
 }
 
@@ -135,7 +140,8 @@ public sealed class SystemSettingsService(
             Int(values, SystemSettingKeys.LoginLockoutMinutes),
             FinanceRulesJson.Parse(Raw(values, SystemSettingKeys.FinanceRules)),
             MultiDepartmentFrom(values),
-            SupportConcernRoutingJson.Parse(Raw(values, SystemSettingKeys.SupportConcernRouting)));
+            SupportConcernRoutingJson.Parse(Raw(values, SystemSettingKeys.SupportConcernRouting)),
+            VisminCopyJson.Parse(Raw(values, SystemSettingKeys.VisminCopy)));
     }
 
     public async Task<SystemSettingsDto> UpdateAsync(UpdateSystemSettingsRequest request, CancellationToken ct = default)
@@ -229,6 +235,19 @@ public sealed class SystemSettingsService(
             }
 
             incoming[SystemSettingKeys.SupportConcernRouting] = SupportConcernRoutingJson.Serialize(routing);
+        }
+
+        // And one that predates the VISMIN copy. Every recipient must be an existing account.
+        if (request.VisminCopy is { } visminCopy)
+        {
+            var copy = VisminCopyRules.Normalize(visminCopy);
+            var ids = copy.RecipientUserIds;
+            if (ids.Count > 0 && await db.Users.CountAsync(u => ids.Contains(u.Id), ct) != ids.Count)
+            {
+                throw new ValidationException("visminCopy.recipientUserIds", "A recipient's account no longer exists; pick another.");
+            }
+
+            incoming[SystemSettingKeys.VisminCopy] = VisminCopyJson.Serialize(copy);
         }
 
         await tx.ExecuteAsync(async token =>
@@ -343,6 +362,15 @@ public sealed class SystemSettingsService(
         return SupportConcernRoutingJson.Parse(value);
     }
 
+    public async Task<VisminCopy> GetVisminCopyAsync(CancellationToken ct = default)
+    {
+        var value = await db.AppSettings.AsNoTracking()
+            .Where(s => s.Key == SystemSettingKeys.VisminCopy)
+            .Select(s => s.Value)
+            .FirstOrDefaultAsync(ct);
+        return VisminCopyJson.Parse(value);
+    }
+
     /// <summary>The saved multi-department rules; a value never saved or unknown is the default.</summary>
     private static MultiDepartmentSettings MultiDepartmentFrom(IReadOnlyDictionary<string, string> values) =>
         new(
@@ -428,6 +456,14 @@ public sealed class SystemSettingsService(
         if (r.SupportConcerns is { } supportConcerns)
         {
             foreach (var (field, message) in SupportConcernRoutingRules.Validate(supportConcerns))
+            {
+                errors[field] = [message];
+            }
+        }
+
+        if (r.VisminCopy is { } visminCopy)
+        {
+            foreach (var (field, message) in VisminCopyRules.Validate(visminCopy))
             {
                 errors[field] = [message];
             }

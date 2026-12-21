@@ -140,6 +140,9 @@ public static class ApprovalAuditEvents
     public const string ReceiptsRecorded = "FinanceReceiptsRecorded";
     public const string Cleared = "FinanceClearedForPayment";
     public const string FollowUp = "FinanceFollowUpSent";
+
+    /// <summary>The copy of a fully approved VISMIN report for the Rules page's VISMIN recipients (a notice kind, not an audit row).</summary>
+    public const string VisminCopy = "ReportApprovedVisminCopy";
 }
 
 /// <summary>
