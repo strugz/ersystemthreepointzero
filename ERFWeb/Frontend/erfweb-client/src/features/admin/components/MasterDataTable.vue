@@ -2,8 +2,8 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { useLayoutMode } from '@/shared/composables/useLayoutMode';
 import AppEmptyState from '@/shared/ui/AppEmptyState.vue';
-import AppTestDeleteButton from '@/shared/ui/AppTestDeleteButton.vue';
-import type { TestDataKind } from '@/shared/api/testData';
+import AppAdminDeleteButton from '@/shared/ui/AppAdminDeleteButton.vue';
+import type { AdminEntryKind } from '@/shared/api/adminEntries';
 
 /**
  * Generic reference-data list with an add/edit dialog, used for departments, cost centers, currencies
@@ -51,9 +51,9 @@ const props = withDefaults(
     errors?: Record<string, string[]> | null;
     emptyIcon?: string;
     /** Shows the test-only Delete on each row (test builds only). */
-    testDeleteKind?: TestDataKind;
+    deleteKind?: AdminEntryKind;
   }>(),
-  { loading: false, error: null, saving: false, errors: null, emptyIcon: 'mdi-database-outline', testDeleteKind: undefined },
+  { loading: false, error: null, saving: false, errors: null, emptyIcon: 'mdi-database-outline', deleteKind: undefined },
 );
 
 const emit = defineEmits<{
@@ -199,9 +199,9 @@ function save() {
             <td><span class="pill" :class="item.isActive ? 'pill--success' : 'pill--neutral'">{{ item.isActive ? 'Active' : 'Inactive' }}</span></td>
             <td class="r">
               <v-btn class="press" icon="mdi-pencil-outline" size="x-small" variant="text" :aria-label="`Edit ${singular}`" @click.stop="openEdit(item)" />
-              <AppTestDeleteButton
-                v-if="testDeleteKind"
-                :kind="testDeleteKind"
+              <AppAdminDeleteButton
+                v-if="deleteKind"
+                :kind="deleteKind"
                 :id="keyOf(item)"
                 :label="`the ${singular} ${cell(item, columns[0])}`"
                 @deleted="emit('deleted')"

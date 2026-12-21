@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { useLayoutMode } from '@/shared/composables/useLayoutMode';
 import AppEmptyState from '@/shared/ui/AppEmptyState.vue';
-import AppTestDeleteButton from '@/shared/ui/AppTestDeleteButton.vue';
+import AppAdminDeleteButton from '@/shared/ui/AppAdminDeleteButton.vue';
 import { formatDate, formatDateTime, formatMoney, todayIso } from '@/shared/format';
 import { categoryOptions, mealOptions, rateKey, rateKeyLabel, rateTypeLabel } from '../labels';
 import type { RateLine } from '../types';
@@ -145,7 +145,7 @@ function rulesText(l: RateLine): string {
           <v-spacer />
           <v-btn v-if="canWrite" class="press" size="small" variant="text" prepend-icon="mdi-pencil-outline" :disabled="disabled" @click="emit('edit', g.headline)">Edit</v-btn>
           <v-btn v-if="canWrite" class="press" size="small" variant="tonal" color="primary" :disabled="disabled" @click="emit('add', g.headline)">New version</v-btn>
-          <AppTestDeleteButton
+          <AppAdminDeleteButton
             v-if="canWrite"
             kind="rate-profile-lines"
             :id="g.headline.id"
@@ -240,7 +240,7 @@ function rulesText(l: RateLine): string {
                 >
                   New version
                 </v-btn>
-                <AppTestDeleteButton
+                <AppAdminDeleteButton
                   v-if="canWrite"
                   kind="rate-profile-lines"
                   :id="g.headline.id"
@@ -268,7 +268,7 @@ function rulesText(l: RateLine): string {
                       :aria-label="`Edit the ${g.label} version from ${formatDate(v.effectiveFrom)}`"
                       @click="emit('edit', v)"
                     />
-                    <AppTestDeleteButton
+                    <AppAdminDeleteButton
                       v-if="canWrite"
                       kind="rate-profile-lines"
                       :id="v.id"

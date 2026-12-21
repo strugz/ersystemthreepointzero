@@ -174,6 +174,8 @@ public static class DependencyInjection
         services.AddScoped<FwmsTtpSender>();
         services.AddScoped<ISupportConcernService, SupportConcernService>();
 
+        services.AddScoped<IAdminEntryService, AdminEntryService>();
+
         // Test-only deletes of test data; refused unless App:Mode is Test.
         services.AddOptions<AppModeOptions>();
         services.AddScoped<ITestDataService, TestDataService>();
