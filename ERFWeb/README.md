@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-21
 
-- **Toll legs, toll gates, toll matrix and no empty R47 rows** (not yet committed). A Toll line needs its
+- **Toll legs, toll gates, toll matrix and no empty R47 rows** (PR #123). A Toll line needs its
   **Location** (Domain `ExpenseLineRules.RequiresLocation`; 400 on `location` on save, the dialog marks it
   **Location \*** and asks for it before saving). It takes legs like a Transportation line (**Toll legs** in the line dialog: Expressway, Entry → Exit on the first row, Toll and Invoice /
   OR no. under them; one leg opens on a new Toll line). A leg is one toll trip and a day can have several, so **Add leg** starts a new
