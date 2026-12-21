@@ -27,7 +27,9 @@ section of the root `CLAUDE.md`) in the same change.
   signatories. The email (subject `<ref> fully approved - VISMIN copy`) has the R47 attached and no report link, and
   the SMS does not point to ERFWeb, since the recipients may not open the report there. A copy only: routing is
   unchanged, and earlier approvals are not sent (user's decisions). The review page and the editor show **Area:
-  VISMIN**. API 0.28.0, SPA 0.45.0 (minor); apply `038`, deploy backend, then frontend, then set the recipients.
+  VISMIN**. Same PR: `LoggingApprovalNotifier` no longer writes names or the notice summary to the application log
+  (filing and every workflow event), only report ID, reference no., kind, approver user ID and counts. API 0.28.0,
+  SPA 0.45.0 (minor); apply `038`, deploy backend, then frontend, then set the recipients.
 
 - **System Administrator deletes Scope, Rates and Master data entries** (PR #121). A red **Delete** on
   each scope assignment (Scope → Assignments), rate profile, rate line version and rate assignment (Rates), and on
