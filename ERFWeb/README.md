@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-21
 
-- **Receipt upload no longer reports a saved file as failed** (not yet committed). When no answer reached the
+- **Receipt upload no longer reports a saved file as failed** (PR #120). When no answer reached the
   browser (a lost connection, or an nginx timeout page the browser hides from the cross-site SPA), the editor said
   "Unable to upload the file." although the API saved it seconds later, and employees uploaded it again. The editor
   now checks Receipts up to four times, 3 s apart, for a new file with the same name and size and reports it
