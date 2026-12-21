@@ -16,6 +16,18 @@ See the root `AGENTS.md` and `CLAUDE.md` and the project documentation for the f
 Newest first. Every change to ERFWeb adds a line here and updates the matching section below (and the ERFWeb
 section of the root `CLAUDE.md`) in the same change.
 
+### 2026-12-21
+
+- **Receipt upload no longer reports a saved file as failed** (PR #120). When no answer reached the
+  browser (a lost connection, or an nginx timeout page the browser hides from the cross-site SPA), the editor said
+  "Unable to upload the file." although the API saved it seconds later, and employees uploaded it again. The editor
+  now checks Receipts up to four times, 3 s apart, for a new file with the same name and size and reports it
+  uploaded; if none arrives it says the connection dropped and to check Receipts before uploading again
+  (`ReportEditorView.vue` `sendAttachment`). The API clears the change tracker when the upload transaction is
+  replayed after a serialization failure, so a replay can no longer insert the receipt twice
+  (`ReceiptAttachmentService.UploadAsync`). No database script. API 0.26.1, SPA 0.43.2 (patch); deploy backend, then
+  frontend.
+
 ### 2026-12-17
 
 - **Legacy code removed from the repository** (PR #117). The VB.NET desktop app, its installer and
