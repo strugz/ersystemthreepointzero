@@ -41,6 +41,7 @@ BOXES = {
     "14-file-confirm.jpg": [NAME_EDITOR, AVATAR, ROUTE_SIDE, (272, 185, 442, 199)],
     "15-my-reports.jpg": [NAME_LIST, AVATAR],
     "20-toll.jpg": LINE_DIALOG,
+    "20b-toll-return.jpg": LINE_DIALOG,
     "21-lodging.jpg": LINE_DIALOG,
     "22-gas-reason.jpg": LINE_DIALOG,
     "23-gas.jpg": LINE_DIALOG,

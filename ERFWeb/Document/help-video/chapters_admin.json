@@ -125,108 +125,118 @@
   "start": 334.0
  },
  {
+  "scene": "ad-23b-toll-gates.jpg",
+  "caption": "Toll gates",
+  "start": 341.9
+ },
+ {
+  "scene": "ad-23c-toll-rates.jpg",
+  "caption": "Toll rates",
+  "start": 356.0
+ },
+ {
   "scene": "ad-24-currencies.jpg",
   "caption": "Currencies",
-  "start": 341.9
+  "start": 372.8
  },
  {
   "scene": "ad-25-categories.jpg",
   "caption": "Expense categories",
-  "start": 346.5
+  "start": 377.3
  },
  {
   "scene": "ad-26-rules-approvals.jpg",
   "caption": "Rules: approvals",
-  "start": 356.4
+  "start": 387.2
  },
  {
   "scene": "ad-27-rules-approvals-2.jpg",
   "caption": "Service levels and reminders",
-  "start": 375.3
+  "start": 406.1
  },
  {
   "scene": "ad-28-rules-filing.jpg",
   "caption": "Rules: filing",
-  "start": 387.9
+  "start": 418.7
  },
  {
   "scene": "ad-29-rules-cutoff.jpg",
   "caption": "Finance rules: cutoff and documents",
-  "start": 399.0
+  "start": 429.8
  },
  {
   "scene": "ad-31-rules-lodging.jpg",
   "caption": "Finance rules: lodging, gas and vehicle",
-  "start": 415.9
+  "start": 446.8
  },
  {
   "scene": "ad-33-rules-fleet.jpg",
   "caption": "Finance rules: fleet card and Work With meals",
-  "start": 432.4
+  "start": 463.3
  },
  {
   "scene": "ad-35-rules-r47.jpg",
   "caption": "Rules: R47",
-  "start": 442.8
+  "start": 473.6
  },
  {
   "scene": "ad-36-rules-r47-format.jpg",
   "caption": "Format of the R47",
-  "start": 453.0
+  "start": 483.9
  },
  {
   "scene": "ad-37-rules-notifications.jpg",
   "caption": "Notifications and sign-in",
-  "start": 465.7
+  "start": 496.5
  },
  {
   "scene": "ad-37b-rules-contact-ims.jpg",
   "caption": "Contact IMS (concerns)",
-  "start": 477.8
+  "start": 508.6
  },
  {
   "scene": "ad-38-rules-signin.jpg",
   "caption": "Account email domains",
-  "start": 505.5
+  "start": 536.3
  },
  {
   "scene": "ad-40-r47-designer-grid.jpg",
   "caption": "R47 designer",
-  "start": 513.2
+  "start": 544.0
  },
  {
   "scene": "ad-39-r47-designer.jpg",
   "caption": "Column widths and sizes",
-  "start": 526.3
+  "start": 557.1
  },
  {
   "scene": "ad-41-r47-preview.jpg",
   "caption": "Preview the R47",
-  "start": 534.0
+  "start": 564.8
  },
  {
   "scene": "ad-42-audit.jpg",
   "caption": "Audit log",
-  "start": 548.6
+  "start": 579.4
  },
  {
   "scene": "ad-43-concerns-open.jpg",
   "caption": "Concerns",
-  "start": 561.0
+  "start": 591.8
  },
  {
   "scene": "ad-44-concern-reply.jpg",
   "caption": "Answer as a recipient",
-  "start": 576.8
+  "start": 607.6
  },
  {
   "scene": "ad-45-concern-thread.jpg",
   "caption": "Close a concern",
-  "start": 597.2
+  "start": 628.1
  },
  {
   "scene": "end",
   "caption": "Thank you",
-  "start": 608.8
+  "start": 639.6
  }
 ]

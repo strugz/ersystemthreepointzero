@@ -31,9 +31,17 @@ SCENES = [
      "For transportation, select the Transportation category. Under Fare legs, select the mode, such as Grab, "
      "and enter the origin, the destination, and the fare. Select Use as amount, and then Add line."),
     ("20-toll.jpg", "Toll",
-     "For toll fees, select Toll and describe the route in Particulars. "
-     "If you paid the same toll more than once, enter the amount once and set the Multiplier. "
-     "The line total is calculated for you."),
+     "For toll fees, select Toll and enter the Location; a Toll line needs it. "
+     "Under Toll legs, add one leg for each toll trip. Select the Expressway, then the Entry and the Exit. "
+     "When the route is in the toll matrix, the Toll is filled in, with a notice in red. "
+     "If your statement of account shows a different toll, enter that amount instead. "
+     "Then enter the trip's own Invoice or OR number."),
+    ("20b-toll-return.jpg", "Toll: the way back",
+     "For the trip back, select Return trip. A new leg is added with the Entry and the Exit swapped and the same toll. "
+     "Enter its own receipt number. Leave the Invoice or OR number of the line empty, and do not use one number for two trips. "
+     "Swap turns a trip around, and Add leg starts a different trip. The Amount follows the total of the tolls."),
+    ("20c-toll-r47.jpg", "Toll on the R47",
+     "On the R47, each toll trip prints as its own row in the TOLL column, with its own receipt number."),
     ("21-lodging.jpg", "Lodging",
      "For hotel stays, select Lodging. Enter the amount per night and the number of nights. "
      "The amount per night cannot exceed your allowed lodging rate. "
