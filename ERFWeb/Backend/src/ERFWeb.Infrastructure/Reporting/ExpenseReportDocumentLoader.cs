@@ -133,9 +133,9 @@ public sealed class ExpenseReportDocumentLoader(ErfDbContext db, ISystemSettings
                 join mj in db.FareModes.AsNoTracking() on t.FareModeId equals (long?)mj.Id into ms
                 from m in ms.DefaultIfEmpty()
                 orderby t.Id
-                select new { t.ExpenseLineId, t.FareFrom, t.FareTo, t.FareAmount, t.FareModeDetail, ModeName = m != null ? m.Name : null })
+                select new { t.ExpenseLineId, t.FareFrom, t.FareTo, t.FareAmount, t.FareModeDetail, t.InvoiceOrNo, ModeName = m != null ? m.Name : null })
             .ToListAsync(ct))
-            .ToLookup(t => t.ExpenseLineId, t => new R47FareLeg(t.FareFrom, t.FareTo, t.FareModeDetail ?? t.ModeName, t.FareAmount));
+            .ToLookup(t => t.ExpenseLineId, t => new R47FareLeg(t.FareFrom, t.FareTo, t.FareModeDetail ?? t.ModeName, t.FareAmount, t.InvoiceOrNo));
 
         var lines = rawLines.Select(l => new R47Line(
             l.TransactionDate,

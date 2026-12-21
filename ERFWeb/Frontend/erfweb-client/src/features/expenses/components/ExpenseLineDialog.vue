@@ -20,6 +20,7 @@ import {
   vehicleParts,
   vehicleReasons,
 } from '../labels';
+import { findTollRate } from '../tollRates';
 import CrmActivityPicker from './CrmActivityPicker.vue';
 import type {
   AttachmentDocumentType,
@@ -30,6 +31,8 @@ import type {
   ExpenseLine,
   ExpenseTransportItem,
   FareModeOption,
+  TollGateOption,
+  TollRateOption,
   MyVehicle,
   RequiredDocument,
   SaveExpenseLineInput,
@@ -46,6 +49,10 @@ const props = withDefaults(
     rates?: EmployeeRates | null;
     /** Active fare modes, in display order. */
     fareModes?: FareModeOption[];
+    /** Master data toll gates, suggested as Entry and Exit on Toll legs. */
+    tollGates?: TollGateOption[];
+    /** Master data toll matrix (Class 1), filled in as the Toll of a matching leg. */
+    tollRates?: TollRateOption[];
     saving?: boolean;
     errors?: Record<string, string[]> | null;
     /** The employee is linked to the CRM: offer "From CRM". */
@@ -79,6 +86,8 @@ const props = withDefaults(
     workWithOptions: () => [],
     rates: null,
     fareModes: () => [],
+    tollGates: () => [],
+    tollRates: () => [],
     saving: false,
     errors: null,
     crmAvailable: false,
@@ -339,6 +348,10 @@ watch(
 
 const isEdit = computed(() => props.line !== null);
 const hasInvoice = computed(() => (form.invoiceOrNo ?? '').trim().length > 0);
+// A Toll line whose trips carry their own receipts keeps the line's Invoice / OR no. empty (the API refuses both).
+// A Toll line needs its location (the API refuses one without; it groups the trips on the R47).
+const locationGiven = computed(() => (form.location ?? '').trim().length > 0);
+const tripsHaveInvoices = computed(() => form.category === 'Toll' && form.transports.some((t) => (t.invoiceOrNo ?? '').trim()));
 watch(hasInvoice, (has) => {
   if (!has) {
     form.vatAmount = 0;
@@ -385,6 +398,8 @@ const lodgingRate = computed(() => props.rates?.lodgingRate ?? 0);
 const suggestedAmount = computed(() => {
   if (form.category === 'Meals') return suggestedMealAmount.value;
   if (form.category === 'Lodging') return lodgingRate.value;
+  // Toll: the line's Amount is the sum of its legs' tolls (from the toll matrix or typed).
+  if (form.category === 'Toll') return Math.round(form.transports.reduce((s, t) => s + (Number(t.fareAmount) || 0), 0) * 100) / 100;
   return 0;
 });
 /**
@@ -407,20 +422,132 @@ watch(selectedMeals, (types) => {
   syncRateAmount();
 });
 watch(suggestedAmount, syncRateAmount);
+// A Toll line being edited: an Amount that still equals the old tolls total follows the new one (a typed one stays).
+watch(
+  () => (form.category === 'Toll' ? suggestedAmount.value : 0),
+  (total, previous) => {
+    if (total > 0 && previous > 0 && (Number(form.amount) || 0) === previous) {
+      form.amount = total;
+    }
+  },
+);
 
-// Transportation: optional fare legs; their sum is offered as the amount. Each leg names how it was
-// travelled. A new leg starts where the previous one ended, by the same mode, since most trips repeat it.
+// Transportation and Toll: optional legs with their fare. A Transportation leg names how it was travelled (the legs'
+// sum is offered as the amount) and starts where the previous one ended, by the same mode, since most trips repeat it.
+// A Toll leg is one toll trip (expressway, entry → exit, the toll from the toll matrix; no mode) and the line's Amount
+// follows the sum of its tolls; a day can have several trips, so a new one starts with an empty Entry on the same
+// expressway.
+const hasLegs = computed(() => form.category === 'Transportation' || form.category === 'Toll');
+const isToll = computed(() => form.category === 'Toll');
+// A Toll leg picks its expressway first (saved as the leg's fareModeDetail; the R47 prints it before the route), so
+// Entry lists only that expressway's Master data gates. Exit lists them first, then every other expressway's gates,
+// since one trip can leave on a connecting expressway (NLEX into SCTEX); the leg's expressway then reads
+// "NLEX → SCTEX". With none picked both list every gate with its expressways (Sucat is on three). Typed names are kept.
+const ROAD_JOIN = ' → ';
+const tollExpressways = computed(() => [...new Set(props.tollGates.map((g) => g.expressway))]);
+const allTollGateItems = computed(() => {
+  const byName = new Map<string, string[]>();
+  for (const g of props.tollGates) {
+    const roads = byName.get(g.name) ?? [];
+    if (!roads.includes(g.expressway)) roads.push(g.expressway);
+    byName.set(g.name, roads);
+  }
+  return [...byName].map(([name, expressways]) => ({ title: name, subtitle: expressways.join(' · '), expressways }));
+});
+/** The expressway the leg enters on: the first part of "NLEX → SCTEX". */
+const entryRoad = (leg: ExpenseTransportItem | undefined) => (leg?.fareModeDetail ?? '').split(ROAD_JOIN)[0]?.trim() ?? '';
+function entryGateItems(leg: ExpenseTransportItem) {
+  const road = entryRoad(leg).toLowerCase();
+  const onRoad = props.tollGates.filter((g) => g.expressway.toLowerCase() === road);
+  return onRoad.length ? onRoad.map((g) => ({ title: g.name, subtitle: '', expressways: [g.expressway] })) : allTollGateItems.value;
+}
+function exitGateItems(leg: ExpenseTransportItem) {
+  const onRoad = entryGateItems(leg);
+  if (onRoad === allTollGateItems.value) return onRoad;
+  const names = new Set(onRoad.map((i) => i.title));
+  return [...onRoad, ...allTollGateItems.value.filter((i) => !names.has(i.title))];
+}
+/** An Exit on another expressway names both roads; one on the entry's expressway (or ambiguous) keeps one. */
+function setExitRoad(leg: ExpenseTransportItem, gate: unknown) {
+  const road = entryRoad(leg);
+  if (!road) {
+    fillExpressway(leg, gate);
+    return;
+  }
+  if (typeof gate !== 'string') return;
+  const roads = allTollGateItems.value.find((i) => i.title === gate)?.expressways ?? [];
+  const exitRoad = roads.some((r) => r.toLowerCase() === road.toLowerCase()) ? road : roads.length === 1 ? roads[0] : undefined;
+  if (exitRoad) leg.fareModeDetail = exitRoad === road ? road : `${road}${ROAD_JOIN}${exitRoad}`;
+}
+// Toll matrix: a leg whose expressway, entry and exit match a rate on the line's date gets that fare while its Toll is
+// empty or still the fare filled in before, so changing the exit updates it but a typed amount is kept.
+const tollRateFor = (leg: ExpenseTransportItem) =>
+  findTollRate(props.tollRates, leg.fareModeDetail, leg.fareFrom, leg.fareTo, form.transactionDate);
+// The matrix can be out of date, so a filled-in fare carries a warning: the SOA (statement of account) amount wins.
+const tollRateWarning = (leg: ExpenseTransportItem) => {
+  const rate = tollRateFor(leg);
+  return rate
+    ? `Toll matrix ${formatMoney(rate.amount)}. If it differs from your SOA, enter the toll shown on the SOA.`
+    : undefined;
+};
+const filledTollFare = new WeakMap<ExpenseTransportItem, number>();
+watch(
+  () => (isToll.value ? [form.transactionDate, ...form.transports.map((l) => `${l.fareModeDetail}|${l.fareFrom}|${l.fareTo}`)].join('\n') : ''),
+  () => {
+    if (!isToll.value) return;
+    for (const leg of form.transports) {
+      const rate = tollRateFor(leg);
+      const current = Number(leg.fareAmount) || 0;
+      if (rate && (current === 0 || current === filledTollFare.get(leg))) {
+        leg.fareAmount = rate.amount;
+        filledTollFare.set(leg, rate.amount);
+      }
+    }
+  },
+);
+/** A gate picked with no expressway set fills it in when the gate is on one expressway only. */
+function fillExpressway(leg: ExpenseTransportItem, gate: unknown) {
+  if ((leg.fareModeDetail ?? '').trim() || typeof gate !== 'string') return;
+  const roads = allTollGateItems.value.find((i) => i.title === gate)?.expressways ?? [];
+  if (roads.length === 1) leg.fareModeDetail = roads[0] ?? null;
+}
 function newLeg(previous?: ExpenseTransportItem): ExpenseTransportItem {
   return {
-    fareFrom: previous?.fareTo ?? '',
+    fareFrom: isToll.value ? '' : (previous?.fareTo ?? ''),
     fareTo: '',
     fareAmount: 0,
     fareModeId: previous?.fareModeId ?? null,
-    fareModeDetail: null,
+    fareModeDetail: isToll.value ? entryRoad(previous) || null : null,
+    invoiceOrNo: null,
   };
 }
 function addLeg() {
   form.transports.push(newLeg(form.transports[form.transports.length - 1]));
+}
+/** "NLEX → SCTEX" read the other way: "SCTEX → NLEX". */
+const reverseRoad = (road: string | null | undefined) =>
+  (road ?? '')
+    .split(ROAD_JOIN)
+    .map((r) => r.trim())
+    .reverse()
+    .join(ROAD_JOIN) || null;
+/** Toll: Entry and Exit trade places, and a two-expressway trip reads the other way. */
+function swapLeg(leg: ExpenseTransportItem) {
+  [leg.fareFrom, leg.fareTo] = [leg.fareTo, leg.fareFrom];
+  leg.fareModeDetail = reverseRoad(leg.fareModeDetail);
+}
+/** Toll: the way back right after this trip, same toll (the matrix fills it when it has the route); its own receipt. */
+function addReturnLeg(index: number) {
+  const leg = form.transports[index];
+  if (!leg) return;
+  form.transports.splice(index + 1, 0, {
+    fareFrom: leg.fareTo,
+    fareTo: leg.fareFrom,
+    fareAmount: Number(leg.fareAmount) || 0,
+    fareModeId: null,
+    fareModeDetail: reverseRoad(leg.fareModeDetail),
+    invoiceOrNo: null,
+  });
 }
 function removeLeg(index: number) {
   form.transports.splice(index, 1);
@@ -509,7 +636,8 @@ function modeOf(leg: ExpenseTransportItem): FareModeOption | undefined {
 }
 const needsDetail = (leg: ExpenseTransportItem) => !!modeOf(leg)?.requiresDetail;
 /** A leg is kept on save when anything on it was filled in. */
-const legHasContent = (t: ExpenseTransportItem) => !!(t.fareFrom || t.fareTo || t.fareAmount || t.fareModeId);
+const legHasContent = (t: ExpenseTransportItem) =>
+  !!(t.fareFrom || t.fareTo || t.fareAmount || t.fareModeId || t.fareModeDetail || t.invoiceOrNo);
 function legModeErrors(leg: ExpenseTransportItem, i: number): string[] | undefined {
   const server = fieldErrors(`transports[${i}].fareModeId`);
   if (server) {
@@ -640,7 +768,7 @@ function save() {
   if (!canSave.value) {
     return;
   }
-  if (legsIncomplete.value) {
+  if (legsIncomplete.value || (isToll.value && !locationGiven.value)) {
     triedSave.value = true;
     return;
   }
@@ -654,13 +782,14 @@ function save() {
     totalDays: form.isPerdiem ? Number(form.totalDays) || null : null,
     minusDays: form.isPerdiem ? Number(form.minusDays) || 0 : null,
     meals: isMeals ? form.meals : [],
-    transports: isTransport
+    transports: hasLegs.value
       ? form.transports.filter(legHasContent).map((t) => ({
           fareFrom: t.fareFrom,
           fareTo: t.fareTo,
           fareAmount: Number(t.fareAmount) || 0,
-          fareModeId: t.fareModeId,
-          fareModeDetail: needsDetail(t) ? (t.fareModeDetail ?? '').trim() || null : null,
+          fareModeId: isTransport ? t.fareModeId : null,
+          fareModeDetail: isTransport ? (needsDetail(t) ? (t.fareModeDetail ?? '').trim() || null : null) : (t.fareModeDetail ?? '').trim() || null,
+          invoiceOrNo: isTransport ? null : (t.invoiceOrNo ?? '').trim() || null,
         }))
       : [],
   });
@@ -886,7 +1015,13 @@ function close() {
               :error-messages="fieldErrors('particulars')"
             />
             <div class="eline__row">
-              <v-text-field v-model="form.location" label="Location" placeholder="e.g. MDMPI, CALMC" hide-details="auto" />
+              <v-text-field
+                v-model="form.location"
+                :label="isToll ? 'Location *' : 'Location'"
+                placeholder="e.g. MDMPI, CALMC"
+                hide-details="auto"
+                :error-messages="fieldErrors('location') ?? (isToll && triedSave && !locationGiven ? ['Enter the location of this toll.'] : undefined)"
+              />
               <AppPickerField
                 v-model="workWithList"
                 :items="workWithItems"
@@ -920,16 +1055,31 @@ function close() {
             </section>
           </v-expand-transition>
 
-          <!-- Transportation legs -->
+          <!-- Transportation and Toll legs -->
           <v-expand-transition>
-            <section v-if="form.category === 'Transportation'" class="eline__section">
+            <section v-if="hasLegs" class="eline__section">
               <div class="panel">
                 <div class="panel__head">
-                  <span class="eyebrow">Fare legs <span class="eyebrow__opt">optional · mode required per leg</span></span>
+                  <span v-if="isToll" class="eyebrow">Toll legs <span class="eyebrow__opt">optional · one per toll trip, with its own receipt; their tolls add up to the Amount</span></span>
+                  <span v-else class="eyebrow">Fare legs <span class="eyebrow__opt">optional · mode required per leg</span></span>
                   <v-btn class="press" size="small" variant="text" prepend-icon="mdi-plus" @click="addLeg">Add leg</v-btn>
                 </div>
-                <div v-for="(leg, i) in form.transports" :key="i" class="leg">
+                <div v-for="(leg, i) in form.transports" :key="i" class="leg" :class="{ 'leg--toll': isToll }">
+                  <v-combobox
+                    v-if="isToll"
+                    v-model="leg.fareModeDetail"
+                    :items="tollExpressways"
+                    label="Expressway"
+                    maxlength="60"
+                    density="compact"
+                    hide-details="auto"
+                    autocomplete="off"
+                    :error-messages="fieldErrors(`transports[${i}].fareModeDetail`)"
+                    class="leg__mode"
+                    :aria-label="`Leg ${i + 1} expressway`"
+                  />
                   <v-select
+                    v-else
                     v-model="leg.fareModeId"
                     :items="modeItems(leg)"
                     item-value="id"
@@ -950,13 +1100,93 @@ function close() {
                       <v-list-item v-bind="itemProps" :prepend-icon="fareModeIcon(item.raw.code)" density="compact" />
                     </template>
                   </v-select>
-                  <v-text-field v-model="leg.fareFrom" label="From" density="compact" hide-details class="leg__from" />
-                  <v-icon icon="mdi-arrow-right" size="16" class="leg__arrow" />
-                  <v-text-field v-model="leg.fareTo" label="To" density="compact" hide-details class="leg__to" />
-                  <v-text-field v-model.number="leg.fareAmount" type="number" min="0" step="0.01" label="Fare" prefix="₱" density="compact" hide-details class="leg__fare" />
-                  <v-btn class="press leg__remove" icon="mdi-close" size="x-small" variant="text" :aria-label="`Remove leg ${i + 1}`" @click="removeLeg(i)" />
+                  <template v-if="isToll">
+                    <v-combobox
+                      v-model="leg.fareFrom"
+                      :items="entryGateItems(leg)"
+                      :return-object="false"
+                      label="Entry"
+                      density="compact"
+                      hide-details
+                      autocomplete="off"
+                      class="leg__from"
+                      @update:model-value="fillExpressway(leg, $event)"
+                    >
+                      <template #item="{ props: itemProps, item }">
+                        <v-list-item v-bind="itemProps" :subtitle="item.raw.subtitle || undefined" density="compact" />
+                      </template>
+                    </v-combobox>
+                    <v-icon icon="mdi-arrow-right" size="16" class="leg__arrow" />
+                    <v-combobox
+                      v-model="leg.fareTo"
+                      :items="exitGateItems(leg)"
+                      :return-object="false"
+                      label="Exit"
+                      density="compact"
+                      hide-details
+                      autocomplete="off"
+                      class="leg__to"
+                      @update:model-value="setExitRoad(leg, $event)"
+                    >
+                      <template #item="{ props: itemProps, item }">
+                        <v-list-item v-bind="itemProps" :subtitle="item.raw.subtitle || undefined" density="compact" />
+                      </template>
+                    </v-combobox>
+                  </template>
+                  <template v-else>
+                    <v-text-field v-model="leg.fareFrom" label="From" density="compact" hide-details class="leg__from" />
+                    <v-icon icon="mdi-arrow-right" size="16" class="leg__arrow" />
+                    <v-text-field v-model="leg.fareTo" label="To" density="compact" hide-details class="leg__to" />
+                  </template>
                   <v-text-field
-                    v-if="needsDetail(leg)"
+                    v-model.number="leg.fareAmount"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    :label="isToll ? 'Toll' : 'Fare'"
+                    prefix="₱"
+                    density="compact"
+                    hide-details
+                    class="leg__fare"
+                  />
+                  <v-text-field
+                    v-if="isToll"
+                    v-model="leg.invoiceOrNo"
+                    label="Invoice / OR no."
+                    density="compact"
+                    hide-details="auto"
+                    :error-messages="fieldErrors(`transports[${i}].invoiceOrNo`)"
+                    autocomplete="off"
+                    class="leg__invoice"
+                    :aria-label="`Leg ${i + 1} invoice or OR number`"
+                  />
+                  <v-btn class="press leg__remove" icon="mdi-close" size="x-small" variant="text" :aria-label="`Remove leg ${i + 1}`" @click="removeLeg(i)" />
+                  <p v-if="isToll && tollRateWarning(leg)" class="leg__warning" role="note">
+                    <v-icon icon="mdi-alert-circle-outline" size="16" />
+                    <span>{{ tollRateWarning(leg) }}</span>
+                  </p>
+                  <div v-if="isToll" class="leg__actions">
+                    <v-chip
+                      size="small"
+                      variant="tonal"
+                      prepend-icon="mdi-swap-horizontal"
+                      :disabled="!leg.fareFrom && !leg.fareTo"
+                      @click="swapLeg(leg)"
+                    >
+                      Swap
+                    </v-chip>
+                    <v-chip
+                      size="small"
+                      variant="tonal"
+                      prepend-icon="mdi-keyboard-return"
+                      :disabled="!leg.fareFrom || !leg.fareTo"
+                      @click="addReturnLeg(i)"
+                    >
+                      Return trip
+                    </v-chip>
+                  </div>
+                  <v-text-field
+                    v-if="!isToll && needsDetail(leg)"
                     v-model="leg.fareModeDetail"
                     label="Specify the mode"
                     placeholder="e.g. Kalesa, company shuttle"
@@ -968,7 +1198,7 @@ function close() {
                   />
                 </div>
                 <div v-if="form.transports.length" class="panel__foot">
-                  <span>Legs total <span class="mono">{{ formatMoney(legsTotal) }}</span></span>
+                  <span>{{ isToll ? 'Tolls total' : 'Legs total' }} <span class="mono">{{ formatMoney(legsTotal) }}</span></span>
                   <v-btn class="press" size="x-small" variant="tonal" color="primary" :disabled="legsTotal <= 0" @click="useLegsTotal">Use as amount</v-btn>
                 </div>
               </div>
@@ -1007,7 +1237,15 @@ function close() {
             </div>
             <v-checkbox v-model="form.isPerdiem" label="Per-diem / allowance (amount × days)" density="compact" hide-details color="primary" class="eline__check" />
             <div class="eline__row">
-              <v-text-field v-model="form.invoiceOrNo" label="Invoice / OR no." hide-details="auto" :error-messages="fieldErrors('invoiceOrNo')" />
+              <v-text-field
+                v-model="form.invoiceOrNo"
+                label="Invoice / OR no."
+                :disabled="tripsHaveInvoices && !hasInvoice"
+                :hint="tripsHaveInvoices ? 'Each trip has its own Invoice / OR no.' : undefined"
+                :persistent-hint="tripsHaveInvoices"
+                hide-details="auto"
+                :error-messages="fieldErrors('invoiceOrNo')"
+              />
               <v-text-field
                 v-model.number="form.vatAmount"
                 type="number"
@@ -1306,6 +1544,36 @@ function close() {
 .leg__detail {
   grid-column: 1 / 3;
 }
+/* Toll: Expressway (wide enough for "NLEX → SCTEX"), Entry → Exit and remove on top; Toll and Invoice / OR no. below. */
+.leg--toll {
+  grid-template-columns: 200px minmax(0, 1fr) auto minmax(0, 1fr) auto;
+}
+.leg--toll > .leg__remove {
+  grid-column: 5;
+  grid-row: 1;
+}
+.leg--toll > .leg__fare {
+  grid-column: 1;
+}
+.leg--toll > .leg__invoice {
+  grid-column: 2 / 5;
+}
+.leg__warning {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgb(var(--v-theme-error));
+}
+.leg__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .leg :deep(.v-field) {
   background: var(--card);
 }
@@ -1377,6 +1645,9 @@ function close() {
     grid-column: 1;
   }
   .leg__to {
+    grid-column: 2 / 4;
+  }
+  .leg--toll > .leg__invoice {
     grid-column: 2 / 4;
   }
   .leg__fare,

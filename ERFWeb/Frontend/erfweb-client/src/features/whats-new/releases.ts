@@ -18,6 +18,29 @@ export interface WhatsNewRelease {
 /** Newest first. */
 export const releases: WhatsNewRelease[] = [
   {
+    version: '0.46.0',
+    date: '2026-12-21',
+    slides: [
+      {
+        icon: 'mdi-highway',
+        title: 'Toll legs',
+        text: 'A Toll line now needs its Location and has Toll legs: one leg per toll trip, and Add leg for each other trip that day. Pick the Expressway first; Entry lists its toll gates, and Exit lists them first, then the gates of connecting expressways (for NLEX into SCTEX the leg reads NLEX → SCTEX). You can still type any name. Each trip has its own Toll and Invoice / OR no. (then leave the Invoice / OR no. of the line empty); Swap turns a trip around and Return trip adds the way back. On a route in the toll matrix the Toll is filled in for you (with a red notice), and the Amount adds up the tolls; if your SOA shows a different toll, enter the SOA amount. When they add up, each trip prints as its own TOLL row on the R47 with its own invoice.',
+      },
+      {
+        icon: 'mdi-highway',
+        title: 'Toll gates',
+        text: 'Master data has a new Toll gates tab: the expressway toll gates suggested as Entry and Exit on Toll legs. Add a new gate, rename one or switch it off; saved lines keep the name they were given.',
+        roles: ['SystemAdministrator'],
+      },
+      {
+        icon: 'mdi-cash-multiple',
+        title: 'Toll rates',
+        text: 'Master data also has Toll rates: the Class 1 toll matrix that fills in the Toll of a leg on a listed route (either direction). For a rate increase, add a new row with a later Effective from. The first rows come from an unchecked list: check them against the operators\' published matrices.',
+        roles: ['SystemAdministrator'],
+      },
+    ],
+  },
+  {
     version: '0.45.0',
     date: '2026-12-21',
     slides: [

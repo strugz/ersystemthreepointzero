@@ -41,6 +41,9 @@ public sealed class AdminEntryService(
                     AdminEntryKind.FareMode => await DeleteFareModeAsync(number, token),
                     AdminEntryKind.JobGrade => await DeleteJobGradeAsync(number, token),
                     AdminEntryKind.DocumentType => await DeleteDocumentTypeAsync(number, token),
+                    // Legs store the gate's name and their toll as values, so nothing blocks deleting a gate or a rate.
+                    AdminEntryKind.TollGate => await db.TollGates.Where(g => g.Id == number).ExecuteDeleteAsync(token),
+                    AdminEntryKind.TollRate => await db.TollRates.Where(r => r.Id == number).ExecuteDeleteAsync(token),
                     _ => throw new ValidationException("kind", "Unknown kind of entry."),
                 };
 

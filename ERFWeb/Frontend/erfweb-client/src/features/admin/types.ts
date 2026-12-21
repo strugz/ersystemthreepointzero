@@ -386,6 +386,46 @@ export interface DocumentTypeInput {
   rowVersion?: number;
 }
 
+/** A toll gate suggested as Entry or Exit on Toll legs; one row per gate per expressway. */
+export interface TollGate {
+  id: number;
+  expressway: string;
+  name: string;
+  sortOrder: number;
+  isActive: boolean;
+  rowVersion: number;
+}
+
+/** A Class 1 toll matrix fare, filled in on Toll legs with that route (either direction) from its effective date. */
+export interface TollRate {
+  id: number;
+  expressway: string;
+  entryGate: string;
+  exitGate: string;
+  amount: number;
+  effectiveFrom: string;
+  isActive: boolean;
+  rowVersion: number;
+}
+
+export interface TollRateInput {
+  expressway: string;
+  entryGate: string;
+  exitGate: string;
+  amount: number;
+  effectiveFrom: string | null;
+  isActive: boolean;
+  rowVersion?: number;
+}
+
+export interface TollGateInput {
+  expressway: string;
+  name: string;
+  sortOrder: number;
+  isActive: boolean;
+  rowVersion?: number;
+}
+
 /** How a fare leg was travelled (Taxi, Grab, Jeepney, ...); "Others" asks the employee to type the mode. */
 export interface FareMode {
   id: number;

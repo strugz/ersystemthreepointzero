@@ -71,6 +71,22 @@ public class R47FareLegsTests
     }
 
     [Fact]
+    public void BuildRows_TollTrips_EachPrintTheirOwnInvoice()
+    {
+        R47FareLeg nlex = new("Balintawak", "Tipo / SFEX (Subic)", "NLEX → SCTEX", 857m, "NLEX-001");
+        R47FareLeg slex = new("Magallanes", "Alabang", "SLEX", 118m, "SLEX-002");
+        var toll = Line(975m, [nlex, slex]) with { Category = ExpenseCategory.Toll };
+
+        var split = R47Layout.BuildRows([toll]).OfType<R47DetailRow>();
+        Assert.Equal(
+            [("NLEX → SCTEX: Balintawak → Tipo / SFEX (Subic)", "NLEX-001", 857m), ("SLEX: Magallanes → Alabang", "SLEX-002", 118m)],
+            split.Select(d => (d.Particulars, d.InvoiceOrNo, d.Buckets.Toll)));
+
+        var text = R47Layout.BuildRows([toll with { Amount = 1000m, TotalAmount = 1000m }]).OfType<R47FareLegRow>();
+        Assert.Equal(["NLEX-001", "SLEX-002"], text.Select(r => r.InvoiceOrNo));
+    }
+
+    [Fact]
     public void Paginate_LegsThatOverflow_ContinueUnderTheRepeatedHeader()
     {
         var legs = Enumerable.Range(1, 30).Select(i => new R47FareLeg($"stop {i}", $"stop {i + 1}", "Jeep", 10m)).ToList();

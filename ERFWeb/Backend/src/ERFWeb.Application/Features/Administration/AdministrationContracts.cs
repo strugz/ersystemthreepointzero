@@ -205,6 +205,16 @@ public sealed record DocumentTypeDto(long Id, string Code, string Name, string? 
 
 public sealed record SaveDocumentTypeRequest(string Code, string Name, string? Hint, int SortOrder, bool IsActive, uint? RowVersion);
 
+/// <summary>A toll gate suggested as Entry or Exit on Toll legs; one row per gate per expressway.</summary>
+public sealed record TollGateDto(long Id, string Expressway, string Name, int SortOrder, bool IsActive, uint RowVersion);
+
+public sealed record SaveTollGateRequest(string Expressway, string Name, int SortOrder, bool IsActive, uint? RowVersion);
+
+/// <summary>A Class 1 toll matrix fare, filled in on Toll legs whose expressway, entry and exit match (either direction).</summary>
+public sealed record TollRateDto(long Id, string Expressway, string EntryGate, string ExitGate, decimal Amount, DateOnly EffectiveFrom, bool IsActive, uint RowVersion);
+
+public sealed record SaveTollRateRequest(string Expressway, string EntryGate, string ExitGate, decimal Amount, DateOnly? EffectiveFrom, bool IsActive, uint? RowVersion);
+
 /// <summary>The fixed expense categories (R47 columns) exposed read-only for the console.</summary>
 public sealed record ExpenseCategoryDto(ExpenseCategory Category, string Label, string R47Column);
 
@@ -234,6 +244,14 @@ public interface IMasterDataService
     Task<IReadOnlyList<DocumentTypeDto>> ListDocumentTypesAsync(bool includeInactive, CancellationToken ct = default);
     Task<DocumentTypeDto> CreateDocumentTypeAsync(SaveDocumentTypeRequest request, CancellationToken ct = default);
     Task<DocumentTypeDto> UpdateDocumentTypeAsync(long id, SaveDocumentTypeRequest request, CancellationToken ct = default);
+
+    Task<IReadOnlyList<TollGateDto>> ListTollGatesAsync(bool includeInactive, CancellationToken ct = default);
+    Task<TollGateDto> CreateTollGateAsync(SaveTollGateRequest request, CancellationToken ct = default);
+    Task<TollGateDto> UpdateTollGateAsync(long id, SaveTollGateRequest request, CancellationToken ct = default);
+
+    Task<IReadOnlyList<TollRateDto>> ListTollRatesAsync(bool includeInactive, CancellationToken ct = default);
+    Task<TollRateDto> CreateTollRateAsync(SaveTollRateRequest request, CancellationToken ct = default);
+    Task<TollRateDto> UpdateTollRateAsync(long id, SaveTollRateRequest request, CancellationToken ct = default);
 
     IReadOnlyList<ExpenseCategoryDto> ListExpenseCategories();
 }

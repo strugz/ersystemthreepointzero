@@ -47,6 +47,8 @@ import type {
   ExpenseReportDetail,
   FareModeOption,
   FilingReadiness,
+  TollGateOption,
+  TollRateOption,
   MyVehicle,
   ReportHeaderInput,
   SaveCashAdvanceLineInput,
@@ -70,6 +72,8 @@ const loadError = ref<string | null>(null);
 const workWith = ref<WorkWithOption[]>([]);
 const rates = ref<EmployeeRates | null>(null);
 const fareModes = ref<FareModeOption[]>([]);
+const tollGates = ref<TollGateOption[]>([]);
+const tollRates = ref<TollRateOption[]>([]);
 const readiness = ref<FilingReadiness | null>(null);
 
 async function load() {
@@ -90,16 +94,20 @@ async function load() {
 }
 
 async function loadLookups() {
-  const [ww, fr, fm, mv] = await Promise.allSettled([
+  const [ww, fr, fm, mv, tg, tr] = await Promise.allSettled([
     expensesApi.workWith(),
     expensesApi.filingReadiness(report.value?.departmentId),
     expensesApi.fareModes(),
     expensesApi.myVehicle(),
+    expensesApi.tollGates(),
+    expensesApi.tollRates(),
   ]);
   if (ww.status === 'fulfilled') workWith.value = ww.value;
   if (fr.status === 'fulfilled') readiness.value = fr.value;
   if (fm.status === 'fulfilled') fareModes.value = fm.value;
   if (mv.status === 'fulfilled') savedVehicle.value = mv.value;
+  if (tg.status === 'fulfilled') tollGates.value = tg.value;
+  if (tr.status === 'fulfilled') tollRates.value = tr.value;
 }
 
 // ---- saved vehicle --------------------------------------------------------------------------
@@ -837,6 +845,8 @@ const fileLabel = computed(() => (report.value?.status === 'Returned' ? 'Re-file
         :work-with-options="workWith"
         :rates="rates"
         :fare-modes="fareModes"
+        :toll-gates="tollGates"
+        :toll-rates="tollRates"
         :saving="savingLine"
         :errors="lineErrors"
         :crm-available="!!readiness?.crmActivitiesAvailable"

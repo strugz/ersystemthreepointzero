@@ -11,6 +11,8 @@ import type {
   ExpenseReportDetail,
   ExpenseReportListItem,
   FareModeOption,
+  TollGateOption,
+  TollRateOption,
   FileReportResult,
   FilingReadiness,
   MyVehicle,
@@ -89,6 +91,8 @@ export const expensesApi = {
     return saved;
   },
   fareModes: () => cachedLookup('fare-modes', undefined, () => api.get<FareModeOption[]>('/lookups/fare-modes')),
+  tollGates: () => cachedLookup('toll-gates', undefined, () => api.get<TollGateOption[]>('/lookups/toll-gates')),
+  tollRates: () => cachedLookup('toll-rates', undefined, () => api.get<TollRateOption[]>('/lookups/toll-rates')),
   documentTypes: () => cachedLookup('document-types', undefined, () => api.get<DocumentTypeOption[]>('/lookups/document-types')),
   /** The employee's CRM activities on one day, Completed first (the server calls the CRM). */
   crmActivities: (id: string, date: string) => api.get<CrmActivityPickList>(`${r(id)}/crm-activities${qs({ date })}`),

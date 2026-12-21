@@ -31,6 +31,9 @@ public static class ExpenseLineRules
             : Math.Round(raw, 0, MidpointRounding.ToEven);
     }
 
+    /// <summary>A Toll line names where the trip was for (the R47 groups it under that location).</summary>
+    public static bool RequiresLocation(ExpenseCategory category) => category == ExpenseCategory.Toll;
+
     /// <summary>VAT may only be recorded when the line has an Invoice/OR number.</summary>
     public static bool AllowsVat(string? invoiceOrNo) => !string.IsNullOrWhiteSpace(invoiceOrNo);
 

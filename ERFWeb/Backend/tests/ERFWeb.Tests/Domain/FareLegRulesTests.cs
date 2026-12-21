@@ -1,3 +1,4 @@
+using ERFWeb.Domain;
 using ERFWeb.Domain.Expenses;
 using Xunit;
 
@@ -54,6 +55,39 @@ public class FareLegRulesTests
     [Fact]
     public void Validate_RejectsNegativeFares() =>
         Assert.Contains("transports", Validate(null, new FareLegInput(1, null, -1m)).Keys);
+
+    [Fact]
+    public void Validate_TollLegsNeedNoMode()
+    {
+        Assert.Empty(FareLegRules.Validate([new FareLegInput(null, null, 150m)], Modes, None, modeRequired: false));
+        Assert.Contains("transports", FareLegRules.Validate([new FareLegInput(null, null, -1m)], Modes, None, modeRequired: false).Keys);
+        Assert.Empty(FareLegRules.Validate([new FareLegInput(null, "NLEX", 150m)], Modes, None, modeRequired: false));
+        Assert.Contains("transports[0].fareModeDetail",
+            FareLegRules.Validate([new FareLegInput(null, new string('x', FareLegRules.MaxDetailLength + 1), 150m)], Modes, None, modeRequired: false).Keys);
+    }
+
+    [Fact]
+    public void TollInvoiceErrors_LineInvoiceOnlyWithoutTripInvoices()
+    {
+        Assert.Empty(FareLegRules.TollInvoiceErrors([null, " "], "OR-1"));
+        Assert.Empty(FareLegRules.TollInvoiceErrors(["A-1", "B-2"], null));
+        Assert.Equal(["invoiceOrNo"], FareLegRules.TollInvoiceErrors(["A-1", null], "OR-1").Keys);
+    }
+
+    [Fact]
+    public void TollInvoiceErrors_SameNumberOnTwoTrips()
+    {
+        var errors = FareLegRules.TollInvoiceErrors(["A-1", "B-2", " a-1 "], null);
+
+        Assert.Equal(["transports[2].invoiceOrNo"], errors.Keys);
+        Assert.Equal(["Already on trip 1."], errors["transports[2].invoiceOrNo"]);
+    }
+
+    [Theory]
+    [InlineData(ExpenseCategory.Transportation, true)]
+    [InlineData(ExpenseCategory.Toll, false)]
+    public void UsesFareMode_OnlyTransportation(ExpenseCategory category, bool expected) =>
+        Assert.Equal(expected, FareLegRules.UsesFareMode(category));
 
     [Fact]
     public void NormalizeDetail_KeepsTextOnlyForModesThatAskForIt()

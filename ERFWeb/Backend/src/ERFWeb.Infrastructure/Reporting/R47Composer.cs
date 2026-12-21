@@ -223,6 +223,7 @@ internal sealed class R47Composer
 
                 case R47FareLegRow leg:
                     GridText(1, FareLegIndent, y, h, leg.Text, _metrics.ParticularsCapacity, leg.Lines);
+                    GridText(2, 0, y, h, leg.InvoiceOrNo, _metrics.InvoiceCapacity, leg.Lines);
                     break;
             }
 

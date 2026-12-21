@@ -181,7 +181,7 @@ public sealed class ExpenseReportDetailLoader(ErfDbContext db, ICurrentUser user
         orderby t.Id
         select new TransportRow(t.ExpenseLineId, new ExpenseTransportItemDto(
             t.FareFrom, t.FareTo, t.FareAmount, t.FareModeId, t.FareModeDetail,
-            m != null ? m.Code : null, m != null ? m.Name : null));
+            m != null ? m.Code : null, m != null ? m.Name : null, t.InvoiceOrNo));
 
     private sealed record TransportRow(long ExpenseLineId, ExpenseTransportItemDto Leg);
 

@@ -13,7 +13,9 @@ export type AdminEntryKind =
   | 'sites'
   | 'fare-modes'
   | 'job-grades'
-  | 'document-types';
+  | 'document-types'
+  | 'toll-gates'
+  | 'toll-rates';
 
 export const adminEntriesApi = {
   /** Hard-deletes a Scope, Rates or Master data entry (System Administrator); 409 while a report uses it. A currency's id is its code. */

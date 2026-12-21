@@ -34,6 +34,10 @@ import type {
   SiteInput,
   JobGrade,
   JobGradeInput,
+  TollGate,
+  TollGateInput,
+  TollRate,
+  TollRateInput,
   SystemSettings,
   SystemSettingsInput,
   UpdateUserInput,
@@ -120,6 +124,14 @@ export const adminApi = {
   createDocumentType: (input: DocumentTypeInput) => changing(api.post<DocumentType>(`${md}/document-types`, input), 'document-types'),
   updateDocumentType: (id: number, input: DocumentTypeInput) =>
     changing(api.put<DocumentType>(`${md}/document-types/${id}`, input), 'document-types'),
+
+  tollGates: (includeInactive = true) => api.get<TollGate[]>(`${md}/toll-gates${qs({ includeInactive })}`),
+  createTollGate: (input: TollGateInput) => changing(api.post<TollGate>(`${md}/toll-gates`, input), 'toll-gates'),
+  updateTollGate: (id: number, input: TollGateInput) => changing(api.put<TollGate>(`${md}/toll-gates/${id}`, input), 'toll-gates'),
+
+  tollRates: (includeInactive = true) => api.get<TollRate[]>(`${md}/toll-rates${qs({ includeInactive })}`),
+  createTollRate: (input: TollRateInput) => changing(api.post<TollRate>(`${md}/toll-rates`, input), 'toll-rates'),
+  updateTollRate: (id: number, input: TollRateInput) => changing(api.put<TollRate>(`${md}/toll-rates/${id}`, input), 'toll-rates'),
 
   fareModes: (includeInactive = true) => api.get<FareMode[]>(`${md}/fare-modes${qs({ includeInactive })}`),
   createFareMode: (input: FareModeInput) => changing(api.post<FareMode>(`${md}/fare-modes`, input), 'fare-modes'),

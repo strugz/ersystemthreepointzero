@@ -103,8 +103,8 @@ export const mealTypes = ['Breakfast', 'Lunch', 'Dinner', 'OT Meal'] as const;
 
 /**
  * What a new expense line starts with for each category, so the employee only changes what differs.
- * Meals also preselects meal types (their configured rates become the amount); Transportation opens one
- * fare leg. Same for everyone; edit this table to change the defaults.
+ * Meals also preselects meal types (their configured rates become the amount); Transportation and Toll open one
+ * leg. Same for everyone; edit this table to change the defaults.
  */
 export interface CategoryDefaults {
   particulars: string;
@@ -115,7 +115,7 @@ export interface CategoryDefaults {
 export const categoryDefaults: Record<ExpenseCategory, CategoryDefaults> = {
   Meals: { particulars: 'Meals', meals: ['Lunch'], fareLeg: false },
   Transportation: { particulars: 'Transportation', meals: [], fareLeg: true },
-  Toll: { particulars: 'Toll', meals: [], fareLeg: false },
+  Toll: { particulars: 'Toll', meals: [], fareLeg: true },
   Parking: { particulars: 'Parking', meals: [], fareLeg: false },
   Representation: { particulars: 'Representation', meals: [], fareLeg: false },
   Others: { particulars: '', meals: [], fareLeg: false },
