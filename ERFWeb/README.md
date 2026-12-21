@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-21
 
-- **System Administrator deletes Scope, Rates and Master data entries** (not yet committed). A red **Delete** on
+- **System Administrator deletes Scope, Rates and Master data entries** (PR #121). A red **Delete** on
   each scope assignment (Scope → Assignments), rate profile, rate line version and rate assignment (Rates), and on
   every Master data row (departments, cost centers, currencies, sites, job grades, fare modes, document types), in
   Production too; the confirmation names what goes with the entry and needs `DELETE` typed. `DELETE
