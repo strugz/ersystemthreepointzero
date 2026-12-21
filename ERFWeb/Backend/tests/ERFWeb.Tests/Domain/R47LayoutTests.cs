@@ -38,6 +38,23 @@ public class R47LayoutTests
             r => Assert.IsType<R47DetailRow>(r));
     }
 
+    [Fact]
+    public void BuildRows_BlankLocationOnSameDate_JoinsTheGroupAbove()
+    {
+        var rows = R47Layout.BuildRows([
+            Line(16, "MDMPI", null, "Toll", ExpenseCategory.Toll, 150m, 1),
+            Line(16, "", null, "Toll - Cavitex", ExpenseCategory.Toll, 130m, 2),
+            Line(17, "", null, "Toll", ExpenseCategory.Toll, 90m, 3),
+        ]);
+
+        Assert.Collection(rows,
+            r => Assert.Equal("MDMPI", Assert.IsType<R47GroupHeaderRow>(r).Text),
+            r => Assert.IsType<R47DetailRow>(r),
+            r => Assert.IsType<R47DetailRow>(r),
+            r => Assert.True(Assert.IsType<R47GroupHeaderRow>(r).ShowDate),
+            r => Assert.IsType<R47DetailRow>(r));
+    }
+
     [Theory]
     [InlineData("Jay C Abaoag", "JCA")]
     [InlineData("Jay C Abaoag, Romewel A Magdalita", "JCA/RAM")]

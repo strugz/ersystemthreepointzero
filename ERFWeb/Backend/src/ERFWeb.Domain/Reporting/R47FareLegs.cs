@@ -2,8 +2,11 @@ using System.Globalization;
 
 namespace ERFWeb.Domain.Reporting;
 
-/// <summary>One fare leg as the R47 prints it. Mode is the fare mode name, or the typed mode for "Others".</summary>
-public sealed record R47FareLeg(string? From, string? To, string? Mode, decimal Fare);
+/// <summary>
+/// One fare leg as the R47 prints it. Mode is the fare mode name, the typed mode for "Others", or a Toll leg's
+/// expressway; InvoiceOrNo is a Toll leg's own Invoice/OR no.
+/// </summary>
+public sealed record R47FareLeg(string? From, string? To, string? Mode, decimal Fare, string? InvoiceOrNo = null);
 
 /// <summary>
 /// Fare legs on the R47, as the desktop's one-line-per-fare particulars did. When the legs split the line's

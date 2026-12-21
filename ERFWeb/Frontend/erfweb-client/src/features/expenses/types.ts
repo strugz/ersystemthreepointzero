@@ -81,6 +81,23 @@ export interface ExpenseTransportItem {
   /** Filled in by the server on the way out; ignored on save. */
   fareModeCode?: string | null;
   fareModeName?: string | null;
+  /** A Toll leg's own Invoice/OR no.; not used on Transportation legs. */
+  invoiceOrNo?: string | null;
+}
+
+/** An active toll gate, suggested as Entry or Exit on Toll legs, in display order. */
+export interface TollGateOption {
+  expressway: string;
+  name: string;
+}
+
+/** An active Class 1 toll matrix fare (`effectiveFrom` is YYYY-MM-DD). */
+export interface TollRateOption {
+  expressway: string;
+  entryGate: string;
+  exitGate: string;
+  amount: number;
+  effectiveFrom: string;
 }
 
 /** An active fare mode for the fare-leg picker, in display order. */

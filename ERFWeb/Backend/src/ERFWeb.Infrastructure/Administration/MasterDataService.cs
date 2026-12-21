@@ -11,7 +11,7 @@ namespace ERFWeb.Infrastructure.Administration;
 
 /// <summary>
 /// Master data maintained by the System Administrator (departments, cost centers, currencies,
-/// sites, job grades, upload document types). Rows are never deleted, only deactivated, because reports and users reference them.
+/// sites, job grades, upload document types, toll gates, toll rates). Rows are never deleted, only deactivated, because reports and users reference them.
 /// A cost center also carries one overall budget per calendar year (monitoring only).
 /// Every change writes an <c>Admin.MasterDataChanged</c> audit row in the same transaction.
 /// </summary>
@@ -27,6 +27,9 @@ public sealed class MasterDataService(
     private const int MaxDocumentTypeName = 60;
     private const int MaxDocumentTypeHint = 100;
     private const int MaxSortOrder = 9999;
+    private const int MaxExpressway = 60;
+    private const int MaxTollGateName = 80;
+    private const decimal MaxTollAmount = 99_999.99m;
 
     // ---------- Departments ----------
 
@@ -487,6 +490,221 @@ public sealed class MasterDataService(
     }
 
     private static object DocumentTypeSnapshot(AttachmentDocumentTypeRow t) => new { t.Code, t.Name, t.Hint, t.SortOrder, t.IsActive };
+
+    // ---------- Toll gates (Entry and Exit suggestions on Toll legs) ----------
+
+    public Task<IReadOnlyList<TollGateDto>> ListTollGatesAsync(bool includeInactive, CancellationToken ct = default) =>
+        Query(db.TollGates.AsNoTracking().Where(g => includeInactive || g.IsActive)
+            .OrderBy(g => g.SortOrder).ThenBy(g => g.Expressway).ThenBy(g => g.Name)
+            .Select(g => new TollGateDto(g.Id, g.Expressway, g.Name, g.SortOrder, g.IsActive,
+                EF.Property<uint>(g, DbContextExtensions.RowVersionProperty))), ct);
+
+    public async Task<TollGateDto> CreateTollGateAsync(SaveTollGateRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ValidateTollGate(request);
+
+        var id = await tx.ExecuteAsync(async token =>
+        {
+            await EnsureTollGateUniqueAsync(request, null, token);
+            var entity = new TollGate();
+            ApplyTollGate(entity, request);
+            db.TollGates.Add(entity);
+            await db.SaveChangesAsync(token);
+            await AuditAsync("tollGate", "created", entity.Id, TollGateSnapshot(entity), token);
+            return entity.Id;
+        }, ct);
+
+        return (await ListTollGatesAsync(true, ct)).First(g => g.Id == id);
+    }
+
+    /// <summary>Saved legs keep the name they were given, so renaming a gate changes only future suggestions.</summary>
+    public async Task<TollGateDto> UpdateTollGateAsync(long id, SaveTollGateRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ValidateTollGate(request);
+
+        await tx.ExecuteAsync(async token =>
+        {
+            var entity = await db.TollGates.FirstOrDefaultAsync(g => g.Id == id, token)
+                ?? throw new NotFoundException("Toll gate not found.");
+            await EnsureTollGateUniqueAsync(request, id, token);
+
+            var before = TollGateSnapshot(entity);
+            ApplyTollGate(entity, request);
+            db.SetRowVersion(entity, request.RowVersion ?? throw new ValidationException("rowVersion", "rowVersion is required for an update."));
+            await db.SaveWithConcurrencyAsync(token);
+            await AuditAsync("tollGate", "updated", id, new { before, after = TollGateSnapshot(entity) }, token);
+        }, ct);
+
+        return (await ListTollGatesAsync(true, ct)).First(g => g.Id == id);
+    }
+
+    private static void ValidateTollGate(SaveTollGateRequest request)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (string.IsNullOrWhiteSpace(request.Expressway))
+        {
+            errors["expressway"] = ["Expressway is required."];
+        }
+        else if (request.Expressway.Trim().Length > MaxExpressway)
+        {
+            errors["expressway"] = [$"Expressway must be at most {MaxExpressway} characters."];
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Name))
+        {
+            errors["name"] = ["Name is required."];
+        }
+        else if (request.Name.Trim().Length > MaxTollGateName)
+        {
+            errors["name"] = [$"Name must be at most {MaxTollGateName} characters."];
+        }
+
+        if (request.SortOrder is < 0 or > MaxSortOrder)
+        {
+            errors["sortOrder"] = [$"Order must be between 0 and {MaxSortOrder}."];
+        }
+
+        if (errors.Count > 0)
+        {
+            throw new ValidationException(errors);
+        }
+    }
+
+    private async Task EnsureTollGateUniqueAsync(SaveTollGateRequest request, long? id, CancellationToken ct)
+    {
+        var expressway = request.Expressway.Trim().ToLower();
+        var name = request.Name.Trim().ToLower();
+        if (await db.TollGates.AnyAsync(g => g.Expressway.ToLower() == expressway && g.Name.ToLower() == name && g.Id != id, ct))
+        {
+            throw new ValidationException("name", "That expressway already has a toll gate with this name.");
+        }
+    }
+
+    private static void ApplyTollGate(TollGate entity, SaveTollGateRequest request)
+    {
+        entity.Expressway = request.Expressway.Trim();
+        entity.Name = request.Name.Trim();
+        entity.SortOrder = request.SortOrder;
+        entity.IsActive = request.IsActive;
+    }
+
+    private static object TollGateSnapshot(TollGate g) => new { g.Expressway, g.Name, g.SortOrder, g.IsActive };
+
+    // ---------- Toll rates (Class 1 toll matrix, filled in on Toll legs) ----------
+
+    public Task<IReadOnlyList<TollRateDto>> ListTollRatesAsync(bool includeInactive, CancellationToken ct = default) =>
+        Query(db.TollRates.AsNoTracking().Where(r => includeInactive || r.IsActive)
+            .OrderBy(r => r.Expressway).ThenBy(r => r.EntryGate).ThenBy(r => r.Amount).ThenByDescending(r => r.EffectiveFrom)
+            .Select(r => new TollRateDto(r.Id, r.Expressway, r.EntryGate, r.ExitGate, r.Amount, r.EffectiveFrom, r.IsActive,
+                EF.Property<uint>(r, DbContextExtensions.RowVersionProperty))), ct);
+
+    public async Task<TollRateDto> CreateTollRateAsync(SaveTollRateRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var effectiveFrom = ValidateTollRate(request);
+
+        var id = await tx.ExecuteAsync(async token =>
+        {
+            await EnsureTollRateUniqueAsync(request, effectiveFrom, null, token);
+            var entity = new TollRate();
+            ApplyTollRate(entity, request, effectiveFrom);
+            db.TollRates.Add(entity);
+            await db.SaveChangesAsync(token);
+            await AuditAsync("tollRate", "created", entity.Id, TollRateSnapshot(entity), token);
+            return entity.Id;
+        }, ct);
+
+        return (await ListTollRatesAsync(true, ct)).First(r => r.Id == id);
+    }
+
+    /// <summary>Saved legs keep the amount they were given; a changed rate only changes what new legs get.</summary>
+    public async Task<TollRateDto> UpdateTollRateAsync(long id, SaveTollRateRequest request, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var effectiveFrom = ValidateTollRate(request);
+
+        await tx.ExecuteAsync(async token =>
+        {
+            var entity = await db.TollRates.FirstOrDefaultAsync(r => r.Id == id, token)
+                ?? throw new NotFoundException("Toll rate not found.");
+            await EnsureTollRateUniqueAsync(request, effectiveFrom, id, token);
+
+            var before = TollRateSnapshot(entity);
+            ApplyTollRate(entity, request, effectiveFrom);
+            db.SetRowVersion(entity, request.RowVersion ?? throw new ValidationException("rowVersion", "rowVersion is required for an update."));
+            await db.SaveWithConcurrencyAsync(token);
+            await AuditAsync("tollRate", "updated", id, new { before, after = TollRateSnapshot(entity) }, token);
+        }, ct);
+
+        return (await ListTollRatesAsync(true, ct)).First(r => r.Id == id);
+    }
+
+    private static DateOnly ValidateTollRate(SaveTollRateRequest request)
+    {
+        var errors = new Dictionary<string, string[]>();
+        void Text(string key, string label, string? value, int max)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                errors[key] = [$"{label} is required."];
+            }
+            else if (value.Trim().Length > max)
+            {
+                errors[key] = [$"{label} must be at most {max} characters."];
+            }
+        }
+
+        Text("expressway", "Expressway", request.Expressway, MaxExpressway);
+        Text("entryGate", "Entry", request.EntryGate, MaxTollGateName);
+        Text("exitGate", "Exit", request.ExitGate, MaxTollGateName);
+        if (!errors.ContainsKey("exitGate") && string.Equals(request.EntryGate?.Trim(), request.ExitGate?.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            errors["exitGate"] = ["Exit must differ from the entry."];
+        }
+
+        if (request.Amount is <= 0 or > MaxTollAmount)
+        {
+            errors["amount"] = [$"Amount must be above 0 and at most {MaxTollAmount:N2}."];
+        }
+
+        if (request.EffectiveFrom is null)
+        {
+            errors["effectiveFrom"] = ["Effective from is required."];
+        }
+
+        if (errors.Count > 0)
+        {
+            throw new ValidationException(errors);
+        }
+
+        return request.EffectiveFrom!.Value;
+    }
+
+    private async Task EnsureTollRateUniqueAsync(SaveTollRateRequest request, DateOnly effectiveFrom, long? id, CancellationToken ct)
+    {
+        var expressway = request.Expressway.Trim().ToLower();
+        var entry = request.EntryGate.Trim().ToLower();
+        var exit = request.ExitGate.Trim().ToLower();
+        if (await db.TollRates.AnyAsync(r => r.Expressway.ToLower() == expressway && r.EntryGate.ToLower() == entry
+            && r.ExitGate.ToLower() == exit && r.EffectiveFrom == effectiveFrom && r.Id != id, ct))
+        {
+            throw new ValidationException("effectiveFrom", "This route already has a rate from that date. Edit it, or pick another date.");
+        }
+    }
+
+    private static void ApplyTollRate(TollRate entity, SaveTollRateRequest request, DateOnly effectiveFrom)
+    {
+        entity.Expressway = request.Expressway.Trim();
+        entity.EntryGate = request.EntryGate.Trim();
+        entity.ExitGate = request.ExitGate.Trim();
+        entity.Amount = request.Amount;
+        entity.EffectiveFrom = effectiveFrom;
+        entity.IsActive = request.IsActive;
+    }
+
+    private static object TollRateSnapshot(TollRate r) => new { r.Expressway, r.EntryGate, r.ExitGate, r.Amount, r.EffectiveFrom, r.IsActive };
 
     // ---------- Expense categories (fixed by the R47 form) ----------
 

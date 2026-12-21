@@ -1,3 +1,4 @@
+using ERFWeb.Domain;
 using ERFWeb.Domain.Expenses;
 using Xunit;
 
@@ -5,6 +6,13 @@ namespace ERFWeb.Tests.Domain;
 
 public class ExpenseLineRulesTests
 {
+    [Theory]
+    [InlineData(ExpenseCategory.Toll, true)]
+    [InlineData(ExpenseCategory.Transportation, false)]
+    [InlineData(ExpenseCategory.Meals, false)]
+    public void RequiresLocation_OnlyToll(ExpenseCategory category, bool expected) =>
+        Assert.Equal(expected, ExpenseLineRules.RequiresLocation(category));
+
     [Theory]
     [InlineData(250, 1, 250)]
     [InlineData(250, 3, 750)]

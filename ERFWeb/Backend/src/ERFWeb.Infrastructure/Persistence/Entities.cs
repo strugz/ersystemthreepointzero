@@ -78,6 +78,28 @@ public class AttachmentDocumentTypeRow
     public bool IsActive { get; set; } = true;
 }
 
+/// <summary>A toll gate suggested as Entry or Exit on a Toll line's legs (script 039); legs store the name as text.</summary>
+public class TollGate
+{
+    public long Id { get; set; }
+    public string Expressway { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public int SortOrder { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
+/// <summary>A Class 1 toll matrix fare (script 040), filled in on Toll legs; a rate increase is a new row with a later EffectiveFrom.</summary>
+public class TollRate
+{
+    public long Id { get; set; }
+    public string Expressway { get; set; } = string.Empty;
+    public string EntryGate { get; set; } = string.Empty;
+    public string ExitGate { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+    public DateOnly EffectiveFrom { get; set; }
+    public bool IsActive { get; set; } = true;
+}
+
 public class JobGrade
 {
     public long Id { get; set; }
@@ -302,8 +324,11 @@ public class ExpenseTransportItem
     /// <summary>Null on legs saved before fare modes existed (script 016).</summary>
     public long? FareModeId { get; set; }
 
-    /// <summary>The typed mode when the fare mode requires it ("Others").</summary>
+    /// <summary>The typed mode when the fare mode requires it ("Others"); a Toll leg's expressway.</summary>
     public string? FareModeDetail { get; set; }
+
+    /// <summary>A Toll leg's own Invoice/OR no. (script 039); null on Transportation legs.</summary>
+    public string? InvoiceOrNo { get; set; }
 }
 
 public class ApprovalStep

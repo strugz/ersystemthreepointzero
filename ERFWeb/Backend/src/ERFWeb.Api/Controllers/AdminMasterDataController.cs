@@ -93,6 +93,38 @@ public sealed class AdminMasterDataController(IMasterDataService masterData, IFa
     public async Task<ActionResult<JobGradeDto>> UpdateJobGrade(long id, [FromBody] SaveJobGradeRequest request, CancellationToken ct) =>
         Ok(await masterData.UpdateJobGradeAsync(id, request, ct));
 
+    [HttpGet("toll-gates")]
+    public async Task<ActionResult<IReadOnlyList<TollGateDto>>> TollGates([FromQuery] bool includeInactive = true, CancellationToken ct = default) =>
+        Ok(await masterData.ListTollGatesAsync(includeInactive, ct));
+
+    [HttpPost("toll-gates")]
+    [ProducesResponseType<TollGateDto>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<TollGateDto>> CreateTollGate([FromBody] SaveTollGateRequest request, CancellationToken ct)
+    {
+        var created = await masterData.CreateTollGateAsync(request, ct);
+        return StatusCode(StatusCodes.Status201Created, created);
+    }
+
+    [HttpPut("toll-gates/{id:long}")]
+    public async Task<ActionResult<TollGateDto>> UpdateTollGate(long id, [FromBody] SaveTollGateRequest request, CancellationToken ct) =>
+        Ok(await masterData.UpdateTollGateAsync(id, request, ct));
+
+    [HttpGet("toll-rates")]
+    public async Task<ActionResult<IReadOnlyList<TollRateDto>>> TollRates([FromQuery] bool includeInactive = true, CancellationToken ct = default) =>
+        Ok(await masterData.ListTollRatesAsync(includeInactive, ct));
+
+    [HttpPost("toll-rates")]
+    [ProducesResponseType<TollRateDto>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<TollRateDto>> CreateTollRate([FromBody] SaveTollRateRequest request, CancellationToken ct)
+    {
+        var created = await masterData.CreateTollRateAsync(request, ct);
+        return StatusCode(StatusCodes.Status201Created, created);
+    }
+
+    [HttpPut("toll-rates/{id:long}")]
+    public async Task<ActionResult<TollRateDto>> UpdateTollRate(long id, [FromBody] SaveTollRateRequest request, CancellationToken ct) =>
+        Ok(await masterData.UpdateTollRateAsync(id, request, ct));
+
     [HttpGet("document-types")]
     public async Task<ActionResult<IReadOnlyList<DocumentTypeDto>>> DocumentTypes([FromQuery] bool includeInactive = true, CancellationToken ct = default) =>
         Ok(await masterData.ListDocumentTypesAsync(includeInactive, ct));

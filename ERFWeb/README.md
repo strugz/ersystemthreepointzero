@@ -18,6 +18,43 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-21
 
+- **Toll legs, toll gates, toll matrix and no empty R47 rows** (not yet committed). A Toll line needs its
+  **Location** (Domain `ExpenseLineRules.RequiresLocation`; 400 on `location` on save, the dialog marks it
+  **Location \*** and asks for it before saving). It takes legs like a Transportation line (**Toll legs** in the line dialog: Expressway, Entry → Exit on the first row, Toll and Invoice /
+  OR no. under them; one leg opens on a new Toll line). A leg is one toll trip and a day can have several, so **Add leg** starts a new
+  trip with an empty Entry on the same expressway (a Transportation leg still starts at the previous To). Each toll leg
+  has two chips: **Swap** trades Entry and Exit (and reads a two-expressway trip the other way, `SCTEX → NLEX`), and
+  **Return trip** adds the reversed trip right after it with the same toll and an empty Invoice / OR no. Legs are
+  `expense_transport_items` rows with no `fare_mode_id`, the expressway in `fare_mode_detail` and the trip's own
+  receipt in `invoice_or_no` (script `039`; null on Transportation legs). A receipt is entered once (Domain
+  `FareLegRules.TollInvoiceErrors`, checked on save): when any trip has its own Invoice / OR no. the line's stays
+  empty (400 on `invoiceOrNo`; the dialog greys it out), and one number is not on two trips of the line (400 on
+  `transports[i].invoiceOrNo`, "Already on trip N"); such a line records no VAT (Domain
+  `FareLegRules.UsesFareMode`: Transportation only; `Validate(..., modeRequired: false)` checks the amounts and the
+  expressway's 60 characters), so the R47 prints it in the mode's place (`NLEX: Balintawak → Sta. Rita`). Entry and
+  Exit suggest the toll gates on the new **Master data → Toll gates** tab (`GET/POST/PUT
+  /api/admin/master-data/toll-gates`, table `toll_gates`, script `039`, seeded with the 106 gates on 12 expressways of
+  the toll gate list of 2026-12-21; one row per gate per expressway, unique by expressway and name; delete kind
+  `toll-gates`) through `GET /api/lookups/toll-gates` (cached as `toll-gates`). With an Expressway picked, Entry lists
+  only its gates and Exit lists them first, then every other expressway's gates, since one trip can leave on a
+  connecting expressway: an Exit on another expressway makes the leg's expressway `NLEX → SCTEX`. Without an
+  Expressway, both list every gate once with its expressways (Sucat: CAVITEX · SLEX · Skyway), and a gate on one
+  expressway only fills the Expressway. Typed names are kept; legs store the name as text, so renaming,
+  deactivating or deleting a gate never changes a saved line. **Toll matrix:** **Master data → Toll rates**
+  (`GET/POST/PUT /api/admin/master-data/toll-rates`, table `toll_rates`, script `040`, `SchemaVersion.Required` 40;
+  expressway, entry, exit, Class 1 amount, effective from; delete kind `toll-rates`) seeded with 27 Class 1 fares
+  effective 2026-01-01 (NLEX from Balintawak, NLEX → SCTEX Balintawak to Tipo, SLEX from Magallanes, from the toll
+  matrix list of 2026-12-21; combined exits split per gate; Merville left out; `[VERIFY]` the amounts).
+  `GET /api/lookups/toll-rates` (cached as `toll-rates`); the SPA's `features/expenses/tollRates.ts` `findTollRate`
+  matches the leg's expressway, entry and exit in either direction (its own direction wins) and takes the latest rate
+  in effect on the line's date. A matching leg's Toll is filled in while empty or still the filled fare (with a red notice under the leg: "Toll matrix ₱…. If it differs from your SOA, enter the toll
+  shown on the SOA."), and the line's Amount follows the sum of the tolls like the meal and lodging rates (while empty or,
+  on a new line, still the filled sum; on a saved line, while it still equals the old sum). Both stay editable; nothing is checked or blocked against the matrix. On the
+  R47 the legs follow the fare-leg rule: one row per trip in the TOLL column with its own Invoice/OR no. when the tolls
+  add up to the Amount (a trip without one: the line's on the first row), otherwise text rows under the line with
+  each trip's Invoice/OR no. in its column. Same change: a line with no location and no
+  Work With no longer starts an empty group header row; it joins the group above on the same date
+  (`R47Layout.BuildRows`). API 0.29.0, SPA 0.46.0 (minor); apply `039` and `040`, deploy backend, then frontend.
 - **VISMIN copy on full approval** (PR #122). Report details has a **VISMIN report** switch
   (`expense_reports.is_vismin`, script `038`, `SchemaVersion.Required` 38; off by default, editable while the report
   can be edited). When such a report is fully approved, `ApprovalService` sends a third addressed notice (kind
@@ -1060,6 +1097,8 @@ psql -d erfweb -f Database/035_attachment_document_types.sql   # "This file is a
 psql -d erfweb -f Database/036_scope_named_department.sql      # a Named people scope assignment may name a department
 psql -d erfweb -f Database/037_support_concern_fwms_ttp.sql     # the FWMS TTP no. of a closed concern
 psql -d erfweb -f Database/038_expense_report_vismin.sql         # expense_reports.is_vismin: copy of a VISMIN report's full approval
+psql -d erfweb -f Database/039_toll_gates.sql                     # toll gates for Toll legs (106 seeded), Invoice/OR no. per toll leg
+psql -d erfweb -f Database/040_toll_rates.sql                     # Class 1 toll matrix filled in on Toll legs (27 seeded, [VERIFY])
 ```
 
 `Database/mdmpi_app/` holds scripts for **MDMPI.App's database** (`mdmpi_app_db`), not for `erms_db`, and they are
@@ -1359,7 +1398,7 @@ with an approval step assigned to them.
 
 Pipeline: `ExpenseReportDocumentLoader` (LINQ read model) → Domain `R47Bucketing` / `R47Layout`
 (column bucketing — each column carries the line total (amount × multiplier), VAT is its own memo column —
-fare legs of a Transportation line: one amount row per leg when the fares add up to the line total with no VAT (`R47FareLegs.SplitsTotal`; Invoice/OR no. on the first leg), otherwise the line's row followed by one text row per leg (`R47FareLegRow`: `Taxi: base → LRT Gil Puyat (₱200.00)`, a leg's fare only when not 0) — per-date "Work With" grouping — the header prints `<location> Work w/: <initials>`, each Work With name shortened to its initials (`R47Layout.WorkWithInitials`: "Jay C Abaoag" → `JCA`, names joined by `/`, a one-word entry kept as typed) so full names never print — Crystal-style pagination by height — the detail area height comes from the R47 design (standard 255 pt, about 19 single-line rows; each wrapped line of a long client heading or particulars adds 8.2 pt; `R47Report:DetailHeight` until a design is saved; the old `RowsPerPage` key is ignored), grid text is 5.8 pt `R47Report:GridFont` (Tahoma) as on the Crystal printout, wrapped with the design's `R47GridMetrics`, a group header is never orphaned and is repeated with its date when a group continues on the next page — and the running cash-advance reconciliation: each page carries `cash advance − prior pages' expenses`, less this page's total, giving that page's BAL DUE) → `R47Composer` (every box, rule, text and image at its position, from the R47 design) → `R47Document` (QuestPDF, US Letter landscape) or `R47PdfSharpDocument` (PDFsharp) draws those shapes, as the R47 format says (see [Format of the R47](#format-of-the-r47-rules-page)) → `R47PdfRenderer`.
+fare legs of a Transportation or Toll line: one amount row per leg when the fares add up to the line total with no VAT (`R47FareLegs.SplitsTotal`; Invoice/OR no. on the first leg), otherwise the line's row followed by one text row per leg (`R47FareLegRow`: `Taxi: base → LRT Gil Puyat (₱200.00)`, a leg's fare only when not 0) — per-date "Work With" grouping (a line with no location and no Work With joins the group above on the same date, so no empty header row prints) — the header prints `<location> Work w/: <initials>`, each Work With name shortened to its initials (`R47Layout.WorkWithInitials`: "Jay C Abaoag" → `JCA`, names joined by `/`, a one-word entry kept as typed) so full names never print — Crystal-style pagination by height — the detail area height comes from the R47 design (standard 255 pt, about 19 single-line rows; each wrapped line of a long client heading or particulars adds 8.2 pt; `R47Report:DetailHeight` until a design is saved; the old `RowsPerPage` key is ignored), grid text is 5.8 pt `R47Report:GridFont` (Tahoma) as on the Crystal printout, wrapped with the design's `R47GridMetrics`, a group header is never orphaned and is repeated with its date when a group continues on the next page — and the running cash-advance reconciliation: each page carries `cash advance − prior pages' expenses`, less this page's total, giving that page's BAL DUE) → `R47Composer` (every box, rule, text and image at its position, from the R47 design) → `R47Document` (QuestPDF, US Letter landscape) or `R47PdfSharpDocument` (PDFsharp) draws those shapes, as the R47 format says (see [Format of the R47](#format-of-the-r47-rules-page)) → `R47PdfRenderer`.
 
 The PDF engine and the header details (company, title, document code, effectivity date, revision) are the R47
 format, set on the Rules page; sizes, widths, type, colours and fixed texts are the R47 design, set in the
@@ -1538,7 +1577,7 @@ other report's ERF number), and filing checks again (`ReportWorkflowRules.Filing
 | --- | --- |
 | `GET /api/reports` | My reports, paged (`page`, `pageSize`, `sort`, `direction`, `status`, `search`) |
 | `POST /api/reports` · `GET/PUT/DELETE /api/reports/{id}` | Create / read / update header + cash advance / delete (never-filed only) |
-| `POST /api/reports/{id}/lines` · `PUT/DELETE …/lines/{lineId}` | Expense lines with meal / fare-leg items. Every fare leg saved names its fare mode (`fareModeId`, plus `fareModeDetail` for modes such as Others); legs saved before script 016 have none until the line is saved again |
+| `POST /api/reports/{id}/lines` · `PUT/DELETE …/lines/{lineId}` | Expense lines with meal / fare-leg items. Every Transportation fare leg saved names its fare mode (`fareModeId`, plus `fareModeDetail` for modes such as Others); legs saved before script 016 have none until the line is saved again. Toll lines take legs too (one per toll road), saved with no mode |
 | `PUT /api/reports/{id}/lines/order` | Body `{ lineIds }`: every active line once, in the order the R47 prints them (saved as `sort_order`). A list that no longer matches the report's lines → 409. The editor's **Sort** menu (date or total) calls it |
 | `GET /api/lookups/fare-modes` | Active fare modes for the fare-leg picker, in sort order |
 | `GET /api/lookups/document-types` | Active "This file is a" upload types (`code`, `name`, `hint`), in order |
@@ -1686,7 +1725,7 @@ with the R47 attached (SMTP). Delivery runs after the filing commits and can nev
 
 SPA: **My reports** (`/reports`, status/search filters, deep-linkable `?status=`), **New report**
 (`/reports/new`), and the **editor** (`/reports/:id`: header + cash advance, grouped expense-lines table,
-add/edit line dialog with meal chips, fare legs (each with its mode: Taxi, Grab, Angkas, Jeepney, ...) and per-diem preview, receipts panel, approval timeline,
+add/edit line dialog with meal chips, fare legs (each with its mode: Taxi, Grab, Angkas, Jeepney, ...), toll legs (entry, exit, toll) and per-diem preview, receipts panel, approval timeline,
 filing checklist, file / re-file / reopen / delete with confirmations).
 
 ## Auth (plan Phase 0)
@@ -1773,7 +1812,7 @@ Rules enforced by the API (Domain `RoleRules` / `AccountRules`, unit-tested):
 | --- | --- |
 | `GET/POST /api/admin/users`, `GET/PUT …/{id}`, `POST …/{id}/active`, `…/password`, `GET/POST/DELETE …/signature` (SystemAdministrator) | Register and maintain accounts; load or remove the signature printed on the R47 |
 | `POST /api/admin/users/{id}/roles` · `POST …/roles/{role}/revoke` (SystemAdministrator) | Grant, revoke |
-| `GET/POST/PUT /api/admin/master-data/{departments,cost-centers,currencies,sites,job-grades,fare-modes,document-types}` · `GET …/expense-categories` | Master data (deactivate, never delete). A job grade's or document type's code is fixed once created; a built-in document type (`isBuiltIn`, used by the Finance rules) stays active. Fare modes replace the legacy `dbo.tbFare` list. A cost center needs a department and carries `budgets` (`[{ year, amount }]`); saving sends the years to set or clear (`amount: null`) |
+| `GET/POST/PUT /api/admin/master-data/{departments,cost-centers,currencies,sites,job-grades,fare-modes,toll-gates,toll-rates,document-types}` · `GET …/expense-categories` | Master data (deactivate, never delete). A job grade's or document type's code is fixed once created; a built-in document type (`isBuiltIn`, used by the Finance rules) stays active. Fare modes replace the legacy `dbo.tbFare` list. Toll gates (expressway, name, order) and toll rates (expressway, entry, exit, Class 1 amount, effective from) feed Toll legs (`GET /api/lookups/toll-gates`, `/toll-rates`). A cost center needs a department and carries `budgets` (`[{ year, amount }]`); saving sends the years to set or clear (`amount: null`) |
 | `GET/PUT /api/admin/settings` | Workflow rules (Level 2 threshold, SLAs, escalation), business rules (filing cut-off, receipt threshold, cooling period), notification switches, account email domains, the R47 REVIEWED BY and signature rule (`r47SignatureMode`: `ESignature` or `StatusOnly`), the sign-in lockout (`loginMaxFailedAttempts`, `loginLockoutMinutes`), Contact IMS (`supportConcerns`, see [Contact IMS](#contact-ims-concerns)); stored in `app_settings` |
 | `GET /api/signatures?status=Pending\|Approved` · `GET …/{userId}/image` · `POST …/{userId}/approve` · `POST …/{userId}/reject` (Finance) | Finance's review of signature images. Approve and reject send `{ uploadedAt, note? }` (the upload reviewed; a newer one answers 409). Rejecting removes the image. Your own signature answers 403 |
 | `GET /api/admin/crm/employees?search&includeInactive` · `GET …/{employeeId}` (SystemAdministrator) | CRM employee lookup for the user form (see CRM employee link) |

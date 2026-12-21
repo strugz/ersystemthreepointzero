@@ -44,7 +44,8 @@ public static class R47Layout
 
     /// <summary>
     /// Builds grid rows: a group header whenever the (date, location, work-with) key changes,
-    /// with the date printed only on the first group of each date; then one detail row per line.
+    /// with the date printed only on the first group of each date; then one detail row per line. A line whose
+    /// header would be blank joins the group above when the date is the same.
     /// A line whose fare legs split its total prints one detail row per leg instead, each with its fare;
     /// otherwise the line's row is followed by one text row per leg (<see cref="R47FareLegs"/>).
     /// Each row carries its estimated printed line count and height so pagination can fill pages by height;
@@ -68,6 +69,13 @@ public static class R47Layout
             var headerText = workWith.Length == 0 ? location : $"{location} Work w/: {workWith}";
             var key = $"{line.TransactionDate:O}|{headerText}";
 
+            // A line with no location or Work With stays in the group above on the same date; its own header
+            // would be an empty row that only uses up the page.
+            if (string.IsNullOrWhiteSpace(headerText) && line.TransactionDate == lastDate)
+            {
+                key = lastKey;
+            }
+
             if (key != lastKey)
             {
                 var showDate = line.TransactionDate != lastDate;
@@ -83,7 +91,7 @@ public static class R47Layout
                 for (var k = 0; k < legs.Count; k++)
                 {
                     var leg = legs[k];
-                    rows.Add(Detail(R47FareLegs.Text(leg, withFare: false), k == 0 ? line.InvoiceOrNo : null,
+                    rows.Add(Detail(R47FareLegs.Text(leg, withFare: false), leg.InvoiceOrNo ?? (k == 0 ? line.InvoiceOrNo : null),
                         R47Bucketing.Bucket(line with { TotalAmount = leg.Fare }), metrics));
                 }
 
@@ -91,10 +99,18 @@ public static class R47Layout
             }
 
             rows.Add(Detail(line.Particulars, line.InvoiceOrNo, R47Bucketing.Bucket(line), metrics));
-            foreach (var text in legs.Select(l => R47FareLegs.Text(l)).Where(t => t.Length > 0))
+            foreach (var leg in legs)
             {
-                var legLines = R47TextMetrics.LineCount(text, metrics.ParticularsCapacity);
-                rows.Add(new R47FareLegRow(text, legLines) { Height = metrics.RowHeight(legLines) });
+                var text = R47FareLegs.Text(leg);
+                if (text.Length == 0 && string.IsNullOrWhiteSpace(leg.InvoiceOrNo))
+                {
+                    continue;
+                }
+
+                var legLines = Math.Max(
+                    R47TextMetrics.LineCount(text, metrics.ParticularsCapacity),
+                    R47TextMetrics.LineCount(leg.InvoiceOrNo, metrics.InvoiceCapacity));
+                rows.Add(new R47FareLegRow(text, legLines, leg.InvoiceOrNo) { Height = metrics.RowHeight(legLines) });
             }
         }
 

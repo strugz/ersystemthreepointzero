@@ -27,6 +27,8 @@ public sealed class AdminEntriesController(IAdminEntryService entries) : Control
         ["fare-modes"] = AdminEntryKind.FareMode,
         ["job-grades"] = AdminEntryKind.JobGrade,
         ["document-types"] = AdminEntryKind.DocumentType,
+        ["toll-gates"] = AdminEntryKind.TollGate,
+        ["toll-rates"] = AdminEntryKind.TollRate,
     };
 
     [HttpDelete("{kind}/{id}")]

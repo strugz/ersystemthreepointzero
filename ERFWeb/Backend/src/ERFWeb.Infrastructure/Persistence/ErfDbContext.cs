@@ -18,6 +18,8 @@ public class ErfDbContext(DbContextOptions<ErfDbContext> options) : DbContext(op
     public DbSet<JobGrade> JobGrades => Set<JobGrade>();
     public DbSet<AttachmentDocumentTypeRow> AttachmentDocumentTypes => Set<AttachmentDocumentTypeRow>();
     public DbSet<FareMode> FareModes => Set<FareMode>();
+    public DbSet<TollGate> TollGates => Set<TollGate>();
+    public DbSet<TollRate> TollRates => Set<TollRate>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
     public DbSet<User> Users => Set<User>();
     public DbSet<UserRoleGrant> UserRoleGrants => Set<UserRoleGrant>();
@@ -150,6 +152,27 @@ public class ErfDbContext(DbContextOptions<ErfDbContext> options) : DbContext(op
             e.Property(x => x.Code).HasMaxLength(20);
             e.Property(x => x.Name).HasMaxLength(60);
             e.HasIndex(x => x.Code).IsUnique();
+            e.Property(x => x.IsActive).HasDefaultValue(true);
+            AddConcurrencyToken(e);
+        });
+
+        // Unique on lower(expressway), lower(name) in script 039; MasterDataService checks it before saving.
+        b.Entity<TollGate>(e =>
+        {
+            e.ToTable("toll_gates");
+            e.Property(x => x.Expressway).HasMaxLength(60);
+            e.Property(x => x.Name).HasMaxLength(80);
+            e.Property(x => x.IsActive).HasDefaultValue(true);
+            AddConcurrencyToken(e);
+        });
+
+        // Unique on lower(expressway, entry, exit) and effective_from in script 040; MasterDataService checks it before saving.
+        b.Entity<TollRate>(e =>
+        {
+            e.ToTable("toll_rates");
+            e.Property(x => x.Expressway).HasMaxLength(60);
+            e.Property(x => x.EntryGate).HasMaxLength(80);
+            e.Property(x => x.ExitGate).HasMaxLength(80);
             e.Property(x => x.IsActive).HasDefaultValue(true);
             AddConcurrencyToken(e);
         });

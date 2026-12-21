@@ -11,14 +11,14 @@ import { formatMoney } from '@/shared/format';
 import { adminApi } from '@/features/admin/api';
 import MasterDataTable from '@/features/admin/components/MasterDataTable.vue';
 import type { Draft, MasterDataColumn, MasterDataField } from '@/features/admin/components/MasterDataTable.vue';
-import type { CostCenter, Currency, Department, DocumentType, ExpenseCategoryInfo, FareMode, JobGrade, Site } from '@/features/admin/types';
+import type { CostCenter, Currency, Department, DocumentType, ExpenseCategoryInfo, FareMode, JobGrade, Site, TollGate, TollRate } from '@/features/admin/types';
 
 const route = useRoute();
 const router = useRouter();
 const snack = useSnackbar();
 const { compact } = useLayoutMode();
 
-type Tab = 'departments' | 'cost-centers' | 'currencies' | 'sites' | 'job-grades' | 'fare-modes' | 'document-types' | 'categories';
+type Tab = 'departments' | 'cost-centers' | 'currencies' | 'sites' | 'job-grades' | 'fare-modes' | 'toll-gates' | 'toll-rates' | 'document-types' | 'categories';
 const tabs: { value: Tab; title: string; icon: string }[] = [
   { value: 'departments', title: 'Departments', icon: 'mdi-office-building-outline' },
   { value: 'cost-centers', title: 'Cost centers', icon: 'mdi-sitemap-outline' },
@@ -26,6 +26,8 @@ const tabs: { value: Tab; title: string; icon: string }[] = [
   { value: 'sites', title: 'Sites', icon: 'mdi-map-marker-outline' },
   { value: 'job-grades', title: 'Job grades', icon: 'mdi-badge-account-horizontal-outline' },
   { value: 'fare-modes', title: 'Fare modes', icon: 'mdi-taxi' },
+  { value: 'toll-gates', title: 'Toll gates', icon: 'mdi-highway' },
+  { value: 'toll-rates', title: 'Toll rates', icon: 'mdi-cash-multiple' },
   { value: 'document-types', title: 'Document types', icon: 'mdi-file-document-multiple-outline' },
   { value: 'categories', title: 'Expense categories', icon: 'mdi-shape-outline' },
 ];
@@ -63,6 +65,8 @@ const currencies = useEntity<Currency>(() => adminApi.currencies());
 const sites = useEntity<Site>(() => adminApi.sites());
 const jobGrades = useEntity<JobGrade>(() => adminApi.jobGrades());
 const fareModes = useEntity<FareMode>(() => adminApi.fareModes());
+const tollGates = useEntity<TollGate>(() => adminApi.tollGates());
+const tollRates = useEntity<TollRate>(() => adminApi.tollRates());
 const documentTypes = useEntity<DocumentType>(() => adminApi.documentTypes());
 const categories = useEntity<ExpenseCategoryInfo>(() => adminApi.expenseCategories());
 
@@ -73,6 +77,8 @@ const entityFor = {
   sites,
   'job-grades': jobGrades,
   'fare-modes': fareModes,
+  'toll-gates': tollGates,
+  'toll-rates': tollRates,
   'document-types': documentTypes,
   categories,
 } as const;
@@ -379,6 +385,103 @@ function saveFareMode(draft: Draft, existing: FareMode | null) {
   );
 }
 
+// ---- toll gates (Entry and Exit suggestions on Toll legs) -------------------
+// Legs keep the name as text, so renaming or deleting a gate never changes a saved line.
+const tollGatesTable = ref<{ close: () => void } | null>(null);
+const tollGateColumns: MasterDataColumn<TollGate>[] = [
+  { key: 'expressway', label: 'Expressway' },
+  { key: 'name', label: 'Toll gate' },
+  { key: 'sortOrder', label: 'Order', mono: true, hideOnPhone: true },
+];
+const tollGateFields: MasterDataField[] = [
+  { key: 'expressway', label: 'Expressway', type: 'text', required: true, maxlength: 60, hint: 'e.g. NLEX, SLEX, CAVITEX' },
+  { key: 'name', label: 'Toll gate', type: 'text', required: true, maxlength: 80, hint: 'As employees should see it, e.g. Balintawak' },
+  { key: 'sortOrder', label: 'Order', type: 'text', required: true, maxlength: 4, hint: 'Lower numbers are listed first' },
+  { key: 'isActive', label: 'Active', type: 'switch', hint: 'Inactive gates are no longer suggested' },
+];
+const tollGateDraft = (g: TollGate): Draft => ({ expressway: g.expressway, name: g.name, sortOrder: String(g.sortOrder), isActive: g.isActive });
+function saveTollGate(draft: Draft, existing: TollGate | null) {
+  const input = {
+    expressway: str(draft, 'expressway').trim(),
+    name: str(draft, 'name').trim(),
+    sortOrder: Number(str(draft, 'sortOrder')),
+    isActive: bool(draft, 'isActive'),
+  };
+  void runSave(
+    tollGates,
+    tollGatesTable.value,
+    existing,
+    async () => {
+      const saved = existing ? await adminApi.updateTollGate(existing.id, { ...input, rowVersion: existing.rowVersion }) : await adminApi.createTollGate(input);
+      // The list is ordered by order; reload so a changed order lands in place.
+      await tollGates.load();
+      return saved;
+    },
+    (a, b) => a.id === b.id,
+    'Toll gate',
+  );
+}
+
+// ---- toll rates (Class 1 toll matrix, filled in on Toll legs) ---------------
+// A route matches in either direction. A rate increase is a new row with a later Effective from, so older lines keep
+// the fare of their date; legs keep the amount they were saved with.
+const tollRatesTable = ref<{ close: () => void } | null>(null);
+const tollRateColumns: MasterDataColumn<TollRate>[] = [
+  { key: 'expressway', label: 'Expressway' },
+  { key: 'route', label: 'Entry → Exit', render: (r) => `${r.entryGate} → ${r.exitGate}` },
+  { key: 'amount', label: 'Class 1', mono: true, render: (r) => formatMoney(r.amount) },
+  { key: 'effectiveFrom', label: 'Effective from', mono: true, hideOnPhone: true },
+];
+const tollRateFields: MasterDataField[] = [
+  { key: 'expressway', label: 'Expressway', type: 'text', required: true, maxlength: 60, hint: 'As on Toll gates, e.g. NLEX; a trip into a connecting expressway, e.g. NLEX → SCTEX' },
+  { key: 'entryGate', label: 'Entry', type: 'text', required: true, maxlength: 80, hint: 'As on Toll gates, e.g. Balintawak' },
+  { key: 'exitGate', label: 'Exit', type: 'text', required: true, maxlength: 80, hint: 'The fare also applies in the other direction' },
+  { key: 'amount', label: 'Class 1 amount', type: 'text', required: true, maxlength: 9, hint: 'e.g. 164 or 164.50' },
+  { key: 'effectiveFrom', label: 'Effective from', type: 'text', required: true, maxlength: 10, hint: 'YYYY-MM-DD; for a rate increase add a new row' },
+  { key: 'isActive', label: 'Active', type: 'switch', hint: 'Inactive rates are no longer filled in' },
+];
+const tollRateDraft = (r: TollRate): Draft => ({
+  expressway: r.expressway,
+  entryGate: r.entryGate,
+  exitGate: r.exitGate,
+  amount: String(r.amount),
+  effectiveFrom: r.effectiveFrom,
+  isActive: r.isActive,
+});
+function saveTollRate(draft: Draft, existing: TollRate | null) {
+  const amount = Number(str(draft, 'amount').replace(/,/g, '').trim());
+  const effectiveFrom = str(draft, 'effectiveFrom').trim();
+  if (!Number.isFinite(amount)) {
+    tollRates.errors.value = { amount: ['Enter an amount, e.g. 164.'] };
+    return;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(effectiveFrom)) {
+    tollRates.errors.value = { effectiveFrom: ['Enter the date as YYYY-MM-DD, e.g. 2026-01-01.'] };
+    return;
+  }
+  const input = {
+    expressway: str(draft, 'expressway').trim(),
+    entryGate: str(draft, 'entryGate').trim(),
+    exitGate: str(draft, 'exitGate').trim(),
+    amount,
+    effectiveFrom,
+    isActive: bool(draft, 'isActive'),
+  };
+  void runSave(
+    tollRates,
+    tollRatesTable.value,
+    existing,
+    async () => {
+      const saved = existing ? await adminApi.updateTollRate(existing.id, { ...input, rowVersion: existing.rowVersion }) : await adminApi.createTollRate(input);
+      // The list is ordered by route; reload so a new or changed rate lands in place.
+      await tollRates.load();
+      return saved;
+    },
+    (a, b) => a.id === b.id,
+    'Toll rate',
+  );
+}
+
 // ---- document types ("This file is a" on Receipts) --------------------------
 // Uploads store the code, so it cannot change. Built-in types are the ones the Finance rules check; they stay
 // active (the server refuses otherwise). Added types are labels only.
@@ -580,6 +683,52 @@ function saveDocumentType(draft: Draft, existing: DocumentType | null) {
           @deleted="fareModes.load"
           @retry="fareModes.load"
           @clear-errors="fareModes.errors.value = null"
+        />
+      </v-window-item>
+
+      <v-window-item value="toll-gates">
+        <MasterDataTable
+          ref="tollGatesTable"
+          title="Toll gates"
+          singular="toll gate"
+          :items="tollGates.items.value"
+          :columns="tollGateColumns"
+          :fields="tollGateFields"
+          :key-of="(g: TollGate) => g.id"
+          :to-draft="tollGateDraft"
+          :loading="tollGates.loading.value"
+          :error="tollGates.error.value"
+          :saving="tollGates.saving.value"
+          :errors="tollGates.errors.value"
+          empty-icon="mdi-highway"
+          delete-kind="toll-gates"
+          @deleted="tollGates.load"
+          @save="saveTollGate"
+          @retry="tollGates.load"
+          @clear-errors="tollGates.errors.value = null"
+        />
+      </v-window-item>
+
+      <v-window-item value="toll-rates">
+        <MasterDataTable
+          ref="tollRatesTable"
+          title="Toll rates"
+          singular="toll rate"
+          :items="tollRates.items.value"
+          :columns="tollRateColumns"
+          :fields="tollRateFields"
+          :key-of="(r: TollRate) => r.id"
+          :to-draft="tollRateDraft"
+          :loading="tollRates.loading.value"
+          :error="tollRates.error.value"
+          :saving="tollRates.saving.value"
+          :errors="tollRates.errors.value"
+          empty-icon="mdi-cash-multiple"
+          delete-kind="toll-rates"
+          @deleted="tollRates.load"
+          @save="saveTollRate"
+          @retry="tollRates.load"
+          @clear-errors="tollRates.errors.value = null"
         />
       </v-window-item>
 

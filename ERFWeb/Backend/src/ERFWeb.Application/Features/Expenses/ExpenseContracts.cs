@@ -45,7 +45,8 @@ public sealed record ExpenseTransportItemDto(
     long? FareModeId = null,
     string? FareModeDetail = null,
     string? FareModeCode = null,
-    string? FareModeName = null);
+    string? FareModeName = null,
+    string? InvoiceOrNo = null);
 
 public sealed record ExpenseLineDto(
     long Id,

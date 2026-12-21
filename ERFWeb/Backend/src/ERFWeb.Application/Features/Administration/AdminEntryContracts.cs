@@ -14,6 +14,8 @@ public enum AdminEntryKind
     FareMode,
     JobGrade,
     DocumentType,
+    TollGate,
+    TollRate,
 }
 
 /// <summary>

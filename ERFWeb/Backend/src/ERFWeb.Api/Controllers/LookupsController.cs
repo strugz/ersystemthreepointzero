@@ -35,6 +35,18 @@ public sealed class LookupsController(ILookupService lookups) : ControllerBase
     public async Task<ActionResult<IReadOnlyList<DocumentTypeOptionDto>>> DocumentTypes(CancellationToken ct) =>
         Ok(await lookups.DocumentTypesAsync(ct));
 
+    /// <summary>Active toll gates, suggested as Entry and Exit on Toll legs (any signed-in user).</summary>
+    [HttpGet("toll-gates")]
+    [ProducesResponseType<IReadOnlyList<TollGateOptionDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<TollGateOptionDto>>> TollGates(CancellationToken ct) =>
+        Ok(await lookups.TollGatesAsync(ct));
+
+    /// <summary>Active Class 1 toll matrix fares, filled in on Toll legs (any signed-in user).</summary>
+    [HttpGet("toll-rates")]
+    [ProducesResponseType<IReadOnlyList<TollRateOptionDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<TollRateOptionDto>>> TollRates(CancellationToken ct) =>
+        Ok(await lookups.TollRatesAsync(ct));
+
     /// <summary>The signed-in employee's meal/transport rates (zeros when none are configured), for the report's department when given.</summary>
     [HttpGet("my-rates")]
     [ProducesResponseType<EmployeeRatesDto>(StatusCodes.Status200OK)]

@@ -70,6 +70,20 @@ public sealed class LookupService(
             .Select(t => new DocumentTypeOptionDto(t.Code, t.Name, t.Hint))
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<TollGateOptionDto>> TollGatesAsync(CancellationToken ct = default) =>
+        await db.TollGates.AsNoTracking()
+            .Where(g => g.IsActive)
+            .OrderBy(g => g.SortOrder).ThenBy(g => g.Expressway).ThenBy(g => g.Name)
+            .Select(g => new TollGateOptionDto(g.Expressway, g.Name))
+            .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<TollRateOptionDto>> TollRatesAsync(CancellationToken ct = default) =>
+        await db.TollRates.AsNoTracking()
+            .Where(r => r.IsActive)
+            .OrderBy(r => r.Expressway).ThenBy(r => r.EntryGate).ThenBy(r => r.ExitGate).ThenBy(r => r.EffectiveFrom)
+            .Select(r => new TollRateOptionDto(r.Expressway, r.EntryGate, r.ExitGate, r.Amount, r.EffectiveFrom))
+            .ToListAsync(ct);
+
     /// <summary>The rates in force on the expense date (spec section 5); today when no date is given.</summary>
     public async Task<EmployeeRatesDto> MyRatesAsync(DateOnly? date = null, long? departmentId = null, CancellationToken ct = default)
     {

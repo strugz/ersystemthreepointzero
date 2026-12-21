@@ -170,6 +170,11 @@ public sealed class ExpenseLineService(
             errors["meals"] = ["Each meal item needs a meal type (Breakfast, Lunch, Dinner, OT)."];
         }
 
+        if (ExpenseLineRules.RequiresLocation(r.Category) && string.IsNullOrWhiteSpace(r.Location))
+        {
+            errors["location"] = ["Enter the location of this toll."];
+        }
+
         if (!errors.ContainsKey("particulars") && VehicleParticulars.Problem(r.Category, r.Particulars) is { } vehicleProblem)
         {
             errors["particulars"] = [vehicleProblem];
@@ -228,7 +233,17 @@ public sealed class ExpenseLineService(
         }
 
         IReadOnlyDictionary<long, FareModeRule> modes = new Dictionary<long, FareModeRule>();
-        if (r.Transports is { Count: > 0 } legs)
+        if (r.Transports is { Count: > 0 } tollLegs && !FareLegRules.UsesFareMode(r.Category))
+        {
+            var legErrors = FareLegRules.Validate(
+                tollLegs.Select(t => new FareLegInput(null, t.FareModeDetail, t.FareAmount)).ToList(), modes, new HashSet<long>(), modeRequired: false);
+            var invoiceErrors = FareLegRules.TollInvoiceErrors(tollLegs.Select(t => t.InvoiceOrNo).ToList(), r.InvoiceOrNo);
+            foreach (var (key, messages) in legErrors.Concat(invoiceErrors))
+            {
+                errors[key] = messages;
+            }
+        }
+        else if (r.Transports is { Count: > 0 } legs)
         {
             var modeIds = legs.Where(t => t.FareModeId != null).Select(t => t.FareModeId!.Value).Distinct().ToList();
             modes = await db.FareModes.AsNoTracking()
@@ -312,6 +327,7 @@ public sealed class ExpenseLineService(
             });
         }
 
+        var usesMode = FareLegRules.UsesFareMode(r.Category);
         foreach (var fare in r.Transports ?? [])
         {
             db.ExpenseTransportItems.Add(new ExpenseTransportItem
@@ -320,8 +336,11 @@ public sealed class ExpenseLineService(
                 FareFrom = Clean(fare.FareFrom),
                 FareTo = Clean(fare.FareTo),
                 FareAmount = fare.FareAmount,
-                FareModeId = fare.FareModeId,
-                FareModeDetail = fare.FareModeId is { } modeId ? FareLegRules.NormalizeDetail(modes[modeId], fare.FareModeDetail) : null,
+                FareModeId = usesMode ? fare.FareModeId : null,
+                // A Toll leg's detail is its expressway.
+                FareModeDetail = !usesMode ? Clean(fare.FareModeDetail)
+                    : fare.FareModeId is { } modeId ? FareLegRules.NormalizeDetail(modes[modeId], fare.FareModeDetail) : null,
+                InvoiceOrNo = usesMode ? null : Clean(fare.InvoiceOrNo),
             });
         }
     }
