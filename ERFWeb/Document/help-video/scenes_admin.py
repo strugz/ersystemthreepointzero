@@ -76,6 +76,13 @@ SCENES = [
      "Sites lists the company's sites, when you need them."),
     ("ad-23-fare-modes.jpg", "Fare modes",
      "Fare modes are the transport choices in a fare leg, in the order shown, with a note when a receipt is expected."),
+    ("ad-23b-toll-gates.jpg", "Toll gates",
+     "Toll gates lists the gates of each expressway. Employees pick them as the Entry and the Exit of a toll trip. "
+     "A saved trip keeps the name it was given, so you can rename, switch off or delete a gate at any time."),
+    ("ad-23c-toll-rates.jpg", "Toll rates",
+     "Toll rates is the Class 1 toll matrix that fills in the toll of a trip. A route counts in both directions. "
+     "For a rate increase, add a new row with a later Effective from date. "
+     "Check the rates against the published matrices of the expressway operators."),
     ("ad-24-currencies.jpg", "Currencies",
      "Currencies sets the currencies in use and the default one."),
     ("ad-25-categories.jpg", "Expense categories",

@@ -18,6 +18,17 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-21
 
+- **Guides and Help videos cover toll legs** (not yet committed). Employee Filing Guide: the Toll row of the category
+  table and the **Toll** section rewritten (Location required, Expressway → Entry → Exit with connecting
+  expressways, the toll matrix with its red SOA notice, one Invoice / OR no. per trip with the line's left empty,
+  Return trip / Add leg / Swap, Amount vs Tolls total, the R47 rows) with a new picture of a return trip.
+  Administrator Guide: **Toll gates** and **Toll rates** rows in the Master data table. Implementation Plan: the
+  fare-legs open item marked done, a script row for 025–040, toll legs in the phase status. Word and PDF exported.
+  Filing Help video: the Toll scene replaced by **Toll**, **Toll: the way back** and **Toll on the R47** (8:29, `?v=5`,
+  HD `?v=4`); System Administrator video: **Toll gates** and **Toll rates** scenes after Fare modes (10:47, `?v=4`).
+  Help topics: `category-Toll` rewritten; new `toll-matrix`, `toll-receipts`, `toll-return-trip`,
+  `admin-toll-gates`, `admin-toll-rates`; the Master data answer lists toll gates, toll rates and document types;
+  every filing and admin start time moved to the rebuilt videos. Frontend only, SPA 0.46.1 (patch).
 - **Toll legs, toll gates, toll matrix and no empty R47 rows** (PR #123). A Toll line needs its
   **Location** (Domain `ExpenseLineRules.RequiresLocation`; 400 on `location` on save, the dialog marks it
   **Location \*** and asks for it before saving). It takes legs like a Transportation line (**Toll legs** in the line dialog: Expressway, Entry → Exit on the first row, Toll and Invoice /
