@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-21
 
-- **Guides and Help videos cover toll legs** (not yet committed). Employee Filing Guide: the Toll row of the category
+- **Guides and Help videos cover toll legs** (PR #124). Employee Filing Guide: the Toll row of the category
   table and the **Toll** section rewritten (Location required, Expressway → Entry → Exit with connecting
   expressways, the toll matrix with its red SOA notice, one Invoice / OR no. per trip with the line's left empty,
   Return trip / Add leg / Swap, Amount vs Tolls total, the R47 rows) with a new picture of a return trip.
