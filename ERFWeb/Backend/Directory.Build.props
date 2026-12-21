@@ -8,6 +8,6 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <InvariantGlobalization>true</InvariantGlobalization>
     <!-- The release version /api/health reports; keep it in step with the SPA's package.json. -->
-    <Version>0.27.0</Version>
+    <Version>0.28.0</Version>
   </PropertyGroup>
 </Project>

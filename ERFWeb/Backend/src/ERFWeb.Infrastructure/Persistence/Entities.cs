@@ -215,6 +215,9 @@ public class ExpenseReport
     /// <summary>Last filed after the weekly processing cutoff while the Finance rule flags late reports.</summary>
     public bool FiledLate { get; set; }
 
+    /// <summary>Marked VISMIN by the employee; a full approval then copies the Rules page's VISMIN recipients (script 038).</summary>
+    public bool IsVismin { get; set; }
+
     public DateTimeOffset? ApprovedAt { get; set; }
     public string? CancelNote { get; set; }
     public bool SentStatus { get; set; }

@@ -18,6 +18,19 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-21
 
+- **VISMIN copy on full approval** (PR #122). Report details has a **VISMIN report** switch
+  (`expense_reports.is_vismin`, script `038`, `SchemaVersion.Required` 38; off by default, editable while the report
+  can be edited). When such a report is fully approved, `ApprovalService` sends a third addressed notice (kind
+  `ReportApprovedVisminCopy`, key `ReportApproved:vismin:{reportId}:{cycle}`) by SMS and email to the accounts on
+  **Rules → Notifications and sign-in → VISMIN copy** (`Notifications.VisminCopy` in `app_settings`, Domain
+  `VisminCopy` / `VisminCopyRules`: on/off, up to 10 accounts), leaving out the claimant, the approver and the
+  signatories. The email (subject `<ref> fully approved - VISMIN copy`) has the R47 attached and no report link, and
+  the SMS does not point to ERFWeb, since the recipients may not open the report there. A copy only: routing is
+  unchanged, and earlier approvals are not sent (user's decisions). The review page and the editor show **Area:
+  VISMIN**. Same PR: `LoggingApprovalNotifier` no longer writes names or the notice summary to the application log
+  (filing and every workflow event), only report ID, reference no., kind, approver user ID and counts. API 0.28.0,
+  SPA 0.45.0 (minor); apply `038`, deploy backend, then frontend, then set the recipients.
+
 - **System Administrator deletes Scope, Rates and Master data entries** (PR #121). A red **Delete** on
   each scope assignment (Scope → Assignments), rate profile, rate line version and rate assignment (Rates), and on
   every Master data row (departments, cost centers, currencies, sites, job grades, fare modes, document types), in
@@ -1046,6 +1059,7 @@ psql -d erfweb -f Database/034_user_mdmpi_app_username.sql     # users.mdmpi_app
 psql -d erfweb -f Database/035_attachment_document_types.sql   # "This file is a" upload types as master data (nine seeded)
 psql -d erfweb -f Database/036_scope_named_department.sql      # a Named people scope assignment may name a department
 psql -d erfweb -f Database/037_support_concern_fwms_ttp.sql     # the FWMS TTP no. of a closed concern
+psql -d erfweb -f Database/038_expense_report_vismin.sql         # expense_reports.is_vismin: copy of a VISMIN report's full approval
 ```
 
 `Database/mdmpi_app/` holds scripts for **MDMPI.App's database** (`mdmpi_app_db`), not for `erms_db`, and they are
@@ -2253,6 +2267,10 @@ steps email their own recipients; see **Verification & queries**. The final appr
 users (subject `<ref> fully approved - for Finance`, key `ReportApproved:finance:{reportId}:{cycle}`), leaving out
 any who are the claimant, the approver or a signatory. Reports approved before that can be sent to Finance as one summary
 from **Rules → Notifications and sign-in → Notify Finance of approved reports** (see the 2026-12-16 change log).
+A report marked **VISMIN report** in Report details also, on final approval, texts and emails the accounts on
+**Rules → Notifications and sign-in → VISMIN copy** (subject `<ref> fully approved - VISMIN copy`, key
+`ReportApproved:vismin:{reportId}:{cycle}`, R47 attached, no report link), leaving out the claimant, the approver
+and the signatories; it is a copy only and changes no routing (see the 2026-12-21 change log).
 
 Configure the gitignored `appsettings.json` (template in `appsettings.Example.json`); `Security` is `Auto`,
 `None`, `StartTls` or `SslOnConnect`, and `Username` may be empty for a relay that needs no login:

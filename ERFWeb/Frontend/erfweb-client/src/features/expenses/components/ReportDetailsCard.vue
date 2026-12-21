@@ -27,6 +27,7 @@ const initial = computed<ReportHeaderInput>(() => ({
   dateTo: props.report.dateTo,
   revolvingFundAmount: props.report.revolvingFundAmount,
   departmentId: props.report.departmentId ?? null,
+  isVismin: props.report.isVismin ?? false,
 }));
 
 // A department the account no longer allows stays listed (marked) so the picker can show it and move the report off it.
@@ -57,7 +58,7 @@ const period = computed(() =>
     <div class="card-h">
       <button v-if="compact" type="button" class="details__toggle" :aria-expanded="expanded" @click="expanded = !expanded">
         <span class="card-t">Report details</span>
-        <span v-if="!expanded" class="details__summary">{{ [reportTypeLabel[report.reportType], period].filter(Boolean).join(' · ') }}</span>
+        <span v-if="!expanded" class="details__summary">{{ [reportTypeLabel[report.reportType], period, report.isVismin ? 'VISMIN' : null].filter(Boolean).join(' · ') }}</span>
         <v-icon :icon="expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="18" class="details__chev" />
       </button>
       <span v-else class="card-t">Report details</span>
@@ -81,6 +82,7 @@ const period = computed(() =>
         <span class="lbl">Department</span>
         <span class="val" :class="{ muted: !report.departmentName }">{{ report.departmentName ?? 'Not set' }}<span v-if="report.chargedToOtherDepartment" class="text-medium-emphasis"> · other department</span></span>
       </div>
+      <div v-if="report.isVismin" class="field"><span class="lbl">Area</span><span class="val">VISMIN<span class="text-medium-emphasis"> · copy on full approval</span></span></div>
       <div class="field"><span class="lbl">Balance due to</span><span class="val">{{ dueTo }}<span class="text-medium-emphasis"> · from the figures</span></span></div>
     </div>
 

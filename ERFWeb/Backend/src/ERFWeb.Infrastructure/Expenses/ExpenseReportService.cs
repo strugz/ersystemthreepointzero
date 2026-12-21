@@ -108,6 +108,7 @@ public sealed class ExpenseReportService(
                 RevolvingFundAmount = ReportWorkflowRules.UsesRevolvingFund(request.ReportType) ? request.RevolvingFundAmount : 0m,
                 CurrentCycle = 1,
                 ChargedDepartmentId = chargedDepartmentId,
+                IsVismin = request.IsVismin,
                 CreatedAt = now,
                 UpdatedAt = now,
             };
@@ -144,6 +145,7 @@ public sealed class ExpenseReportService(
             report.DateFrom = request.DateFrom;
             report.DateTo = request.DateTo;
             report.RevolvingFundAmount = ReportWorkflowRules.UsesRevolvingFund(request.ReportType) ? request.RevolvingFundAmount : 0m;
+            report.IsVismin = request.IsVismin ?? report.IsVismin;
 
             // Checked only when it changes, so a report whose department is no longer allowed can still be edited
             // (filing tells the employee to change it).

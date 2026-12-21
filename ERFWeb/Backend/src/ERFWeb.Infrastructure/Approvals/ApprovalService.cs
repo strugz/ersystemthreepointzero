@@ -7,6 +7,7 @@ using ERFWeb.Application.Features.Verification;
 using ERFWeb.Domain;
 using ERFWeb.Domain.Approval;
 using ERFWeb.Domain.Expenses;
+using ERFWeb.Domain.Notifications;
 using ERFWeb.Infrastructure.Expenses;
 using ERFWeb.Infrastructure.Persistence;
 using ERFWeb.Infrastructure.Verification;
@@ -278,16 +279,38 @@ public sealed class ApprovalService(
                     $"Fully approved by {actor}. It is now in the Finance queue, waiting for the original receipts.",
                     DeliveryKey: $"{auditEvent}:finance:{reportId:N}:{report.CurrentCycle}")
                 : null;
+
+            // A VISMIN report's full approval is copied to the Rules page's VISMIN recipients (R47 attached, no link);
+            // the claimant, the approver and the signatories already hear through the notice above.
+            WorkflowEventNotification? visminNotice = null;
+            if (decision.CompletesApproval && report.IsVismin)
+            {
+                var visminIds = VisminCopyRules.RecipientsFor(await settings.GetVisminCopyAsync(token), report.IsVismin)
+                    .Where(id => id != user.UserId && id != report.EmployeeUserId && steps.All(s => s.ApproverUserId != id))
+                    .ToList();
+                if (visminIds.Count > 0)
+                {
+                    visminNotice = new WorkflowEventNotification(ApprovalAuditEvents.VisminCopy, reportId, report.ReferenceNo, employeeName, visminIds,
+                        $"VISMIN report fully approved by {actor}. The R47 is sent to your email.",
+                        DeliveryKey: $"{auditEvent}:vismin:{reportId:N}:{report.CurrentCycle}");
+                }
+            }
+
             var verification = decision.CompletesApproval
                 ? await RaiseAutomaticVerificationsAsync(report, employeeName, token)
                 : null;
-            return (report.Status, nextName, notification, financeNotice, verification);
+            return (report.Status, nextName, notification, financeNotice, visminNotice, verification);
         }, ct);
 
         await NotifyAsync(outcome.notification, ct);
         if (outcome.financeNotice is not null)
         {
             await NotifyAsync(outcome.financeNotice, ct);
+        }
+
+        if (outcome.visminNotice is not null)
+        {
+            await NotifyAsync(outcome.visminNotice, ct);
         }
 
         if (outcome.verification is not null)

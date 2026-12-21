@@ -4,6 +4,7 @@ using ERFWeb.Domain;
 using ERFWeb.Domain.Administration;
 using ERFWeb.Domain.Authentication;
 using ERFWeb.Domain.Expenses;
+using ERFWeb.Domain.Notifications;
 using ERFWeb.Domain.Reporting;
 using ERFWeb.Domain.Scope;
 using ERFWeb.Domain.Support;
@@ -265,7 +266,8 @@ public sealed record SystemSettingsDto(
     int LoginLockoutMinutes,
     FinanceRuleSet FinanceRules,
     MultiDepartmentSettings MultiDepartment,
-    SupportConcernRouting SupportConcerns);
+    SupportConcernRouting SupportConcerns,
+    VisminCopy VisminCopy);
 
 public sealed record UpdateSystemSettingsRequest(
     decimal Level2ThresholdAmount,
@@ -287,7 +289,8 @@ public sealed record UpdateSystemSettingsRequest(
     int? LoginLockoutMinutes = null,
     FinanceRuleSet? FinanceRules = null,
     MultiDepartmentSettings? MultiDepartment = null,
-    SupportConcernRouting? SupportConcerns = null);
+    SupportConcernRouting? SupportConcerns = null,
+    VisminCopy? VisminCopy = null);
 
 public interface ISystemSettingsService
 {
@@ -314,6 +317,9 @@ public interface ISystemSettingsService
 
     /// <summary>Contact IMS (on/off, recipients, limits, office line): saved values, else the defaults (off).</summary>
     Task<SupportConcernRouting> GetSupportConcernRoutingAsync(CancellationToken ct = default);
+
+    /// <summary>Who gets a copy of a fully approved VISMIN report: saved values, else the default (off).</summary>
+    Task<VisminCopy> GetVisminCopyAsync(CancellationToken ct = default);
 }
 
 // ---------- R47 designer ----------

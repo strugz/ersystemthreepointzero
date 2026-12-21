@@ -131,6 +131,20 @@ public class EmailApprovalNotifierTests
             new WorkflowEventNotification(kind, ReportId, "ERF-2026-000001", "Jay Bryan Abaoag", [3], "summary", DeliveryKey: $"{kind}:1"))?.Subject);
 
     [Fact]
+    public void VisminCopy_HasItsOwnSubjectAndNoLink()
+    {
+        var mail = EmailApprovalNotifier.ComposeAddressedEmail(
+            new WorkflowEventNotification(ApprovalAuditEvents.VisminCopy, ReportId, "ERF-2026-000001", "Jay Bryan Abaoag", [3], "summary",
+                DeliveryKey: "ReportApproved:vismin:1"),
+            "https://erf.example.test/open/1");
+
+        Assert.NotNull(mail);
+        Assert.Equal("ERF-2026-000001 fully approved - VISMIN copy", mail.Subject);
+        Assert.DoesNotContain("https://", mail.Body, StringComparison.Ordinal);
+        Assert.Contains("attached", mail.Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void EventsWithoutADeliveryKey_AreNotAddressed() =>
         Assert.Null(EmailApprovalNotifier.ComposeAddressedEmail(Decision(ApprovalAuditEvents.Cleared, step: 1)));
 
