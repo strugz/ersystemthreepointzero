@@ -7,9 +7,10 @@ withDefaults(
     message: string;
     confirmText?: string;
     confirmColor?: string;
+    confirmDisabled?: boolean;
     loading?: boolean;
   }>(),
-  { confirmText: 'Confirm', confirmColor: 'primary', loading: false },
+  { confirmText: 'Confirm', confirmColor: 'primary', confirmDisabled: false, loading: false },
 );
 
 const emit = defineEmits<{
@@ -33,7 +34,7 @@ const emit = defineEmits<{
       <v-card-actions>
         <v-spacer />
         <v-btn class="press" variant="text" :disabled="loading" @click="emit('update:modelValue', false)">Cancel</v-btn>
-        <v-btn class="press" :color="confirmColor" variant="flat" :loading="loading" @click="emit('confirm')">
+        <v-btn class="press" :color="confirmColor" variant="flat" :disabled="confirmDisabled" :loading="loading" @click="emit('confirm')">
           {{ confirmText }}
         </v-btn>
       </v-card-actions>

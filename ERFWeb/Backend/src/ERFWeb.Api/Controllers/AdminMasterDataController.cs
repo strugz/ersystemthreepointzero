@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERFWeb.Api.Controllers;
 
-/// <summary>System Administrator console: master data (flow 1, step 2). Rows are deactivated, never deleted.</summary>
+/// <summary>System Administrator console: master data (flow 1, step 2). Rows are deactivated; <c>AdminEntriesController</c> deletes one nothing on a report uses.</summary>
 [ApiController]
 [Route("api/admin/master-data")]
 [Authorize(Policy = Policies.SystemAdministrator)]

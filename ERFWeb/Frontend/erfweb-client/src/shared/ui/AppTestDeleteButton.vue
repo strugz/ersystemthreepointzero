@@ -22,7 +22,7 @@ const props = withDefaults(
 const emit = defineEmits<{ deleted: [] }>();
 
 // Kinds the API removes together with rows they own (TestDataService); the rest go on their own.
-const withOwnedRows: TestDataKind[] = ['reports', 'expense-lines', 'users', 'departments', 'cost-centers', 'rate-profiles', 'scope-assignments'];
+const withOwnedRows: TestDataKind[] = ['reports', 'expense-lines', 'users'];
 const message = computed(
   () => `This permanently deletes ${props.label}${withOwnedRows.includes(props.kind) ? ' and everything under it' : ''}. It cannot be undone.`,
 );

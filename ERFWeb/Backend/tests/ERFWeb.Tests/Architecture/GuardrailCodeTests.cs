@@ -91,6 +91,13 @@ public class GuardrailCodeTests
     }
 
     [Fact]
+    public void Entry_deletes_need_the_administrator()
+    {
+        var type = Api.GetTypes().Single(t => t.Name == "AdminEntriesController");
+        Assert.All(Actions(type), m => Assert.Contains(Policies.SystemAdministrator, PoliciesOn(type, m)));
+    }
+
+    [Fact]
     public void Contact_IMS_needs_a_sign_in_except_the_office_line()
     {
         var type = Api.GetTypes().Single(t => t.Name == "SupportConcernsController");

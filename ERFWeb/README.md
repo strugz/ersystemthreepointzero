@@ -18,6 +18,16 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-21
 
+- **System Administrator deletes Scope, Rates and Master data entries** (PR #121). A red **Delete** on
+  each scope assignment (Scope → Assignments), rate profile, rate line version and rate assignment (Rates), and on
+  every Master data row (departments, cost centers, currencies, sites, job grades, fare modes, document types), in
+  Production too; the confirmation names what goes with the entry and needs `DELETE` typed. `DELETE
+  /api/admin/entries/{kind}/{id}` (`AdminEntriesController`, `AdminEntryService`, SystemAdministrator only, any
+  `App:Mode`), one transaction, audited `Admin.EntryDeleted` (`kind` and `id`). Setup rows go with the entry; an
+  entry a report uses is refused (409) so filed R47s never change (user's decision): see **Deleting setup entries**.
+  These kinds left `DELETE /api/test-data/...`, which keeps reports, lines, users and the rest. No database
+  script. API 0.27.0, SPA 0.44.0 (minor); deploy backend, then frontend.
+
 - **Receipt upload no longer reports a saved file as failed** (PR #120). When no answer reached the
   browser (a lost connection, or an nginx timeout page the browser hides from the cross-site SPA), the editor said
   "Unable to upload the file." although the API saved it seconds later, and employees uploaded it again. The editor
@@ -2390,6 +2400,31 @@ not found, a field or no CRM link; 503 for no answer, 5xx or a wrong key. Audite
 | `POST /api/support/concerns/{id}/close` | who answers | Close with an optional note (then sent to FWMS when `FwmsTtp` is set); 409 when already closed |
 | `POST /api/support/concerns/{id}/fwms-ttp` | who closed it | **Record in FWMS**: send a closed concern without a TTP no. now; 409 while open, already recorded or refused (with the reason), 503 when `FwmsTtp` is not set (`fwms_not_configured`) or FWMS does not answer (`fwms_unavailable`) |
 
+## Deleting setup entries
+
+The System Administrator can delete Scope, Rates and Master data entries in any `App:Mode` (Production
+included). Prefer deactivating or ending an entry; delete one created by mistake. `DELETE
+/api/admin/entries/{kind}/{id}` (`AdminEntriesController`, `Infrastructure/Administration/AdminEntryService.cs`),
+SystemAdministrator only, one transaction and one `Admin.EntryDeleted` audit row (`kind` and `id` only); audit rows
+are never deleted. The SPA shows a red **Delete** (`shared/ui/AppAdminDeleteButton.vue`) that asks for `DELETE`
+to be typed.
+
+| Kind | Goes with it | Refused (409) while |
+| --- | --- | --- |
+| `scope-assignments` | its named people | – |
+| `rate-profiles` | its lines and assignments | – |
+| `rate-profile-lines`, `rate-assignments` | – | – |
+| `departments` | its scope and rate assignments and R47 signatory row; users (main and Other departments) and cost centers lose the link | an expense report has it as `department_id` or `charged_department_id` (drafts too) |
+| `cost-centers` | its budgets; users lose the link | – |
+| `currencies` (id = code) | – | it is the default, or a rate line uses it |
+| `sites` | – | – |
+| `fare-modes` | – | a fare leg uses it |
+| `job-grades` | Grade rate assignments for it; users lose the grade | – |
+| `document-types` | – | it is built in, or an uploaded file has it |
+
+Any other foreign key still pointing at the entry is answered 409 as well. Reports keep everything they hold
+(user's decision 2026-12-21): deactivate such an entry instead.
+
 ## Test mode (test-only deletes)
 
 For cleaning up records made while testing. Two switches, both off by default:
@@ -2402,9 +2437,8 @@ For cleaning up records made while testing. Two switches, both off by default:
 
 `DELETE /api/test-data/{kind}/{id}` is for the System Administrator only (`TestDataController`,
 `Infrastructure/Testing/TestDataService.cs`). Kinds: `reports` (GUID), `expense-lines`, `cash-advances`,
-`attachments`, `verifications`, `users`, `departments`, `cost-centers`, `cost-center-budgets`
-(`{costCenterId}-{year}`), `currencies` (code), `sites`, `fare-modes`, `rate-profiles`, `rate-profile-lines`,
-`rate-assignments`, `scope-assignments`, `delegations`, `audit-entries`, `role-grants` (`{userId}-{role}`, e.g.
+`attachments`, `verifications`, `users`, `cost-center-budgets` (`{costCenterId}-{year}`), `delegations`,
+`audit-entries`, `role-grants` (`{userId}-{role}`, e.g.
 `17-Finance`; on your own account only a revoked grant). Each delete runs in one transaction and writes a
 `TestData.Deleted` audit row (`kind` and `id` only).
 
@@ -2414,10 +2448,8 @@ For cleaning up records made while testing. Two switches, both off by default:
 - A **user** goes with their roles, rates, routes, scope assignments they hold or are named on, rate assignments,
   delegations and SMS/email delivery rows. A user who still has reports, or who acted on someone else's report or
   granted a role, is refused (409): delete those reports first. You cannot delete your own account.
-- A **department** goes with its signatory row, a **cost center** with its budgets, a **rate profile** with its
-  lines and assignments, a **scope assignment** with its named people, a **delegation** after the approval steps
-  signed under it lose the link. A record something else still points to (a department with users or reports, a
-  fare mode used on a fare leg) is refused (409).
+- A **delegation** goes after the approval steps signed under it lose the link. Scope, Rates and Master data
+  entries are deleted in any mode (see **Deleting setup entries**).
 
 The SPA shows the button on Master data rows, the user page header, rate profiles (list, header, lines,
 assignments), scope assignments, delegations, cost center budgets, Audit log entries and the report editor and

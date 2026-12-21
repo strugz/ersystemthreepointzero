@@ -18,8 +18,9 @@ namespace ERFWeb.Infrastructure.Testing;
 /// <c>Database/maintenance/reset_reports.sql</c>. Its <c>workflow_audit</c> rows go too, and the Audit log can
 /// remove one entry: these are the only places the API opts in to the script-021 purge
 /// (<c>SET LOCAL erfweb.allow_audit_purge</c>, this transaction only). The <c>TestData.Deleted</c> row stays.
-/// Any other record goes with the rows it owns; a foreign key still pointing at it (a user's reports,
-/// a department's users) is answered with 409 so the tester deletes those first.
+/// Any other record goes with the rows it owns; a foreign key still pointing at it (a user's reports)
+/// is answered with 409 so the tester deletes those first.
+/// Scope, Rates and Master data entries are deleted in any mode by <c>AdminEntryService</c>.
 /// </para>
 /// </summary>
 public sealed class TestDataService(
@@ -37,7 +38,7 @@ public sealed class TestDataService(
         }
 
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
-        var number = kind is TestDataKind.Report or TestDataKind.Currency or TestDataKind.CostCenterBudget or TestDataKind.RoleGrant
+        var number = kind is TestDataKind.Report or TestDataKind.CostCenterBudget or TestDataKind.RoleGrant
             ? 0
             : ParseLong(id);
 
@@ -53,16 +54,7 @@ public sealed class TestDataService(
                     TestDataKind.Attachment => await db.ReceiptAttachments.Where(a => a.Id == number).ExecuteDeleteAsync(token),
                     TestDataKind.Verification => await db.VerificationRequests.Where(v => v.Id == number).ExecuteDeleteAsync(token),
                     TestDataKind.User => await DeleteUserAsync(number, token),
-                    TestDataKind.Department => await DeleteDepartmentAsync(number, token),
-                    TestDataKind.CostCenter => await DeleteCostCenterAsync(number, token),
                     TestDataKind.CostCenterBudget => await DeleteBudgetAsync(id, token),
-                    TestDataKind.Currency => await db.Currencies.Where(c => c.Code == id).ExecuteDeleteAsync(token),
-                    TestDataKind.Site => await db.Sites.Where(s => s.Id == number).ExecuteDeleteAsync(token),
-                    TestDataKind.FareMode => await db.FareModes.Where(f => f.Id == number).ExecuteDeleteAsync(token),
-                    TestDataKind.RateProfile => await DeleteRateProfileAsync(number, token),
-                    TestDataKind.RateProfileLine => await db.RateProfileLines.Where(l => l.Id == number).ExecuteDeleteAsync(token),
-                    TestDataKind.RateAssignment => await db.RateProfileAssignments.Where(a => a.Id == number).ExecuteDeleteAsync(token),
-                    TestDataKind.ScopeAssignment => await DeleteScopeAssignmentAsync(number, token),
                     TestDataKind.Delegation => await DeleteDelegationAsync(number, token),
                     TestDataKind.AuditEntry => await DeleteAuditEntryAsync(number, token),
                     TestDataKind.RoleGrant => await DeleteRoleGrantAsync(id, token),
@@ -155,18 +147,6 @@ public sealed class TestDataService(
         return await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(ct);
     }
 
-    private async Task<int> DeleteDepartmentAsync(long departmentId, CancellationToken ct)
-    {
-        await db.DepartmentSignatories.Where(s => s.DepartmentId == departmentId).ExecuteDeleteAsync(ct);
-        return await db.Departments.Where(d => d.Id == departmentId).ExecuteDeleteAsync(ct);
-    }
-
-    private async Task<int> DeleteCostCenterAsync(long costCenterId, CancellationToken ct)
-    {
-        await db.CostCenterBudgets.Where(b => b.CostCenterId == costCenterId).ExecuteDeleteAsync(ct);
-        return await db.CostCenters.Where(c => c.Id == costCenterId).ExecuteDeleteAsync(ct);
-    }
-
     /// <summary><paramref name="id"/> is <c>{costCenterId}-{year}</c>.</summary>
     private Task<int> DeleteBudgetAsync(string id, CancellationToken ct)
     {
@@ -203,19 +183,6 @@ public sealed class TestDataService(
         }
 
         return grants.ExecuteDeleteAsync(ct);
-    }
-
-    private async Task<int> DeleteRateProfileAsync(long profileId, CancellationToken ct)
-    {
-        await db.RateProfileAssignments.Where(a => a.RateProfileId == profileId).ExecuteDeleteAsync(ct);
-        await db.RateProfileLines.Where(l => l.RateProfileId == profileId).ExecuteDeleteAsync(ct);
-        return await db.RateProfiles.Where(p => p.Id == profileId).ExecuteDeleteAsync(ct);
-    }
-
-    private async Task<int> DeleteScopeAssignmentAsync(long assignmentId, CancellationToken ct)
-    {
-        await db.ScopeAssignmentMembers.Where(m => m.ScopeAssignmentId == assignmentId).ExecuteDeleteAsync(ct);
-        return await db.ScopeAssignments.Where(s => s.Id == assignmentId).ExecuteDeleteAsync(ct);
     }
 
     /// <summary>Steps a delegate signed under it keep the signature and lose only the link.</summary>

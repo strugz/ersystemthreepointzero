@@ -18,6 +18,18 @@ export interface WhatsNewRelease {
 /** Newest first. */
 export const releases: WhatsNewRelease[] = [
   {
+    version: '0.44.0',
+    date: '2026-12-21',
+    slides: [
+      {
+        icon: 'mdi-delete-forever-outline',
+        title: 'Delete setup entries',
+        text: 'Scope assignments, rate profiles, rate lines and rate assignments, and every Master data row now have a red Delete. Type DELETE to confirm. An entry a report still uses cannot be deleted: deactivate it instead.',
+        roles: ['SystemAdministrator'],
+      },
+    ],
+  },
+  {
     version: '0.43.0',
     date: '2026-12-17',
     slides: [

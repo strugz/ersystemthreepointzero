@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useDisplay } from 'vuetify';
 import { useLayoutMode } from '@/shared/composables/useLayoutMode';
 import { useSessionStore } from '@/app/stores/session';
-import AppTestDeleteButton from '@/shared/ui/AppTestDeleteButton.vue';
+import AppAdminDeleteButton from '@/shared/ui/AppAdminDeleteButton.vue';
 import AuthenticatedLayout from '@/layouts/AuthenticatedLayout.vue';
 import type { Crumb } from '@/layouts/AuthenticatedLayout.vue';
 import AppConfirmDialog from '@/shared/ui/AppConfirmDialog.vue';
@@ -323,7 +323,7 @@ async function resolve(userId: number, date: string) {
       >
         {{ profile.isActive ? 'Deactivate' : 'Activate' }}
       </v-btn>
-      <AppTestDeleteButton text kind="rate-profiles" :id="profile.id" :label="`the rate profile ${profile.name}`" @deleted="router.push({ name: 'rate-profiles' })" />
+      <AppAdminDeleteButton text kind="rate-profiles" :id="profile.id" :label="`the rate profile ${profile.name}`" @deleted="router.push({ name: 'rate-profiles' })" />
     </template>
 
     <v-progress-linear v-if="loading" indeterminate color="primary" height="2" />

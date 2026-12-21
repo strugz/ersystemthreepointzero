@@ -1,6 +1,9 @@
 namespace ERFWeb.Application.Features.Testing;
 
-/// <summary>A kind of record the test-only delete can remove; one per thing an insert or update creates.</summary>
+/// <summary>
+/// A kind of record the test-only delete can remove. Scope, Rates and Master data entries are deleted in any
+/// mode through <c>IAdminEntryService</c> instead.
+/// </summary>
 public enum TestDataKind
 {
     Report,
@@ -9,16 +12,7 @@ public enum TestDataKind
     Attachment,
     Verification,
     User,
-    Department,
-    CostCenter,
     CostCenterBudget,
-    Currency,
-    Site,
-    FareMode,
-    RateProfile,
-    RateProfileLine,
-    RateAssignment,
-    ScopeAssignment,
     Delegation,
     AuditEntry,
     RoleGrant,
