@@ -18,6 +18,9 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-22
 
+- **Employee Filing Guide: Safari works** (not yet committed). The guide still said Safari on iPhone, iPad and Mac
+  cannot sign in. It now gives the address https://erf.mdmpi.com.ph for Chrome, Edge or Safari and says Safari cannot
+  sign in at the old address. Word and PDF exported. Docs only, no version change.
 - **Guides and Help videos: VISMIN copy** (PR #132). Employee Filing Guide: **Send a copy of your R47 (VISMIN
   report)** under Step 1, two Common problems rows, and Step 1 now names the **Report period** (was Date from / Date to)
   with a new picture. Administrator Guide: **VISMIN copy** under Rules (on/off, Department filter, who may send), a
