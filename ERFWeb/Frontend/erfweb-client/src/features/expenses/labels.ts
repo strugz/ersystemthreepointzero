@@ -195,7 +195,7 @@ export const documentTypeIcon = (code: AttachmentDocumentType): string => docume
 /** Until the list loads (or if it fails): uploads still go in as receipts. */
 export const fallbackDocumentTypes: DocumentTypeOption[] = [{ code: 'Receipt', name: 'Receipt', hint: 'Official receipt or invoice' }];
 
-/** Forms that are approved before upload, so the Expense Verifier does not check their approval again (fixed list, user's decision 2026-12-22). */
+/** Forms that must be approved and signed before upload (fixed list, user's decision 2026-12-22). */
 const approvedFormTypes: readonly string[] = ['ActivityRequestForm', 'IsoAttendanceSheet', 'JobOrder', 'PurchaseRequestForm'];
 export const isApprovedForm = (type: AttachmentDocumentType): boolean => approvedFormTypes.includes(type);
 
