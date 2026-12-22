@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-22
 
-- **Verification findings reach the employee and Finance, with details** (PR #NNN). Every finding
+- **Verification findings reach the employee and Finance, with details** (PR #126). Every finding
   (Verified, Verified with note, Not verified) now goes by SMS and email to the requester, the claimant and every
   active Finance user (before: only the requester, plus the claimant when the request closed; automatic Gas and
   Vehicle emergency purchase requests are raised by the final approver, so Finance never heard). The text names the
