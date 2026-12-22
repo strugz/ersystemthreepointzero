@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-22
 
-- **Job Order notice names the Expense Verifier rule** (not yet committed). The approved-form notice on
+- **Job Order notice names the Expense Verifier rule** (PR #127). The approved-form notice on
   **Receipts → This file is a** no longer says the Expense Verifier does not check form approvals again (it is only
   true for one case). Every form keeps "Upload the approved form only. It must already be signed by the approver.";
   only **Job Order** adds that the Expense Verifier will not verify a Vehicle emergency purchase line unless the admin
