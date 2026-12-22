@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-22
 
-- **Finance credit schedule** (not yet committed). Finance, not the System Administrator, owns the weekly cutoff:
+- **Finance credit schedule** (PR #129). Finance, not the System Administrator, owns the weekly cutoff:
   new **Credit schedule** page (`/credit-schedule`, Finance only; `GET`/`PUT /api/finance/credit-schedule`,
   `CreditScheduleController`, `CreditScheduleService`) sets the credit day (default Friday), the approval cutoff
   day and time (default Wednesday 12:00) and **Holiday weeks** (that week's last approval date and time, with a note;
