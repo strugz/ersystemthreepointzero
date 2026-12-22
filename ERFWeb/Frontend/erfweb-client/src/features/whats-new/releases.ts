@@ -29,7 +29,7 @@ export const releases: WhatsNewRelease[] = [
       {
         icon: 'mdi-toggle-switch-outline',
         title: 'VISMIN copy: on or off, and for whom',
-        text: 'On Rules, Notifications and sign-in, VISMIN copy now lists the employees who can send a copy; they pick the recipients on each report. While it is off, no one sees the VISMIN report switch and no copy is sent.',
+        text: 'On Rules, Notifications and sign-in, VISMIN copy now lists the employees who can send a copy (pick a Department to shorten the list); they pick the recipients on each report. While it is off, no one sees the VISMIN report switch and no copy is sent.',
         roles: ['SystemAdministrator'],
       },
     ],

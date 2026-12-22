@@ -18,10 +18,10 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-22
 
-- **VISMIN copy: on/off, who may send, and the employee picks who gets it** (not yet committed). The **VISMIN report**
+- **VISMIN copy: on/off, who may send, and the employee picks who gets it** (PR #132). The **VISMIN report**
   switch in Report details used to show even while the VISMIN copy was off. **Rules → Notifications and sign-in →
   VISMIN copy** now has the on/off switch and **Employees who can send a copy** (up to 200; at least one to switch on),
-  in place of the common recipient list (`Notifications.VisminCopy` `senderUserIds`, Domain `VisminCopyRules.CanSend`).
+  with a **Department** filter that only narrows the list, in place of the common recipient list (`Notifications.VisminCopy` `senderUserIds`, Domain `VisminCopyRules.CanSend`).
   Only a listed employee sees **VISMIN report**, and only while it is on; turning it on asks **Send the R47 copy to**:
   1 to 10 active accounts (`GET /api/lookups/copy-recipients?search=`, first 50 by name, empty for anyone not listed),
   saved in `expense_reports.vismin_recipient_user_ids` (script `042`, `SchemaVersion.Required` 42). `my-filing-readiness`

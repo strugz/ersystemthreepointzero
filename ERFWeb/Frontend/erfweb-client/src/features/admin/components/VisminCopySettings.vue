@@ -35,8 +35,22 @@ onMounted(async () => {
   }
 });
 
+/** Narrows the list only; not part of the setting. */
+const department = ref<string | null>(null);
+const departments = computed(() =>
+  [...new Set(users.value.map((u) => u.departmentName).filter((name): name is string => !!name))].sort((a, b) => a.localeCompare(b)),
+);
+
+// The filtered employees first; those already picked from other departments stay listed so their chips keep their names.
+const listed = computed(() => {
+  if (!department.value) return users.value;
+  const inDepartment = (u: UserListItem) => u.departmentName === department.value;
+  const picked = new Set(props.modelValue.senderUserIds);
+  return [...users.value.filter(inDepartment), ...users.value.filter((u) => !inDepartment(u) && picked.has(u.id))];
+});
+
 const items = computed(() =>
-  users.value.map((u) => ({ value: u.id, title: u.fullName, subtitle: [u.position, u.departmentName].filter(Boolean).join(' · ') || u.username })),
+  listed.value.map((u) => ({ value: u.id, title: u.fullName, subtitle: [u.position, u.departmentName].filter(Boolean).join(' · ') || u.username })),
 );
 
 /** Listed accounts that are no longer active, so they can be taken off. */
@@ -69,6 +83,18 @@ function patch(p: Partial<VisminCopy>) {
     />
 
     <v-alert v-if="usersError" type="error" variant="tonal" density="compact" class="mb-2">{{ usersError }}</v-alert>
+    <v-autocomplete
+      v-model="department"
+      :items="departments"
+      label="Department"
+      placeholder="All departments"
+      persistent-placeholder
+      :loading="usersLoading"
+      clearable
+      hint="Shows only this department's employees in the list below. Employees already added stay."
+      persistent-hint
+      class="mb-3"
+    />
     <v-autocomplete
       :model-value="modelValue.senderUserIds"
       :items="items"
