@@ -153,7 +153,7 @@ function icon(contentType: string): string {
         </v-card>
       </component>
       <v-alert v-if="isApprovedForm(currentType.code)" type="warning" variant="tonal" density="compact" rounded="0" role="status">
-        <strong>Upload the approved form only.</strong> It must already be signed by the approver. The Expense Verifier does not check form approvals again.
+        <strong>Upload the approved form only.</strong> It must already be signed by the approver.<template v-if="currentType.code === 'JobOrder'"> The Expense Verifier will not verify a Vehicle emergency purchase line unless the admin has been notified about this Job Order (JO).</template>
       </v-alert>
       <div class="upload__body">
         <div v-if="showCamera" class="sources">

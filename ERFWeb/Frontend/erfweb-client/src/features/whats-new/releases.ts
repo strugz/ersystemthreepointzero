@@ -18,13 +18,24 @@ export interface WhatsNewRelease {
 /** Newest first. */
 export const releases: WhatsNewRelease[] = [
   {
+    version: '0.47.1',
+    date: '2026-12-22',
+    slides: [
+      {
+        icon: 'mdi-car-wrench',
+        title: 'Job Order for a Vehicle emergency purchase',
+        text: 'When you upload a Job Order under Receipts, make sure the admin has been notified about the JO. The Expense Verifier will not verify a Vehicle emergency purchase line otherwise.',
+      },
+    ],
+  },
+  {
     version: '0.47.0',
     date: '2026-12-22',
     slides: [
       {
         icon: 'mdi-file-certificate-outline',
         title: 'Upload approved forms only',
-        text: 'When you upload an Activity Request Form, ISO attendance sheet, Job Order or PR Form under Receipts, upload the approved form only, already signed by the approver. The Expense Verifier does not check form approvals again.',
+        text: 'When you upload an Activity Request Form, ISO attendance sheet, Job Order or PR Form under Receipts, upload the approved form only, already signed by the approver.',
       },
     ],
   },

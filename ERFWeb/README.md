@@ -18,6 +18,12 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-22
 
+- **Job Order notice names the Expense Verifier rule** (not yet committed). The approved-form notice on
+  **Receipts → This file is a** no longer says the Expense Verifier does not check form approvals again (it is only
+  true for one case). Every form keeps "Upload the approved form only. It must already be signed by the approver.";
+  only **Job Order** adds that the Expense Verifier will not verify a Vehicle emergency purchase line unless the admin
+  has been notified about the JO (`AttachmentsPanel.vue`). The 0.47.0 What's new slide drops the sentence too; new
+  0.47.1 slide for the Job Order. Frontend only, SPA 0.47.1 (patch).
 - **Verification findings reach the employee and Finance, with details** (PR #126). Every finding
   (Verified, Verified with note, Not verified) now goes by SMS and email to the requester, the claimant and every
   active Finance user (before: only the requester, plus the claimant when the request closed; automatic Gas and
