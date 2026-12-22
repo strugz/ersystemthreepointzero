@@ -18,7 +18,7 @@ export interface WhatsNewRelease {
 /** Newest first. */
 export const releases: WhatsNewRelease[] = [
   {
-    version: '0.46.2',
+    version: '0.47.0',
     date: '2026-12-22',
     slides: [
       {

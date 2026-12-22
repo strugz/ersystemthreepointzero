@@ -23,7 +23,7 @@ section of the root `CLAUDE.md`) in the same change.
   approved form only, already signed by the approver, since the Expense Verifier does not check form approvals again.
   Notice only, nothing is blocked or stored; the form list is fixed in the SPA (`isApprovedForm` in
   `features/expenses/labels.ts`), so types added on **Master data → Document types** get no notice (user's decision).
-  What's new slide. Frontend only, SPA 0.46.2 (patch).
+  What's new slide. Frontend only, SPA 0.47.0 (minor).
 
 ### 2026-12-21
 
