@@ -16,6 +16,16 @@ See the root `AGENTS.md` and `CLAUDE.md` and the project documentation for the f
 Newest first. Every change to ERFWeb adds a line here and updates the matching section below (and the ERFWeb
 section of the root `CLAUDE.md`) in the same change.
 
+### 2026-12-22
+
+- **Verification findings reach the employee and Finance, with details** (PR #NNN). Every finding
+  (Verified, Verified with note, Not verified) now goes by SMS and email to the requester, the claimant and every
+  active Finance user (before: only the requester, plus the claimant when the request closed; automatic Gas and
+  Vehicle emergency purchase requests are raised by the final approver, so Finance never heard). The text names the
+  verifier, the line (category, particulars, date, amount) and quotes the verifier's remarks last, so a shortened SMS
+  loses only the end of the remarks (Domain `VerificationTexts`). No database script. API 0.29.1 (patch); deploy
+  backend only.
+
 ### 2026-12-21
 
 - **Guides and Help videos cover toll legs** (PR #124). Employee Filing Guide: the Toll row of the category
@@ -2163,7 +2173,7 @@ the finding, and Level 2's decision, but not Finance's reason, the verifier's no
 | --- | --- | --- |
 | Finance raises | Claimant; every active Expense Verifier except one who approved the report | Which line is to be verified; clearance is paused |
 | Pick up | Nobody | — |
-| Finding | Finance requester; also the claimant when it closes the request | Completed (verified / with a note), or not verified and going to Level 2 |
+| Finding | Requester (Finance, or the final approver for an automatic request), claimant and every active Finance user | Verifier, the line (category, particulars, date, amount), the finding, the next step when not verified, and the verifier's remarks (`VerificationTexts`) |
 | Finance queries | The Level 2 Signatory queried | Finance's query note |
 | Level 2 decides | Claimant, Finance requester, verifier | Let through, or returned / rejected with Level 2's reason |
 

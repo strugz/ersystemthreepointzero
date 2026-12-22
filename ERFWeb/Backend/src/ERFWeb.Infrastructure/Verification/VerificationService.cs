@@ -173,16 +173,15 @@ public sealed class VerificationService(
             await audit.WriteAsync(new WorkflowAuditEntry(VerificationAuditEvents.Found, report.Id, user.UserId,
                 JsonSerializer.Serialize(new { requestId = v.Id, finding = request.Finding.ToString(), note })), token);
 
-            // Finance hears every finding; the claimant only hears that the check is over.
-            List<long> recipients = [v.RequestedByUserId];
-            if (v.Status == VerificationStatus.Closed)
-            {
-                recipients.Add(report.EmployeeUserId);
-            }
+            // The requester, the claimant and Finance hear every finding. Automatic requests (Gas, Vehicle
+            // emergency purchase) are raised by the final approver, so Finance is added by role.
+            var line = await db.ExpenseLines.AsNoTracking()
+                .Where(l => l.Id == v.ExpenseLineId)
+                .Select(l => new VerifiedLine(l.Category, l.TransactionDate, l.Particulars, l.TotalAmount))
+                .FirstAsync(token);
+            List<long> recipients = [v.RequestedByUserId, report.EmployeeUserId, .. await ActiveHoldersAsync(UserRole.Finance, token)];
 
-            var summary = request.Finding == VerificationFinding.NotVerified
-                ? "The verifier could not verify a line. Finance will refer it to the Level 2 Signatory."
-                : $"Verification completed: {(request.Finding == VerificationFinding.Verified ? "verified" : "verified with a note")}.";
+            var summary = VerificationTexts.Finding(request.Finding, user.FullName, line, note);
             return (report.Id, await NotificationAsync(VerificationAuditEvents.Found, v.Id, report, recipients, summary, token));
         }, ct);
 
