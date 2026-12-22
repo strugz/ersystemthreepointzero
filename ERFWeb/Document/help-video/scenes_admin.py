@@ -119,6 +119,13 @@ SCENES = [
      "pick the account, tick S M S, Email or both, and choose the categories they answer, or leave Categories empty for all. "
      "Set how many concerns one user may send in a day, and the IMS office phone and hours. "
      "Screenshots go by email only, so tick Email for at least one recipient."),
+    ("ad-37c-rules-vismin.jpg", "VISMIN copy",
+     "VISMIN copy lets chosen employees send a copy of their approved report. Turn on Send the VISMIN copy, "
+     "then add the employees who can send one. They see a VISMIN report switch in Report details, and pick the people who receive "
+     "the R47 by text message and email after full approval. While this is off, no one sees the switch and no copy is sent."),
+    ("ad-37d-rules-vismin-employees.jpg", "VISMIN copy: find employees by department",
+     "To find employees faster, pick a Department first; the list then shows only that department. Employees you already added stay. "
+     "Then select Save rules."),
     ("ad-38-rules-signin.jpg", "Account email domains",
      "Account email domains lists the domains offered on the user form; the first one is the default for new accounts."),
 

@@ -8,10 +8,16 @@ SCENES = [
     ("03-new-report.jpg", "Step 1: Create the report",
      "First, select the report type. Select Reimbursement when the company owes you the full amount. "
      "Select Liquidation of Cash Advance when you received money before your trip. "
-     "Then enter the Date from and the Date to. ERFWeb fills in the purpose, which you may edit."),
+     "Then set the Report period: enter From and To, or select a shortcut such as Last week. "
+     "ERFWeb fills in the purpose, which you may edit."),
     ("03c-new-report-department.jpg", "Step 1: Create the report",
      "If you work for more than one department, and your administrator has allowed it, choose the Department this report is for. "
      "The approvers of that department will sign it. If you do not see this field, the report goes to your own department."),
+    ("03d-new-report-vismin.jpg", "VISMIN report: send a copy of the R47",
+     "If you see the VISMIN report switch, your administrator allows you to send a copy of your report. "
+     "Turn it on for a report from the Visayas or Mindanao area. Then, under Send the R47 copy to, search and pick one to ten people. "
+     "When your report is fully approved, they receive a text message and an email with the R47 attached. "
+     "It is only a copy; your approvers stay the same."),
     ("03b-new-report-type.jpg", "Step 1: Create the report",
      "When the details are correct, select Create report."),
     ("04-editor.jpg", "Your draft report",

@@ -18,6 +18,13 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-22
 
+- **Guides and Help videos: VISMIN copy** (PR #132). Employee Filing Guide: **Send a copy of your R47 (VISMIN
+  report)** under Step 1, two Common problems rows, and Step 1 now names the **Report period** (was Date from / Date to)
+  with a new picture. Administrator Guide: **VISMIN copy** under Rules (on/off, Department filter, who may send), a
+  Rules table row and a Common problems row. Word and PDF exported; Implementation Plan updated (scripts `041`, `042`,
+  section 22). Filing video: new **VISMIN report** scene and Step 1 re-shot with the Report period box (9:24, `?v=7`);
+  System Administrator video: two **VISMIN copy** scenes (11:19, `?v=6`). New Help topics `report-vismin-copy` and
+  `admin-vismin-copy`; later start times moved. Frontend only, part of SPA 0.49.0, no further bump.
 - **VISMIN copy: on/off, who may send, and the employee picks who gets it** (PR #132). The **VISMIN report**
   switch in Report details used to show even while the VISMIN copy was off. **Rules → Notifications and sign-in →
   VISMIN copy** now has the on/off switch and **Employees who can send a copy** (up to 200; at least one to switch on),
