@@ -73,6 +73,33 @@ views, layouts or app; features do not import other features; route views coordi
   receipt contents or personal data.
 - Comments explain why (business rules, non-obvious constraints), not what the code does.
 
+## Code Design (SOLID)
+
+Apply SOLID to new code and to code a task already touches. Do not refactor existing code toward it unless asked; the
+Rules above and "Do Not Do" below come first. Add an abstraction only when a second implementation, a test or a real
+boundary needs it, never "just in case".
+
+- **S, one class, one job.** A controller binds, authorizes and returns; an Application service orchestrates; a pure
+  rule lives in a static Domain class with no I/O (follow `ApprovalWorkflow`, `FinanceRules`, `FilingCutoffRules`,
+  `AllowanceCalculator`); EF Core and gateways stay in Infrastructure. Frontend: route views coordinate, feature
+  components show, HTTP calls go in the feature's typed `api.ts`, reusable logic in a composable under
+  `shared/composables` or the feature.
+- **O, extend, don't edit.** Add a case as a new rule entry, enum value or rule class, not another `if` chain in a
+  service or component: follow `ApprovalRouting` / `ApprovalSequence`, `FinanceRuleSet`, `FareModeRule` and the
+  admin-edited rates and settings. Change a Domain rule in one place and cover it with a Domain test.
+- **L, subtypes stay safe.** An implementation keeps its interface's contract: same inputs, results, errors and
+  `409`/`ProblemDetails` behaviour. A test fake behaves like the real gateway's contract. No
+  `NotImplementedException` or silent no-op in an implementation.
+- **I, small interfaces.** Shape an interface around one caller's need, as the existing ones are (`ISmsGateway`,
+  `IEmailGateway`, `IClock`, `ICurrentUser`, `IReportAccessPolicy`, `IApprovalNotifier`), not one large service per
+  table. No generic repositories (see "Do Not Do").
+- **D, depend on abstractions.** Application declares the interface, Infrastructure implements it and registers it in
+  `DependencyInjection.cs`; inject through constructors. Use `IClock` for time and `ICurrentUser` for the caller,
+  never `DateTime.Now` or a client-sent user ID in business code. `Architecture/DependencyTests.cs` guards the
+  direction; keep it passing.
+- **Not a fit:** numbered SQL scripts, DTOs, Domain enums and records, and tools scripts. Do not add an interface with
+  one implementation and no test that needs it.
+
 ## Build and Verification
 
 From `ERFWeb/Backend`: `dotnet build ERFWeb.sln`, `dotnet test ERFWeb.sln`,
