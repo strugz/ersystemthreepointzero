@@ -24,7 +24,12 @@ section of the root `CLAUDE.md`) in the same change.
   `?v=5`); Finance video: new **Credit schedule** scene (3:56, `?v=3`); Introduction: the Before you file line names the
   credit day (6:26, `?v=3`; `Document/ERS Introduction.mp4` copied again). New Help topics `credit-schedule` and
   `finance-credit-schedule`; other start times moved. The 0.48.0 What's new slide no longer says "usually Wednesday"
-  (the live cutoff is Tuesday, set by Finance). Frontend only, SPA 0.48.1 (patch).
+  (the live cutoff is Tuesday, the old Rules page value, until Finance saves a schedule). Frontend only, SPA 0.48.1 (patch).
+- **Employee Filing Guide: credit schedule** (PR #130). `Document/ERFWeb Employee Filing Guide.docx` gets a
+  **Credit day** term, the checklist row **Credited … if fully approved by …** (was "Processed on Friday") and a
+  **When Finance credits your report** part under After filing (cutoff on full approval, Dashboard **Next Finance
+  credit** card and **See schedule**, holiday weeks, the report's **Credit day**). No screenshot yet (the card is not
+  deployed). Word and PDF exported. Docs only, no version change.
 - **Finance credit schedule** (PR #129). Finance, not the System Administrator, owns the weekly cutoff:
   new **Credit schedule** page (`/credit-schedule`, Finance only; `GET`/`PUT /api/finance/credit-schedule`,
   `CreditScheduleController`, `CreditScheduleService`) sets the credit day (default Friday), the approval cutoff
