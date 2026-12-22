@@ -397,7 +397,7 @@ async function saveAdjust(amount: number, reason: string) {
 
         <div v-if="!lgAndUp" class="review__two-up">
           <ApprovalTimeline :steps="report.approvalSteps" :status="report.status" :cycle="report.currentCycle" />
-          <FinanceSummaryCard v-if="report.finance" :finance="report.finance">
+          <FinanceSummaryCard v-if="report.finance" :finance="report.finance" :credit-date="report.creditDate">
             <FinanceQueueActions v-if="financeItem" :item="financeItem" @changed="load" />
           </FinanceSummaryCard>
           <AttachmentsPanel class="review__span" :report-id="report.id" :attachments="report.attachments" :editable="false" viewable @view="openCheck" />
@@ -407,7 +407,7 @@ async function saveAdjust(amount: number, reason: string) {
       <aside v-if="lgAndUp" class="review__side">
         <ReportTotalsCard :total="report.totalAmount" :cash-advance="report.cashAdvanceTotal" />
         <ApprovalTimeline :steps="report.approvalSteps" :status="report.status" :cycle="report.currentCycle" />
-        <FinanceSummaryCard v-if="report.finance" :finance="report.finance">
+        <FinanceSummaryCard v-if="report.finance" :finance="report.finance" :credit-date="report.creditDate">
           <FinanceQueueActions v-if="financeItem" :item="financeItem" @changed="load" />
         </FinanceSummaryCard>
         <AttachmentsPanel :report-id="report.id" :attachments="report.attachments" :editable="false" viewable @view="openCheck" />

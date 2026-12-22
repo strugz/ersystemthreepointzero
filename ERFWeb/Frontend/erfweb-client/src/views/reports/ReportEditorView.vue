@@ -9,6 +9,7 @@ import AppConfirmDialog from '@/shared/ui/AppConfirmDialog.vue';
 import AppTestDeleteButton from '@/shared/ui/AppTestDeleteButton.vue';
 import { useSessionStore } from '@/app/stores/session';
 import { formatBytes, formatDate, formatDateTime, formatMoney } from '@/shared/format';
+import { creditDayText, cutoffText } from '@/shared/creditSchedule';
 import { describeError, useSnackbar } from '@/shared/composables/useSnackbar';
 import { ApiError } from '@/shared/api/client';
 import { expensesApi } from '@/features/expenses/api';
@@ -563,14 +564,12 @@ const reopenDialog = ref(false);
 const deleteDialog = ref(false);
 const acting = ref(false);
 
-// Finance rule: the Friday a report filed now is processed in. A notice only; it never blocks filing.
-const processingNotice = computed(() => {
-  const r = readiness.value;
-  if (!r?.processingDate) return null;
-  const friday = formatDate(r.processingDate);
-  return r.pastFilingCutoff
-    ? `Filed after the ${r.filingCutoffText} cutoff: processed on Friday ${friday}, not this Friday`
-    : `Processed on Friday ${friday} if filed before ${r.filingCutoffText}`;
+// Finance's credit schedule: the credit day an ER fully approved before the cutoff makes. A notice only.
+const creditNotice = computed(() => {
+  const week = readiness.value?.nextCredit;
+  if (!week) return null;
+  const holiday = week.isOverride ? ` (${week.note || 'earlier cutoff this week'})` : '';
+  return `Credited ${creditDayText(week.creditDate)} if fully approved by ${cutoffText(week.cutoffAt)}${holiday}`;
 });
 
 const checklist = computed<ChecklistItem[]>(() => {
@@ -615,8 +614,8 @@ const checklist = computed<ChecklistItem[]>(() => {
         text: attached ? `${categoryLabel[doc.category]}: ${doc.label} attached` : `${categoryLabel[doc.category]} line: attach the ${doc.label}`,
       });
     }
-    if (processingNotice.value) {
-      items.push({ ok: !readiness.value.pastFilingCutoff, optional: true, text: processingNotice.value });
+    if (creditNotice.value) {
+      items.push({ ok: true, optional: true, text: creditNotice.value });
     }
   }
   return items;
@@ -804,7 +803,7 @@ const fileLabel = computed(() => (report.value?.status === 'Returned' ? 'Re-file
         <div v-if="!lgAndUp" class="editor__two-up editor__after">
           <FilingChecklist v-if="report.canFile" :items="checklist" :approver-names="readiness?.approverNames ?? []" />
           <ApprovalTimeline :steps="report.approvalSteps" :status="report.status" :cycle="report.currentCycle" />
-          <FinanceSummaryCard v-if="report.finance" :finance="report.finance" />
+          <FinanceSummaryCard v-if="report.finance" :finance="report.finance" :credit-date="report.creditDate" />
           <VerificationCard v-if="report.verification?.requests.length" :panel="report.verification" />
           <AttachmentsPanel
             class="editor__span editor__receipts"
@@ -824,7 +823,7 @@ const fileLabel = computed(() => (report.value?.status === 'Returned' ? 'Re-file
         <ReportTotalsCard :total="report.totalAmount" :cash-advance="report.cashAdvanceTotal" />
         <FilingChecklist v-if="report.canFile" :items="checklist" :approver-names="readiness?.approverNames ?? []" />
         <ApprovalTimeline :steps="report.approvalSteps" :status="report.status" :cycle="report.currentCycle" />
-        <FinanceSummaryCard v-if="report.finance" :finance="report.finance" />
+        <FinanceSummaryCard v-if="report.finance" :finance="report.finance" :credit-date="report.creditDate" />
         <VerificationCard v-if="report.verification?.requests.length" :panel="report.verification" />
         <AttachmentsPanel
           :report-id="report.id"
@@ -921,18 +920,16 @@ const fileLabel = computed(() => (report.value?.status === 'Returned' ? 'Re-file
         @confirm="fileReport"
       >
         <v-alert
-          v-if="readiness?.processingDate"
-          :type="readiness.pastFilingCutoff ? 'warning' : 'info'"
+          v-if="readiness?.nextCredit"
+          :type="readiness.nextCredit.isOverride ? 'warning' : 'info'"
           variant="tonal"
           border="start"
           prominent
-          :title="readiness.pastFilingCutoff ? 'Not processed this Friday' : `Processed on Friday ${formatDate(readiness.processingDate)}`"
+          :title="`Credited ${creditDayText(readiness.nextCredit.creditDate)} if approved in time`"
         >
-          <template v-if="readiness.pastFilingCutoff">
-            Filed after the {{ readiness.filingCutoffText }} cutoff, this report is processed on
-            <strong>Friday {{ formatDate(readiness.processingDate) }}</strong>.
-          </template>
-          <template v-else>File before {{ readiness.filingCutoffText }} to make this Friday's processing.</template>
+          Finance credits ERs that are fully approved by <strong>{{ cutoffText(readiness.nextCredit.cutoffAt) }}</strong>; later approvals go into
+          the next week.
+          <template v-if="readiness.nextCredit.isOverride"> {{ readiness.nextCredit.note || 'Earlier cutoff this week.' }}</template>
         </v-alert>
       </AppConfirmDialog>
 

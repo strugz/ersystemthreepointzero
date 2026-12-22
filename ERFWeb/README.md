@@ -18,6 +18,20 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-22
 
+- **Finance credit schedule** (PR #129). Finance, not the System Administrator, owns the weekly cutoff:
+  new **Credit schedule** page (`/credit-schedule`, Finance only; `GET`/`PUT /api/finance/credit-schedule`,
+  `CreditScheduleController`, `CreditScheduleService`) sets the credit day (default Friday), the approval cutoff
+  day and time (default Wednesday 12:00) and **Holiday weeks** (that week's last approval date and time, with a note;
+  the credit day stays). The cutoff now counts the **full approval** time, not filing: on final approval
+  `ApprovalService` stores the week's credit day in `expense_reports.credit_date` (script `041`,
+  `SchemaVersion.Required` 41), shown on the report's Finance card and as **Credit <day>** in the Finance queue
+  (CSV column **Credit date**). Employees see a **Next Finance credit** card on the Dashboard with **See schedule**
+  (`GET /api/lookups/credit-schedule`), and the filing checklist and File dialog name the credit day
+  (`my-filing-readiness` `nextCredit`). Stored as one JSON row `Finance.CreditSchedule` (Domain `CreditSchedule` /
+  `CreditScheduleRules`, replaces `FilingCutoffRules`), audited `SettingsChanged`; until Finance saves it, it is
+  built from the old Rules page cutoff. The Rules page cutoff card and **Flag for Finance** are gone; `filed_late`
+  is no longer set (older reports keep their **Late**). No SMS or email. API 0.30.0, SPA 0.48.0 (minor); apply `041`,
+  deploy backend, then frontend.
 - **Job Order notice names the Expense Verifier rule** (PR #127). The approved-form notice on
   **Receipts → This file is a** no longer says the Expense Verifier does not check form approvals again (it is only
   true for one case). Every form keeps "Upload the approved form only. It must already be signed by the approver.";
@@ -1132,6 +1146,7 @@ psql -d erfweb -f Database/037_support_concern_fwms_ttp.sql     # the FWMS TTP n
 psql -d erfweb -f Database/038_expense_report_vismin.sql         # expense_reports.is_vismin: copy of a VISMIN report's full approval
 psql -d erfweb -f Database/039_toll_gates.sql                     # toll gates for Toll legs (106 seeded), Invoice/OR no. per toll leg
 psql -d erfweb -f Database/040_toll_rates.sql                     # Class 1 toll matrix filled in on Toll legs (27 seeded, [VERIFY])
+psql -d erfweb -f Database/041_expense_report_credit_date.sql     # expense_reports.credit_date: Finance credit day set at full approval
 ```
 
 `Database/mdmpi_app/` holds scripts for **MDMPI.App's database** (`mdmpi_app_db`), not for `erms_db`, and they are
@@ -1318,8 +1333,8 @@ request is not kept. The API modules clear what a save changes (Master data depa
 profiles and assignments, the Rules page for rates, a saved vehicle, test-only deletes), and sign-in and sign-out
 clear everything. Nothing goes to browser storage. A change made in another browser shows after at most 10 minutes;
 the server validates every save, so a stale entry only affects pick lists and pre-filled amounts. Treat cached
-values as read-only. The filing checklist (`my-filing-readiness`) is not cached, since its cutoff notice depends
-on the time.
+values as read-only. Finance's credit schedule is cached the same way and cleared after Finance saves it. The filing
+checklist (`my-filing-readiness`) is not cached, since its credit notice depends on the time.
 
 **Version shown to users:** the sign-in page and the bottom of every page show `ERFWeb v<version> · <commit>`. The
 version is `"version"` in `package.json`; the commit comes from `RENDER_GIT_COMMIT` on Render, otherwise
@@ -1635,17 +1650,27 @@ legacy `sp_rptER` never read the old `BalanceTo` column and the desktop always w
 opens a new `cycle`; reopening supersedes pending steps and withdraws Finance tracking. Every mutation
 carries the row's `rowVersion` (`xmin`); a stale value → **409** and the SPA reloads.
 
-**Weekly processing cutoff (Finance rules).** Finance processes reports every Friday. **Rules → Finance rules**
-sets the cutoff day (Monday to Friday) and time, default Wednesday 12:00 in the business time zone
-(`ReferenceNumber:UtcOffsetHours`). A report filed after the cutoff and before Friday ends goes into the next Friday
-(Domain `FilingCutoffRules`). `my-filing-readiness` returns `processingDate`, `pastFilingCutoff` and
-`filingCutoffText`; the editor shows the Friday as a grey checklist item, and the File report dialog shows it in a
-box: amber **Not processed this Friday** when late, blue with the Friday otherwise. It is a
-notice only: filing is never blocked and the report is never moved. **Reports filed after the cutoff**: *Notice only*
-(default) or *Flag for Finance*, which sets `expense_reports.filed_late` at filing (recomputed on each re-file) and
-shows **Late** in the Finance queue and the **Filed late** column of its CSV. The rules are stored as one JSON row,
-`Business.FinanceRules` (Domain `FinanceRuleSet`, validated by `FinanceRuleSetRules`; a property missing from the
-stored JSON keeps its default), audited `SettingsChanged`, read at filing time, so a change applies at once.
+**Finance credit schedule (Finance rules phase 1, Finance-owned since 2026-12-22).** Finance credits approved ERs
+once a week. On **Credit schedule** (`/credit-schedule`, Finance only; the System Administrator does not set it)
+Finance sets the credit day (Monday to Friday, default Friday), the approval cutoff day (on or before it) and time,
+default Wednesday 12:00 in the business time zone (`ReferenceNumber:UtcOffsetHours`), and **Holiday weeks**: for one
+credit day, an earlier last approval date (within the 6 days before it, or on it) and time, with a note for
+employees; the credit day stays. An ER **fully approved** before a week's cutoff is credited that week's credit day,
+later the next week's (Domain `CreditScheduleRules`: `UpcomingWeeks`, `CreditDateFor`). On final approval
+`ApprovalService` stores it in `expense_reports.credit_date` (script `041`; cleared on re-file), shown on the
+report's Finance card (**Credit day**), as **Credit <day>** in the Finance queue and in the **Credit date** column of
+its CSV. Every signed-in user reads the next weeks through `GET /api/lookups/credit-schedule` (Dashboard **Next
+Finance credit** card, **See schedule**); `my-filing-readiness` `nextCredit` feeds a grey checklist item and a box
+in the File report dialog (amber in a holiday week). A notice only: filing and approval are never blocked, and
+nothing is sent by SMS or email. Stored as one JSON row `Finance.CreditSchedule` (Domain `CreditSchedule`, every
+property defaulted; at most 30 holiday weeks, those over 60 days past dropped on save), audited `SettingsChanged`.
+Until Finance first saves it, it is built from the cutoff saved on the Rules page before (the `cutoffEnabled`,
+`cutoffWeekday`, `cutoffTime` properties `FinanceRuleSet` keeps for that only). `expense_reports.filed_late` (script
+`025`) is no longer set; older reports keep their **Late**.
+
+The other Finance rules are stored as one JSON row, `Business.FinanceRules` (Domain `FinanceRuleSet`, validated by
+`FinanceRuleSetRules`; a property missing from the stored JSON keeps its default), audited `SettingsChanged`, read
+at save or filing time, so a change applies at once.
 
 **Sponsorship, Demo and Representation (Finance rules).** Categories that need a document attached to the report
 before a line can be added (confirmed with Finance on 2026-11-11): an approved Activity Request Form for Sponsorship
@@ -2129,8 +2154,8 @@ acts; after that they ask the approver to return it.
 **Finance receipt queue** (Domain `FinanceRules`): `Pending` → `ReceiptsIncomplete` (remarks name what is
 missing) → `ReceiptsReceived` (one-time, never reverted) → `ClearedForPayment` (final). Follow-ups are allowed
 while receipts are outstanding and are counted. Finance never processes its own report (403), and out-of-order
-steps are 409. A report filed after the weekly processing cutoff while the Finance rule is **Flag for Finance**
-shows **Late** (see Weekly processing cutoff).
+steps are 409. A fully approved report shows its credit day (see Finance credit schedule); reports filed late
+under the old cutoff rule still show **Late**.
 
 | Endpoint (policy) | Purpose |
 | --- | --- |
@@ -2141,6 +2166,8 @@ shows **Late** (see Weekly processing cutoff).
 | `POST /api/finance/{id}/receipts` · `/clear` · `/follow-up` (Finance) | Record receipts `{ status, remarks, rowVersion }`, clear `{ remarks, rowVersion }`, follow up `{ message }` |
 | `GET /api/approvals/export?view&search` (Level 1, Level 2) | The whole inbox view as CSV |
 | `GET /api/finance/queue/export?status&openOnly&search` (Finance) | The queue for the same filters as CSV |
+| `GET /api/finance/credit-schedule` · `PUT /api/finance/credit-schedule` (Finance) | The credit schedule with the next 6 weeks; `PUT` body is the whole schedule (field errors keyed `creditWeekday`, `cutoffWeekday`, `cutoffTime`, `overrides[i].creditDate` …) |
+| `GET /api/lookups/credit-schedule?weeks` (any signed-in user) | The regular week in words and the next weeks (default 8, at most 12) whose approval cutoff is ahead |
 | `GET /api/finance/aging` · `GET /api/finance/aging/export?format=Csv\|Pdf` (Finance) | Open reports by days since final approval (0-7, 8-15, 16-30, 31-60, over 60) |
 | `GET /api/summaries/expenses?from&to&scope=Mine\|Approvals\|All&departmentId&approvedOnly` · `/expenses/export?…&format=Csv\|Pdf` (any user; scope checked) | Expense summary by expense date: Mine for everyone, Approvals for signatories, All for Finance. CSV is one row per line; PDF has employee totals by category, then the lines. Exports are capped at 10,000 rows and audited as `ExportGenerated` |
 | `GET /api/summaries/meals?from&to&departmentId&approvedOnly` · `/meals/export?…` (Finance) | Daily meal claims: per day, the employees with an active Meals line on a filed or approved report and which meals (meal items; "OT Meal" and "OTMeal" both count as OT meal; a line with no or an unknown meal type is Other). Department is the one saved on the report at filing, else the employee's current one. CSV is one row per employee per day, Yes/No per meal, capped at 10,000 lines and audited as `ExportGenerated` |

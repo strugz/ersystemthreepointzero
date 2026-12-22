@@ -74,7 +74,6 @@ function blankFinanceRules(): FinanceRules {
     cutoffEnabled: true,
     cutoffWeekday: 'Wednesday',
     cutoffTime: '12:00',
-    lateHandling: 'NoticeOnly',
     sponsorshipEnabled: true,
     sponsorshipRequiresDocument: true,
     demoEnabled: true,
@@ -111,7 +110,6 @@ function blankFinanceRules(): FinanceRules {
   };
 }
 
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] as const;
 const LODGING_RATE_BASES: { value: LodgingRateBasis; title: string }[] = [
   { value: 'RateProfile', title: 'Rate profile' },
   { value: 'Flat', title: 'Flat amount' },
@@ -253,8 +251,6 @@ function rangeError(value: unknown, range: { min: number; max: number }, unit: s
 const attemptsError = computed(() => rangeError(form.loginMaxFailedAttempts, LOCKOUT.attempts, 'attempts'));
 const minutesError = computed(() => rangeError(form.loginLockoutMinutes, LOCKOUT.minutes, 'minutes'));
 const formatInvalid = computed(() => FORMAT_FIELDS.some((f) => formatError(f.key, f.max) !== null));
-// Same shape the server accepts (FinanceRuleSetRules): 24-hour HH:mm.
-const cutoffTimeError = computed(() => (/^([01]\d|2[0-3]):[0-5]\d$/.test(form.financeRules.cutoffTime.trim()) ? null : 'Enter a time, e.g. 12:00.'));
 // Same rules as the server (SupportConcernRoutingRules); the server is the authority.
 const supportError = computed(() => {
   const s = form.supportConcerns;
@@ -281,8 +277,7 @@ const canSubmit = computed(
     !reviewedByError.value &&
     !formatInvalid.value &&
     !attemptsError.value &&
-    !minutesError.value &&
-    !cutoffTimeError.value,
+    !minutesError.value,
 );
 
 function submit() {
@@ -297,7 +292,6 @@ function submit() {
   out.r47Format = { ...form.r47Format };
   out.financeRules = {
     ...form.financeRules,
-    cutoffTime: form.financeRules.cutoffTime.trim(),
     demoFormCode: form.financeRules.demoFormCode.trim().toUpperCase(),
     jobOrderFormCode: form.financeRules.jobOrderFormCode.trim().toUpperCase(),
     lodgingFlatRate: Number(form.financeRules.lodgingFlatRate) || 0,
@@ -458,61 +452,11 @@ defineExpose({ isDirty });
     <v-card v-show="shows('filing')" class="mb-4">
       <div class="card-h"><span class="card-t">Finance rules</span></div>
       <div class="pa-4">
-        <div class="text-subtitle-2 mb-1">Weekly processing cutoff</div>
-        <div class="text-caption text-medium-emphasis mb-2">
-          Finance processes reports every Friday. A report filed after the cutoff and before Friday ends goes into the next Friday. The filer sees
-          which Friday before filing; filing is never blocked.
+        <div class="text-subtitle-2 mb-1">Weekly credit schedule</div>
+        <div class="text-caption text-medium-emphasis">
+          Finance sets the credit day, the approval cutoff and holiday weeks on <strong>Finance → Credit schedule</strong>; employees see it on
+          their Dashboard.
         </div>
-        <v-switch v-model="form.financeRules.cutoffEnabled" color="primary" label="Show the cutoff notice when filing" hide-details />
-        <v-row dense class="mt-2">
-          <v-col cols="12" sm="6">
-            <v-select
-              v-model="form.financeRules.cutoffWeekday"
-              :items="WEEKDAYS"
-              label="Cutoff day"
-              :disabled="!form.financeRules.cutoffEnabled"
-              hint="Finance question 1: the cutoff day"
-              persistent-hint
-              :error-messages="fieldErrors('financeRules.cutoffWeekday')"
-            />
-          </v-col>
-          <v-col cols="12" sm="6">
-            <v-text-field
-              v-model="form.financeRules.cutoffTime"
-              type="time"
-              label="Cutoff time"
-              :disabled="!form.financeRules.cutoffEnabled"
-              hint="Finance question 1: the exact time, business local time"
-              persistent-hint
-              :error-messages="fieldErrors('financeRules.cutoffTime') ?? (cutoffTimeError ? [cutoffTimeError] : undefined)"
-            />
-          </v-col>
-        </v-row>
-        <v-radio-group
-          v-model="form.financeRules.lateHandling"
-          label="Reports filed after the cutoff (Finance question 2)"
-          class="mt-4"
-          hide-details="auto"
-          :disabled="!form.financeRules.cutoffEnabled"
-          :error-messages="fieldErrors('financeRules.lateHandling')"
-        >
-          <v-radio value="NoticeOnly">
-            <template #label>
-              <span>
-                <strong>Notice only</strong>
-                <span class="text-medium-emphasis"> · the filer is told the report goes into next Friday's processing</span>
-              </span>
-            </template>
-          </v-radio>
-          <v-radio value="FlagForFinance">
-            <template #label>
-              <span>
-                <strong>Flag for Finance</strong>
-                <span class="text-medium-emphasis"> · the notice, and the report shows Late in the Finance queue and its export</span>
-              </span>
-            </template>
-          </v-radio>
-        </v-radio-group>
 
         <v-divider class="my-5" />
         <div class="text-subtitle-2 mb-1">Sponsorship, Demo and Representation</div>

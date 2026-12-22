@@ -93,7 +93,8 @@ public sealed record FinanceQueueItemDto(
     uint RowVersion,
     int OpenVerifications = 0,
     bool NeedsQuery = false,
-    bool FiledLate = false);
+    bool FiledLate = false,
+    DateOnly? CreditDate = null);
 
 public sealed record FinanceQueueQuery : PagedRequest
 {

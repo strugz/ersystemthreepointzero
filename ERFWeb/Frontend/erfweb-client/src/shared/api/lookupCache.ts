@@ -1,11 +1,11 @@
 // In-memory cache for lookups that every editor or list opens but that rarely change (fare modes, toll gates, departments,
-// Work With people, the user's vehicle and rates). Concurrent calls for one key share a single request, a failed
+// Work With people, the user's vehicle and rates, Finance's credit schedule). Concurrent calls for one key share a single request, a failed
 // request is not kept, and entries expire so another user's change shows within minutes. Nothing goes to
 // storage: rates and the vehicle are personal. The server still validates every save, so a stale entry only
 // affects pre-filled values and pick lists. Callers must treat cached values as read-only.
 
 /** Groups a mutation clears. A key is `<tag>` or `<tag>:<variant>` (e.g. rates per date and department). */
-export type LookupTag = 'departments' | 'fare-modes' | 'document-types' | 'toll-gates' | 'toll-rates' | 'work-with' | 'my-vehicle' | 'my-rates';
+export type LookupTag = 'departments' | 'fare-modes' | 'document-types' | 'toll-gates' | 'toll-rates' | 'work-with' | 'my-vehicle' | 'my-rates' | 'credit-schedule';
 
 const TTL_MS = 10 * 60 * 1000;
 

@@ -10,6 +10,7 @@ import ReportStatusChip from '@/features/expenses/components/ReportStatusChip.vu
 import type { ExpenseReportListItem } from '@/features/expenses/types';
 import { approvalsApi } from '@/features/approvals/api';
 import type { ApprovalInboxItem } from '@/features/approvals/types';
+import NextCreditCard from '@/features/finance/components/NextCreditCard.vue';
 
 const session = useSessionStore();
 const router = useRouter();
@@ -138,6 +139,8 @@ const today = new Intl.DateTimeFormat('en-PH', { weekday: 'long', month: 'long',
         </button>
       </div>
     </v-card>
+
+    <NextCreditCard />
 
     <v-card class="mt-5">
       <div class="card-h">

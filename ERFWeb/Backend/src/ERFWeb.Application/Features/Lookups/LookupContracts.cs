@@ -1,4 +1,5 @@
 using ERFWeb.Domain;
+using ERFWeb.Domain.Expenses;
 
 namespace ERFWeb.Application.Features.Lookups;
 
@@ -20,9 +21,8 @@ public sealed record EmployeeRatesDto(
 /// <summary>
 /// Whether the signed-in employee can file (signature on record, approvers configured, cooling period over).
 /// <see cref="CrmActivitiesAvailable"/>: the account is linked to the CRM and the server can call it, so the
-/// line editor offers CRM activities. <see cref="ProcessingDate"/>: the Friday a report filed now is processed in
-/// (null when the weekly cutoff is off); <see cref="PastFilingCutoff"/>: it missed this week's cutoff
-/// (<see cref="FilingCutoffText"/>, e.g. "Wednesday 12:00 PM"). A notice only; it never blocks filing.
+/// line editor offers CRM activities. <see cref="NextCredit"/>: the nearest Finance credit week whose approval cutoff
+/// is still ahead (null when the credit schedule is off). A notice only; it never blocks filing.
 /// <see cref="FleetCardGasReasons"/>: the employee has a fleet card and the rule is on, so a Gas line's Reason is one
 /// of these (null otherwise); <see cref="FleetCardOtherReasonAllowed"/>: they may type another one.
 /// </summary>
@@ -34,9 +34,7 @@ public sealed record MyFilingReadinessDto(
     DateTimeOffset? CoolingPeriodEndsAt,
     string? RoutingProblem,
     bool CrmActivitiesAvailable = false,
-    DateOnly? ProcessingDate = null,
-    bool PastFilingCutoff = false,
-    string? FilingCutoffText = null,
+    CreditWeek? NextCredit = null,
     IReadOnlyList<ExpenseCategory>? UnavailableCategories = null,
     IReadOnlyList<RequiredDocumentDto>? RequiredDocuments = null,
     string? WorkWithNotice = null,

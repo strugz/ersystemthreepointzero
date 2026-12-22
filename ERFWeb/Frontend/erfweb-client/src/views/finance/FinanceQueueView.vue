@@ -13,6 +13,7 @@ import type { FinanceStatus, PagedResult } from '@/features/expenses/types';
 import { financeApi } from '@/features/finance/api';
 import FinanceQueueActions from '@/features/finance/components/FinanceQueueActions.vue';
 import type { FinanceAging, FinanceQueueItem } from '@/features/finance/types';
+import { creditDayText } from '@/shared/creditSchedule';
 
 // The physical-receipt queue: approved reports wait here until Finance confirms the receipts and
 // clears them for payment (FinanceQueueActions).
@@ -196,7 +197,10 @@ const busyId = ref<string | null>(null);
               <span class="pill" :class="financeStatusTone[item.status]">{{ financeStatusLabel[item.status] }}</span>
               <span v-if="item.needsQuery" class="pill pill--error">Not verified: query Level 2</span>
               <span v-else-if="item.openVerifications" class="pill pill--warning">Under verification</span>
-              <span v-if="item.filedLate" class="pill pill--warning" title="Filed after the weekly processing cutoff">Late</span>
+              <span v-if="item.creditDate" class="pill pill--neutral" title="Credit day from the credit schedule, set at full approval">
+                Credit {{ creditDayText(item.creditDate) }}
+              </span>
+              <span v-else-if="item.filedLate" class="pill pill--warning" title="Filed after the old weekly processing cutoff">Late</span>
               <span v-if="item.isOwnReport" class="pill pill--neutral">Your report</span>
             </div>
             <div class="item__who">
