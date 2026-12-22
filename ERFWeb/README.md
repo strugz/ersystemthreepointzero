@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-22
 
-- **Employee Filing Guide: credit schedule** (not yet committed). `Document/ERFWeb Employee Filing Guide.docx` gets a
+- **Employee Filing Guide: credit schedule** (PR #130). `Document/ERFWeb Employee Filing Guide.docx` gets a
   **Credit day** term, the checklist row **Credited … if fully approved by …** (was "Processed on Friday") and a
   **When Finance credits your report** part under After filing (cutoff on full approval, Dashboard **Next Finance
   credit** card and **See schedule**, holiday weeks, the report's **Credit day**). No screenshot yet (the card is not
