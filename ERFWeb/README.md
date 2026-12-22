@@ -18,7 +18,7 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-22
 
-- **Help videos: credit schedule** (not yet committed). Filing video: checklist and File report shots re-taken with the
+- **Help videos: credit schedule** (PR #131). Filing video: checklist and File report shots re-taken with the
   credit-day notice, and a new **After filing: when Finance credits it** scene (Dashboard **Next Finance credit**, See
   schedule) (8:56, `?v=6`); System Administrator video: the Finance rules scene no longer shows the cutoff (10:46,
   `?v=5`); Finance video: new **Credit schedule** scene (3:56, `?v=3`); Introduction: the Before you file line names the
