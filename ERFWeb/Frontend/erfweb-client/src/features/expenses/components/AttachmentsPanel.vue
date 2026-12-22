@@ -6,7 +6,7 @@ import { hasCamera } from '@/shared/images';
 import { useLayoutMode } from '@/shared/composables/useLayoutMode';
 import AppCameraCapture from '@/shared/ui/AppCameraCapture.vue';
 import { expensesApi } from '../api';
-import { attachmentTypeName, documentTypeIcon, fallbackDocumentTypes, formCodeText, formCodeTitle, hasFormCode } from '../labels';
+import { attachmentTypeName, documentTypeIcon, fallbackDocumentTypes, formCodeText, formCodeTitle, hasFormCode, isApprovedForm } from '../labels';
 import type { Attachment, AttachmentDocumentType, DocumentTypeOption } from '../types';
 
 // `viewable`: a reviewer's panel; a file opens in the side-by-side check (emits `view`) instead of a new tab.
@@ -152,6 +152,9 @@ function icon(contentType: string): string {
           </v-list>
         </v-card>
       </component>
+      <v-alert v-if="isApprovedForm(currentType.code)" type="warning" variant="tonal" density="compact" rounded="0" role="status">
+        <strong>Upload the approved form only.</strong> It must already be signed by the approver. The Expense Verifier does not check form approvals again.
+      </v-alert>
       <div class="upload__body">
         <div v-if="showCamera" class="sources">
           <button type="button" class="source source--primary press" :disabled="uploading" @click="cameraOpen = true">
