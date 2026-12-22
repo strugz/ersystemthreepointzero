@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { reportTypeLabel, usesCashAdvance, usesRevolvingFund } from '../labels';
+import CopyRecipientPicker from './CopyRecipientPicker.vue';
 import ReportPeriodField from './ReportPeriodField.vue';
 import ReportTypePicker from './ReportTypePicker.vue';
-import type { ReportDepartmentOption, ReportHeaderInput } from '../types';
+import type { CopyRecipient, ReportDepartmentOption, ReportHeaderInput } from '../types';
 
 // Header + cash-advance form. Emits the typed input; the parent owns save/create.
 // Which money block is shown follows the report type, exactly as the desktop form does:
@@ -19,8 +20,12 @@ const props = withDefaults(
     dirtyHint?: boolean;
     /** The departments the report may be charged to, main first; the picker shows only when there is a choice. */
     departments?: ReportDepartmentOption[];
+    /** The Rules page lets this employee send the VISMIN copy; otherwise the VISMIN switch is hidden. */
+    canSendVisminCopy?: boolean;
+    /** The people already picked for the VISMIN copy. */
+    visminRecipients?: CopyRecipient[];
   }>(),
-  { initial: null, disabled: false, saving: false, submitText: 'Save changes', dirtyHint: true, departments: () => [] },
+  { initial: null, disabled: false, saving: false, submitText: 'Save changes', dirtyHint: true, departments: () => [], canSendVisminCopy: false, visminRecipients: () => [] },
 );
 
 const emit = defineEmits<{ submit: [input: ReportHeaderInput] }>();
@@ -33,6 +38,7 @@ const blank = (): ReportHeaderInput => ({
   revolvingFundAmount: 0,
   departmentId: null,
   isVismin: false,
+  visminRecipientUserIds: [],
 });
 
 // Deep copy that works on Vue reactive proxies (structuredClone throws DataCloneError on a Proxy).
@@ -89,10 +95,23 @@ const attempted = ref(false);
 const period = ref<InstanceType<typeof ReportPeriodField> | null>(null);
 const periodValid = computed(() => !!form.dateFrom && !!form.dateTo && form.dateTo >= form.dateFrom);
 
+// Same rule as the server (Domain VisminCopyRules).
+const MAX_COPY_RECIPIENTS = 10;
+const copyError = computed(() => {
+  if (!props.canSendVisminCopy || !form.isVismin) return null;
+  const count = form.visminRecipientUserIds.length;
+  if (count === 0) return 'Pick at least one person to get the copy, or turn VISMIN report off.';
+  return count > MAX_COPY_RECIPIENTS ? `Pick at most ${MAX_COPY_RECIPIENTS} people.` : null;
+});
+
 function submit() {
   if (!periodValid.value) {
     attempted.value = true;
     period.value?.focusFirstError();
+    return;
+  }
+  if (copyError.value) {
+    attempted.value = true;
     return;
   }
   const out = clone(form);
@@ -153,13 +172,20 @@ defineExpose({ isDirty });
           hide-details="auto"
         />
       </v-col>
-      <v-col cols="12">
+      <v-col v-if="canSendVisminCopy" cols="12">
         <v-switch
           v-model="form.isVismin"
           color="primary"
           label="VISMIN report"
-          hint="Turn on for a report from the Visayas or Mindanao area. When it is fully approved, a copy goes to the VISMIN contact by SMS and email."
+          hint="Turn on for a report from the Visayas or Mindanao area. When it is fully approved, the people you pick get a copy of the R47."
           persistent-hint
+        />
+        <CopyRecipientPicker
+          v-if="form.isVismin"
+          v-model="form.visminRecipientUserIds"
+          :known="visminRecipients"
+          :error-messages="attempted && copyError ? [copyError] : undefined"
+          class="mt-4"
         />
       </v-col>
     </v-row>

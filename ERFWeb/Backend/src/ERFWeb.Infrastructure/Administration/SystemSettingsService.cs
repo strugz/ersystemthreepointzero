@@ -237,14 +237,14 @@ public sealed class SystemSettingsService(
             incoming[SystemSettingKeys.SupportConcernRouting] = SupportConcernRoutingJson.Serialize(routing);
         }
 
-        // And one that predates the VISMIN copy. Every recipient must be an existing account.
+        // And one that predates the VISMIN copy. Every employee listed must be an existing account.
         if (request.VisminCopy is { } visminCopy)
         {
             var copy = VisminCopyRules.Normalize(visminCopy);
-            var ids = copy.RecipientUserIds;
+            var ids = copy.SenderUserIds;
             if (ids.Count > 0 && await db.Users.CountAsync(u => ids.Contains(u.Id), ct) != ids.Count)
             {
-                throw new ValidationException("visminCopy.recipientUserIds", "A recipient's account no longer exists; pick another.");
+                throw new ValidationException("visminCopy.senderUserIds", "An employee's account no longer exists; pick another.");
             }
 
             incoming[SystemSettingKeys.VisminCopy] = VisminCopyJson.Serialize(copy);

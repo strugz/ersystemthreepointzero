@@ -14,8 +14,8 @@ export const HELP_VIDEOS: Record<HelpVideoKey, { title: string; url: string; hd:
   },
   filing: {
     title: 'Filing a report',
-    url: `${import.meta.env.BASE_URL}help/erfweb-filing-guide.mp4?v=6`,
-    hd: { url: `${import.meta.env.BASE_URL}help/erfweb-filing-guide-hd.mp4?v=5`, size: '16.7 MB' },
+    url: `${import.meta.env.BASE_URL}help/erfweb-filing-guide.mp4?v=7`,
+    hd: { url: `${import.meta.env.BASE_URL}help/erfweb-filing-guide-hd.mp4?v=6`, size: '17.3 MB' },
   },
   approving: {
     title: 'Approving reports',
@@ -34,8 +34,8 @@ export const HELP_VIDEOS: Record<HelpVideoKey, { title: string; url: string; hd:
   },
   admin: {
     title: 'System Administrator',
-    url: `${import.meta.env.BASE_URL}help/erfweb-admin-guide.mp4?v=5`,
-    hd: { url: `${import.meta.env.BASE_URL}help/erfweb-admin-guide-hd.mp4?v=5`, size: '20.5 MB' },
+    url: `${import.meta.env.BASE_URL}help/erfweb-admin-guide.mp4?v=6`,
+    hd: { url: `${import.meta.env.BASE_URL}help/erfweb-admin-guide-hd.mp4?v=6`, size: '21.4 MB' },
   },
 };
 
@@ -212,7 +212,7 @@ const filingTopics: TopicEntry[] = [
     id: 'report-department',
     group: 'Getting started',
     question: 'I work for more than one department. How do I file a report for the other one?',
-    start: 43.0,
+    start: 46.2,
     answer: [
       "On New report (or Edit on Report details before you file), choose the Department this report is for. That department's approvers sign it.",
       'You see the Department field only when your administrator has allowed it for your account; otherwise every report goes to your own department.',
@@ -221,10 +221,22 @@ const filingTopics: TopicEntry[] = [
     keywords: 'department other department collection approver multi',
   },
   {
+    id: 'report-vismin-copy',
+    group: 'Getting started',
+    question: 'How do I send a copy of my R47 for a VISMIN report?',
+    start: 60.9,
+    answer: [
+      'On New report (or Edit on Report details before you file), turn on VISMIN report, then pick 1 to 10 people under Send the R47 copy to.',
+      'When your report is fully approved, they get a text message and an email with the R47 attached. It is a copy only; your approvers do not change.',
+      'You see the VISMIN report switch only when your administrator has set you up to send copies.',
+    ],
+    keywords: 'vismin visayas mindanao copy r47 send recipients email sms',
+  },
+  {
     id: 'draft',
     group: 'Getting started',
     question: 'What is a draft report?',
-    start: 62.0,
+    start: 90.7,
     answer: [
       'A new report is saved as a draft. You may edit it at any time until you file it.',
       'The ERF reference number is assigned only when the report is filed.',
@@ -235,7 +247,7 @@ const filingTopics: TopicEntry[] = [
     id: 'add-line',
     group: 'Expense lines',
     question: 'How do I add an expense line?',
-    start: 73.3,
+    start: 102.0,
     answer: [
       'Select Add expense line (Add line once the report has lines).',
       'Enter the Date; it must fall within the report period. Leave Local selected, or select Foreign for expenses abroad.',
@@ -248,7 +260,7 @@ const filingTopics: TopicEntry[] = [
     id: 'after-add-line',
     group: 'Expense lines',
     question: 'What do Go to and Stay on mean after Add line?',
-    start: 101.3,
+    start: 129.9,
     answer: [
       'The window stays open for your next expense.',
       'Go to moves the next line to the following day; Stay on keeps the same date.',
@@ -260,7 +272,7 @@ const filingTopics: TopicEntry[] = [
     id: 'same-visit',
     group: 'Expense lines',
     question: 'How do I add another expense from the same visit?',
-    start: 277.4,
+    start: 306.1,
     answer: [
       'After Add line, select Same visit, other expense.',
       'The date, Local or Foreign, Location, Work with, service details and CRM activities are kept.',
@@ -272,7 +284,7 @@ const filingTopics: TopicEntry[] = [
     id: 'from-crm',
     group: 'Expense lines',
     question: 'How do I fill a line from my CRM activities?',
-    start: 293.6,
+    start: 322.3,
     answer: [
       'Before entering any details, select From CRM.',
       'Choose the day, tick each activity the expense covers and select Use activity.',
@@ -286,7 +298,7 @@ const filingTopics: TopicEntry[] = [
     id: 'or-vat-service',
     group: 'Expense lines',
     question: 'Where do I enter the OR number, VAT and service details?',
-    start: 327.5,
+    start: 356.1,
     answer: [
       'Enter the official receipt number in Invoice / OR no.; the VAT amount can be entered only after it.',
       'Under Service details, enter the Instrument, Serial no., Service no. and Remarks. From CRM fills these in for you.',
@@ -297,7 +309,7 @@ const filingTopics: TopicEntry[] = [
     id: 'review-lines',
     group: 'Expense lines',
     question: 'How do I edit or remove a line?',
-    start: 346.8,
+    start: 375.4,
     answer: [
       'Lines appear in the Expense lines card, grouped by date and location, in the order they print on the R47.',
       'Select the pencil icon to edit a line, or the X icon to remove it.',
@@ -308,7 +320,7 @@ const filingTopics: TopicEntry[] = [
     id: 'category-Meals',
     group: 'Expense categories',
     question: 'What do I need for a Meals line?',
-    start: 85.6,
+    start: 114.2,
     answer: [
       'Select each meal you took that day (Breakfast, Lunch, Dinner, OT Meal). The amount comes from your approved rates.',
       'Enter the Location and the colleagues under Work with.',
@@ -321,7 +333,7 @@ const filingTopics: TopicEntry[] = [
     id: 'category-Transportation',
     group: 'Expense categories',
     question: 'What do I need for a Transportation line?',
-    start: 115.3,
+    start: 143.9,
     answer: [
       'Under Fare legs, select the Mode (for example Grab), then enter From, To and the Fare for each ride.',
       'Select Use as amount to copy the legs total into Amount.',
@@ -332,7 +344,7 @@ const filingTopics: TopicEntry[] = [
     id: 'category-Toll',
     group: 'Expense categories',
     question: 'What do I need for a Toll line?',
-    start: 130.3,
+    start: 158.9,
     answer: [
       'Enter the Location; a Toll line needs it.',
       'Under Toll legs, add one leg per toll trip: pick the Expressway, then the Entry and the Exit, and check the Toll.',
@@ -345,7 +357,7 @@ const filingTopics: TopicEntry[] = [
     id: 'toll-matrix',
     group: 'Expense categories',
     question: 'Why is the Toll filled in, with a red notice?',
-    start: 130.3,
+    start: 158.9,
     answer: [
       'When the route is in the toll matrix, ERFWeb fills in its toll and shows it in red under the leg.',
       'The matrix can be out of date: if your SOA (statement of account) shows a different toll, type the SOA amount.',
@@ -356,7 +368,7 @@ const filingTopics: TopicEntry[] = [
     id: 'toll-receipts',
     group: 'Expense categories',
     question: 'Where do I put the toll receipt numbers?',
-    start: 155.3,
+    start: 183.9,
     answer: [
       "Type each trip's receipt number in that trip's Invoice / OR no.",
       "Leave the line's Invoice / OR no. under Amount empty; it turns grey once a trip has its own receipt.",
@@ -368,7 +380,7 @@ const filingTopics: TopicEntry[] = [
     id: 'toll-return-trip',
     group: 'Expense categories',
     question: 'How do I add the way back or another toll trip?',
-    start: 155.3,
+    start: 183.9,
     answer: [
       'Return trip adds the way back right after the trip: Entry and Exit swapped, same toll, its own receipt number to type.',
       'Add leg starts a different trip on the same expressway. Swap turns a trip around.',
@@ -379,7 +391,7 @@ const filingTopics: TopicEntry[] = [
     id: 'category-Parking',
     group: 'Expense categories',
     question: 'What do I need for a Parking line?',
-    start: 277.4,
+    start: 306.1,
     answer: [
       'Enter where you parked in Particulars and Location, and the Amount.',
       'If you have an official receipt, enter its Invoice / OR no. and the VAT amount.',
@@ -391,7 +403,7 @@ const filingTopics: TopicEntry[] = [
     id: 'category-Lodging',
     group: 'Expense categories',
     question: 'What do I need for a Lodging line?',
-    start: 185.6,
+    start: 214.2,
     answer: [
       'Enter the amount Per night and the number of Nights.',
       'The amount per night cannot exceed your allowed lodging rate.',
@@ -403,7 +415,7 @@ const filingTopics: TopicEntry[] = [
     id: 'category-Gas',
     group: 'Expense categories',
     question: 'What do I need for a Gas line?',
-    start: 202.8,
+    start: 231.4,
     answer: [
       'For fuel for your company-issued vehicle.',
       'Select the Reason from the list, then enter the Vehicle model and Plate no. ERFWeb builds the Particulars from them.',
@@ -415,7 +427,7 @@ const filingTopics: TopicEntry[] = [
     id: 'category-VehicleEmergency',
     group: 'Expense categories',
     question: 'What do I need for a Vehicle emergency purchase line?',
-    start: 221.3,
+    start: 250.0,
     answer: [
       'For an urgent repair or purchase for your company-issued vehicle.',
       'Select the Reason (for example Flat tire or Battery replacement), then enter the Vehicle model and Plate no.',
@@ -426,7 +438,7 @@ const filingTopics: TopicEntry[] = [
     id: 'category-Representation',
     group: 'Expense categories',
     question: 'What do I need for a Representation line?',
-    start: 233.6,
+    start: 262.3,
     answer: [
       'For meals with clients.',
       'Attach the food or meal receipt first: select Upload in the yellow notice. Add line stays unavailable until it is attached.',
@@ -437,7 +449,7 @@ const filingTopics: TopicEntry[] = [
     id: 'category-Sponsorship',
     group: 'Expense categories',
     question: 'What do I need for a Sponsorship line?',
-    start: 244.0,
+    start: 272.6,
     answer: ['Attach the approved Activity Request Form first: select Upload in the yellow notice.'],
     keywords: 'sponsorship activity request form arf',
   },
@@ -445,7 +457,7 @@ const filingTopics: TopicEntry[] = [
     id: 'category-Demo',
     group: 'Expense categories',
     question: 'What do I need for a Demo line?',
-    start: 251.3,
+    start: 280.0,
     answer: [
       'Attach the ISO-registered attendance sheet (form R94) first: select Upload in the yellow notice.',
       'ERFWeb checks the file for the form code; for a photo or scan it asks you to confirm.',
@@ -456,7 +468,7 @@ const filingTopics: TopicEntry[] = [
     id: 'category-Others',
     group: 'Expense categories',
     question: 'When do I use Others?',
-    start: 265.7,
+    start: 294.3,
     answer: [
       'For a work expense that fits no other category, such as a courier fee.',
       'Describe it clearly in Particulars. No document is required.',
@@ -467,7 +479,7 @@ const filingTopics: TopicEntry[] = [
     id: 'cash-advance',
     group: 'Cash advance and receipts',
     question: 'How do I record a cash advance?',
-    start: 359.9,
+    start: 388.6,
     answer: [
       'For a Liquidation of Cash Advance only.',
       'Under Cash advance received, select Add advance. Enter the Date, Amount, Reference document (for example Check Voucher) and Ref. no.',
@@ -479,7 +491,7 @@ const filingTopics: TopicEntry[] = [
     id: 'totals',
     group: 'Cash advance and receipts',
     question: 'Who is the balance due to?',
-    start: 376.3,
+    start: 404.9,
     answer: ['The top of the report shows the total expenses, the cash advance and to whom the balance is due (you or MDMPI).'],
     keywords: 'balance due total',
   },
@@ -487,7 +499,7 @@ const filingTopics: TopicEntry[] = [
     id: 'receipts',
     group: 'Cash advance and receipts',
     question: 'How do I attach receipts?',
-    start: 383.3,
+    start: 411.9,
     answer: [
       'In the Receipts card, select what the file is, then drop the file or tap to choose (JPEG, PNG or PDF).',
       'Keep the original receipts; Finance still needs them.',
@@ -498,7 +510,7 @@ const filingTopics: TopicEntry[] = [
     id: 'checklist',
     group: 'Filing',
     question: 'What must be complete before I file?',
-    start: 397.3,
+    start: 425.9,
     answer: [
       'Review the Before you file checklist and resolve any item that is not checked. The signature item is optional.',
       'The checklist also shows the day Finance credits your report if it is fully approved by the cutoff (see Next Finance credit on your Dashboard).',
@@ -509,7 +521,7 @@ const filingTopics: TopicEntry[] = [
     id: 'file-report',
     group: 'Filing',
     question: 'How do I file the report?',
-    start: 413.5,
+    start: 442.1,
     answer: [
       'Select File report. ERFWeb shows the total and the approver.',
       'Select File report again to submit it. Once filed, the expenses can no longer be changed.',
@@ -520,7 +532,7 @@ const filingTopics: TopicEntry[] = [
     id: 'after-filing',
     group: 'Filing',
     question: 'What happens after I file?',
-    start: 426.3,
+    start: 454.9,
     answer: [
       'The report appears under My reports with its ERF reference number and the status For Approval.',
       'ERFWeb notifies you by text message and email when it is approved or returned.',
@@ -531,7 +543,7 @@ const filingTopics: TopicEntry[] = [
     id: 'credit-schedule',
     group: 'Filing',
     question: 'When does Finance credit my report?',
-    start: 440.3,
+    start: 468.9,
     answer: [
       'Finance credits approved reports once a week. A report fully approved by the cutoff is credited on that week\'s credit day; approved later, the week after.',
       'The Next Finance credit card on your Dashboard shows the cutoff and the credit day; See schedule lists the next weeks. In a week with a holiday, Finance may set an earlier cutoff, and the card shows its note.',
@@ -543,7 +555,7 @@ const filingTopics: TopicEntry[] = [
     id: 'help-report-problem',
     group: 'Getting help',
     question: 'How do I report a problem to IMS?',
-    start: 465.2,
+    start: 493.8,
     answer: [
       'On the page with the problem, select Report a problem (the speech bubble at the top). ERFWeb takes a picture of the page and opens the Contact IMS window with it attached.',
       'Choose what it is about, enter a subject and describe what happened, then select Send to IMS. You can add up to 3 pictures with Add image or Ctrl+V; they go only to IMS by email and are not kept in ERFWeb.',
@@ -554,7 +566,7 @@ const filingTopics: TopicEntry[] = [
     id: 'help-concerns',
     group: 'Getting help',
     question: 'Where do I see the answer from IMS?',
-    start: 511.0,
+    start: 539.7,
     answer: ['Open Concerns in the menu (on a phone, under More). Open a concern to read the replies and add details. You also get a text and an email when IMS replies.'],
     keywords: 'concerns reply ims answer follow up',
   },
@@ -1219,10 +1231,22 @@ const adminTopics: TopicEntry[] = [
     keywords: 'contact ims concerns recipients sms email support',
   },
   {
+    id: 'admin-vismin-copy',
+    group: 'Rules',
+    question: 'Who can send a VISMIN copy, and how do I turn it off?',
+    start: 534.7,
+    answer: [
+      'Rules, Notifications and sign-in tab, VISMIN copy: turn on Send the VISMIN copy and add the Employees who can send a copy. Pick a Department first to shorten the list, then select Save rules.',
+      'Those employees see VISMIN report in Report details and pick who receives the R47 after full approval.',
+      'While it is off, no one sees the switch and no copy is sent.',
+    ],
+    keywords: 'vismin copy recipients employees department on off r47',
+  },
+  {
     id: 'admin-r47-designer',
     group: 'R47 designer',
     question: 'How do I change the R47 layout?',
-    start: 542.4,
+    start: 575.7,
     answer: ['Open the R47 designer from the R47 tab. Set sizes in each section or drag a divider, select Preview PDF to check, then Save layout. Reset to standard brings back the original.'],
     keywords: 'r47 designer layout preview',
   },
@@ -1230,7 +1254,7 @@ const adminTopics: TopicEntry[] = [
     id: 'admin-audit',
     group: 'Audit log',
     question: 'Where do I see who changed what?',
-    start: 577.8,
+    start: 611.2,
     answer: ['Open Audit. Filter by event and dates or show administration only, and expand a row for details. Entries cannot be changed.'],
     keywords: 'audit log history changes',
   },
@@ -1238,7 +1262,7 @@ const adminTopics: TopicEntry[] = [
     id: 'admin-answer-concern',
     group: 'Concerns',
     question: 'Can I answer or close a concern?',
-    start: 590.2,
+    start: 623.6,
     answer: ['Open Concerns: the Open and Closed tabs list every concern, and as System Administrator you only view them (no reply box, no Close concern). To answer, add your account as a recipient under Contact IMS (concerns) on the Rules page; a recipient types an answer and selects Send reply, then Close concern when it is resolved, and any text in the box goes to the sender as the closing note.'],
     keywords: 'concerns answer reply close ims',
   },

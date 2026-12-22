@@ -13,9 +13,12 @@ const saving = ref(false);
 
 // Only an account allowed to charge other departments gets more than one; a failed load leaves the main department.
 const departments = ref<ReportDepartmentOption[]>([]);
+const canSendVisminCopy = ref(false);
 onMounted(async () => {
   try {
-    departments.value = (await expensesApi.filingReadiness()).departments ?? [];
+    const readiness = await expensesApi.filingReadiness();
+    departments.value = readiness.departments ?? [];
+    canSendVisminCopy.value = readiness.canSendVisminCopy ?? false;
   } catch {
     departments.value = [];
   }
@@ -45,7 +48,7 @@ async function create(input: ReportHeaderInput) {
     <v-card>
       <div class="card-h"><span class="card-t">Report details</span><span class="card-meta">Printed on the R47 header</span></div>
       <div class="pa-5 pt-4">
-        <ReportHeaderForm :saving="saving" :departments="departments" submit-text="Create report" :dirty-hint="false" @submit="create" />
+        <ReportHeaderForm :saving="saving" :departments="departments" :can-send-vismin-copy="canSendVisminCopy" submit-text="Create report" :dirty-hint="false" @submit="create" />
       </div>
     </v-card>
   </AuthenticatedLayout>

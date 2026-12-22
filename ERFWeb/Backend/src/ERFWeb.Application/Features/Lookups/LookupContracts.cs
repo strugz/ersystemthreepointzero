@@ -6,6 +6,9 @@ namespace ERFWeb.Application.Features.Lookups;
 /// <summary>A colleague selectable in the "Work With" picker.</summary>
 public sealed record WorkWithOptionDto(long UserId, string FullName, string? Position, string? Department);
 
+/// <summary>An active account the employee may pick to get the VISMIN copy of a report.</summary>
+public sealed record CopyRecipientOptionDto(long UserId, string FullName, string? Position, string? Department);
+
 /// <summary>
 /// The signed-in employee's configured per-diem / transport rates. <see cref="LodgingRate"/>: per night, from the
 /// rate profile or the Finance rules' flat amount (0 when none is set).
@@ -25,6 +28,7 @@ public sealed record EmployeeRatesDto(
 /// is still ahead (null when the credit schedule is off). A notice only; it never blocks filing.
 /// <see cref="FleetCardGasReasons"/>: the employee has a fleet card and the rule is on, so a Gas line's Reason is one
 /// of these (null otherwise); <see cref="FleetCardOtherReasonAllowed"/>: they may type another one.
+/// <see cref="CanSendVisminCopy"/>: the VISMIN copy is on and lists this employee, so Report details offers it.
 /// </summary>
 public sealed record MyFilingReadinessDto(
     bool HasSignature,
@@ -40,7 +44,8 @@ public sealed record MyFilingReadinessDto(
     string? WorkWithNotice = null,
     IReadOnlyList<string>? FleetCardGasReasons = null,
     bool FleetCardOtherReasonAllowed = false,
-    IReadOnlyList<DepartmentOptionDto>? Departments = null);
+    IReadOnlyList<DepartmentOptionDto>? Departments = null,
+    bool CanSendVisminCopy = false);
 
 /// <summary>A category whose lines need a document of <see cref="DocumentType"/> attached before filing (Finance rules).</summary>
 public sealed record RequiredDocumentDto(ExpenseCategory Category, AttachmentDocumentType DocumentType, string Label);
@@ -68,6 +73,8 @@ public interface ILookupService
     Task<IReadOnlyList<TollRateOptionDto>> TollRatesAsync(CancellationToken ct = default);
     Task<IReadOnlyList<DepartmentOptionDto>> DepartmentsAsync(CancellationToken ct = default);
     Task<IReadOnlyList<WorkWithOptionDto>> WorkWithAsync(string? search, CancellationToken ct = default);
+    /// <summary>Empty for an employee who may not send the VISMIN copy.</summary>
+    Task<IReadOnlyList<CopyRecipientOptionDto>> CopyRecipientsAsync(string? search, CancellationToken ct = default);
     /// <summary><paramref name="departmentId"/> is the report's department; one the employee may not charge to is ignored.</summary>
     Task<EmployeeRatesDto> MyRatesAsync(DateOnly? date = null, long? departmentId = null, CancellationToken ct = default);
 

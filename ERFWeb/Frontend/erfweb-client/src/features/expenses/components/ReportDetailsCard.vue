@@ -9,8 +9,8 @@ import type { ExpenseReportDetail, ReportDepartmentOption, ReportHeaderInput } f
 // Read view of the header in R47-style definition fields; editing happens in a dialog so the
 // document stays calm and the form only appears when asked for.
 const props = withDefaults(
-  defineProps<{ report: ExpenseReportDetail; editable: boolean; saving: boolean; departments?: ReportDepartmentOption[] }>(),
-  { departments: () => [] },
+  defineProps<{ report: ExpenseReportDetail; editable: boolean; saving: boolean; departments?: ReportDepartmentOption[]; canSendVisminCopy?: boolean }>(),
+  { departments: () => [], canSendVisminCopy: false },
 );
 const emit = defineEmits<{ save: [input: ReportHeaderInput] }>();
 const open = defineModel<boolean>('open', { default: false });
@@ -28,7 +28,16 @@ const initial = computed<ReportHeaderInput>(() => ({
   revolvingFundAmount: props.report.revolvingFundAmount,
   departmentId: props.report.departmentId ?? null,
   isVismin: props.report.isVismin ?? false,
+  visminRecipientUserIds: visminRecipients.value.map((p) => p.userId),
 }));
+
+const visminRecipients = computed(() => props.report.visminRecipients ?? []);
+/** Who the VISMIN copy goes to; null when none would be sent. */
+const copyTo = computed(() =>
+  props.report.isVismin && props.report.sendsVisminCopy && visminRecipients.value.length > 0
+    ? visminRecipients.value.map((p) => p.fullName).join(', ')
+    : null,
+);
 
 // A department the account no longer allows stays listed (marked) so the picker can show it and move the report off it.
 const departmentOptions = computed<ReportDepartmentOption[]>(() => {
@@ -58,7 +67,7 @@ const period = computed(() =>
     <div class="card-h">
       <button v-if="compact" type="button" class="details__toggle" :aria-expanded="expanded" @click="expanded = !expanded">
         <span class="card-t">Report details</span>
-        <span v-if="!expanded" class="details__summary">{{ [reportTypeLabel[report.reportType], period, report.isVismin ? 'VISMIN' : null].filter(Boolean).join(' · ') }}</span>
+        <span v-if="!expanded" class="details__summary">{{ [reportTypeLabel[report.reportType], period, copyTo ? 'VISMIN' : null].filter(Boolean).join(' · ') }}</span>
         <v-icon :icon="expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="18" class="details__chev" />
       </button>
       <span v-else class="card-t">Report details</span>
@@ -82,7 +91,7 @@ const period = computed(() =>
         <span class="lbl">Department</span>
         <span class="val" :class="{ muted: !report.departmentName }">{{ report.departmentName ?? 'Not set' }}<span v-if="report.chargedToOtherDepartment" class="text-medium-emphasis"> · other department</span></span>
       </div>
-      <div v-if="report.isVismin" class="field"><span class="lbl">Area</span><span class="val">VISMIN<span class="text-medium-emphasis"> · copy on full approval</span></span></div>
+      <div v-if="copyTo" class="field"><span class="lbl">Area</span><span class="val">VISMIN<span class="text-medium-emphasis"> · copy to {{ copyTo }}</span></span></div>
       <div class="field"><span class="lbl">Balance due to</span><span class="val">{{ dueTo }}<span class="text-medium-emphasis"> · from the figures</span></span></div>
     </div>
 
@@ -93,7 +102,15 @@ const period = computed(() =>
           <v-btn class="press" icon="mdi-close" variant="text" size="small" aria-label="Close" :disabled="saving" @click="open = false" />
         </div>
         <v-card-text class="pt-4">
-          <ReportHeaderForm :initial="initial" :departments="departmentOptions" :saving="saving" submit-text="Save changes" @submit="emit('save', $event)" />
+          <ReportHeaderForm
+            :initial="initial"
+            :departments="departmentOptions"
+            :can-send-vismin-copy="canSendVisminCopy"
+            :vismin-recipients="visminRecipients"
+            :saving="saving"
+            submit-text="Save changes"
+            @submit="emit('save', $event)"
+          />
         </v-card-text>
       </v-card>
     </v-dialog>

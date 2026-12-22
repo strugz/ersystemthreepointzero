@@ -336,7 +336,7 @@ public interface ISystemSettingsService
     /// <summary>Contact IMS (on/off, recipients, limits, office line): saved values, else the defaults (off).</summary>
     Task<SupportConcernRouting> GetSupportConcernRoutingAsync(CancellationToken ct = default);
 
-    /// <summary>Who gets a copy of a fully approved VISMIN report: saved values, else the default (off).</summary>
+    /// <summary>Who may send a copy of a fully approved VISMIN report: saved values, else the default (off).</summary>
     Task<VisminCopy> GetVisminCopyAsync(CancellationToken ct = default);
 }
 

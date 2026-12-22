@@ -1,9 +1,11 @@
 using ERFWeb.Application.Common;
+using ERFWeb.Application.Features.Administration;
 using ERFWeb.Application.Features.Approvals;
 using ERFWeb.Application.Features.Expenses;
 using ERFWeb.Domain;
 using ERFWeb.Domain.Approval;
 using ERFWeb.Domain.Expenses;
+using ERFWeb.Domain.Notifications;
 using ERFWeb.Domain.Scope;
 using ERFWeb.Infrastructure.Persistence;
 using ERFWeb.Infrastructure.Verification;
@@ -15,7 +17,7 @@ namespace ERFWeb.Infrastructure.Expenses;
 /// LINQ read model for the report editor: header + employee, cash advance, active lines with
 /// their meal/transport children, approval steps of the current cycle, and attachment metadata.
 /// </summary>
-public sealed class ExpenseReportDetailLoader(ErfDbContext db, ICurrentUser user, VerificationReader verification, IDelegationLookup delegations, WorkWithMealCheck workWithMeals)
+public sealed class ExpenseReportDetailLoader(ErfDbContext db, ICurrentUser user, VerificationReader verification, IDelegationLookup delegations, WorkWithMealCheck workWithMeals, ISystemSettingsService settings)
 {
     public async Task<ExpenseReportDetailDto> LoadAsync(Guid reportId, CancellationToken ct)
     {
@@ -77,6 +79,18 @@ public sealed class ExpenseReportDetailLoader(ErfDbContext db, ICurrentUser user
             ? await db.Departments.AsNoTracking().Where(d => d.Id == dept).Select(d => d.Name).FirstOrDefaultAsync(ct)
             : null;
 
+        IReadOnlyList<VisminRecipientDto> visminRecipients = [];
+        var sendsVisminCopy = false;
+        if (rep.IsVismin)
+        {
+            visminRecipients = await db.Users.AsNoTracking()
+                .Where(u => rep.VisminRecipientUserIds.Contains(u.Id) && u.IsActive)
+                .OrderBy(u => u.FullName)
+                .Select(u => new VisminRecipientDto(u.Id, u.FullName))
+                .ToListAsync(ct);
+            sendsVisminCopy = VisminCopyRules.CanSend(await settings.GetVisminCopyAsync(ct), rep.EmployeeUserId);
+        }
+
         var isOwner = rep.EmployeeUserId == user.UserId;
         var actingFor = (await delegations.ActingForAsync(ct)).Keys.ToHashSet();
         var review = ApprovalWorkflow.Permissions(rep.Status, workflowSteps, rep.EmployeeUserId, user.UserId, actingFor);
@@ -116,7 +130,9 @@ public sealed class ExpenseReportDetailLoader(ErfDbContext db, ICurrentUser user
             departmentName,
             rep.ChargedDepartmentId is not null,
             rep.IsVismin,
-            rep.CreditDate);
+            rep.CreditDate,
+            visminRecipients,
+            sendsVisminCopy);
     }
 
     public async Task<IReadOnlyList<ExpenseLineDto>> LoadLinesAsync(Guid reportId, CancellationToken ct)

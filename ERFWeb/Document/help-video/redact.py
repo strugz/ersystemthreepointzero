@@ -14,15 +14,11 @@ DST = os.path.join(HERE, "shots_redacted")
 AVATAR = (6, 412, 40, 446)
 NAME_LIST = (590, 9, 656, 31)
 NAME_EDITOR = (467, 9, 532, 31)
-NAME_NEW = (671, 9, 736, 31)
 ROUTE_SIDE = (564, 382, 742, 408)
 ROUTE_BEHIND = [(628, 95, 742, 113), (628, 115, 742, 133)]
 LINE_DIALOG = [AVATAR] + ROUTE_BEHIND
 BOXES = {
     "02-dashboard.jpg": [NAME_LIST, AVATAR, (168, 93, 207, 114)],
-    "03-new-report.jpg": [NAME_NEW, AVATAR],
-    "03b-new-report-type.jpg": [NAME_NEW, AVATAR],
-    "03c-new-report-department.jpg": [NAME_NEW, AVATAR],
     "04-editor.jpg": [NAME_EDITOR, AVATAR, ROUTE_SIDE],
     "05-cash-advance.jpg": [NAME_EDITOR, AVATAR, ROUTE_SIDE],
     "06-line-categories.jpg": LINE_DIALOG,
@@ -156,6 +152,8 @@ BOXES.update({
     # Contact IMS (2026-12-03): recipient accounts on the Rules card, a real sender in the Open list.
     "ad-37b-rules-contact-ims.jpg": [(196, 211, 340, 232), (196, 257, 350, 278)],
     "ad-43-concerns-open.jpg": [(188, 170, 242, 184)],
+    # VISMIN copy (2026-12-22): shot against a fake API with made-up people; only the email domain is real.
+    "ad-37d-rules-vismin-employees.jpg": [(204, 373, 318, 390)],
 })
 
 

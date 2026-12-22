@@ -6,6 +6,7 @@ using ERFWeb.Application.Features.Crm;
 using ERFWeb.Application.Features.Entitlements;
 using ERFWeb.Domain.Administration;
 using ERFWeb.Domain.Expenses;
+using ERFWeb.Domain.Notifications;
 using ERFWeb.Domain.Scope;
 using ERFWeb.Application.Features.Lookups;
 using ERFWeb.Infrastructure.Persistence;
@@ -28,6 +29,7 @@ public sealed class LookupService(
     Entitlements.EntitlementContext calendar) : ILookupService
 {
     private const int MaxWorkWithResults = 50;
+    private const int MaxCopyRecipientResults = 50;
 
     public async Task<IReadOnlyList<WorkWithOptionDto>> WorkWithAsync(string? search, CancellationToken ct = default)
     {
@@ -48,6 +50,33 @@ public sealed class LookupService(
             .OrderBy(x => x.FullName)
             .Take(MaxWorkWithResults)
             .Select(x => new WorkWithOptionDto(x.Id, x.FullName, x.Position, x.Department))
+            .ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<CopyRecipientOptionDto>> CopyRecipientsAsync(string? search, CancellationToken ct = default)
+    {
+        if (!VisminCopyRules.CanSend(await settings.GetVisminCopyAsync(ct), user.UserId))
+        {
+            return [];
+        }
+
+        var users =
+            from u in db.Users.AsNoTracking()
+            where u.IsActive && u.Id != user.UserId
+            join dj in db.Departments.AsNoTracking() on u.DepartmentId equals (long?)dj.Id into ds
+            from d in ds.DefaultIfEmpty()
+            select new { u.Id, u.FullName, u.Position, Department = d != null ? d.Name : null };
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = $"%{search.Trim()}%";
+            users = users.Where(x => EF.Functions.ILike(x.FullName, term));
+        }
+
+        return await users
+            .OrderBy(x => x.FullName)
+            .Take(MaxCopyRecipientResults)
+            .Select(x => new CopyRecipientOptionDto(x.Id, x.FullName, x.Position, x.Department))
             .ToListAsync(ct);
     }
 
@@ -133,13 +162,14 @@ public sealed class LookupService(
         var crmAvailable = crm.IsConfigured && !string.IsNullOrWhiteSpace(account?.CrmEmployeeId);
         var financeRules = await settings.GetFinanceRulesAsync(ct);
         var credit = (await creditSchedule.UpcomingAsync(1, ct)).Weeks.FirstOrDefault();
+        var canSendVisminCopy = VisminCopyRules.CanSend(await settings.GetVisminCopyAsync(ct), user.UserId);
         var documents = CategoryDocumentRules.Required(financeRules)
             .Select(d => new RequiredDocumentDto(d.Category, d.DocumentType, d.Label))
             .ToList();
         return new MyFilingReadinessDto(hasSignature, approvers.Count, approvers, coolingElapsed, coolingEndsAt, routing.Problem, crmAvailable,
             credit, CategoryDocumentRules.Disabled(financeRules), documents,
             WorkWithMealRules.Notice(financeRules), FleetCardRules.ReasonsFor(financeRules, account?.HasFleetCard ?? false),
-            financeRules.FleetCardOtherReasonAllowed, departments);
+            financeRules.FleetCardOtherReasonAllowed, departments, canSendVisminCopy);
     }
 
     private sealed record MyDepartments(long? DepartmentId, bool MultiDepartmentEnabled, List<long> OtherDepartmentIds);

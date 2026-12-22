@@ -105,6 +105,8 @@ public sealed record AttachmentDto(
 /// The full editor model for one report. <see cref="CanEdit"/> is computed server-side. <see cref="DepartmentId"/> is
 /// the report's department (the filed one once filed, else the charged one or the employee's main department);
 /// <see cref="ChargedToOtherDepartment"/> is true when the employee charged it to another department.
+/// <see cref="VisminRecipients"/> are the active accounts picked for the VISMIN copy; <see cref="SendsVisminCopy"/> is
+/// true while the Rules page lets this employee send it.
 /// </summary>
 public sealed record ExpenseReportDetailDto(
     Guid Id,
@@ -141,7 +143,12 @@ public sealed record ExpenseReportDetailDto(
     string? DepartmentName = null,
     bool ChargedToOtherDepartment = false,
     bool IsVismin = false,
-    DateOnly? CreditDate = null);
+    DateOnly? CreditDate = null,
+    IReadOnlyList<VisminRecipientDto>? VisminRecipients = null,
+    bool SendsVisminCopy = false);
+
+/// <summary>Someone picked to get the VISMIN copy of a report.</summary>
+public sealed record VisminRecipientDto(long UserId, string FullName);
 
 /// <summary>What the viewer may do on the report as an approver. Computed by the same rules the actions enforce.</summary>
 public sealed record ReviewActionsDto(bool CanApprove, bool CanReturn, bool CanReject, bool CanOverride, bool CanAdjustLines);
@@ -168,7 +175,8 @@ public sealed record ExpenseReportListQuery : PagedRequest
 /// <summary>
 /// Report header. The ERF reference number is issued by the system on first filing; cash advances are separate rows.
 /// <see cref="DepartmentId"/> charges the report to one of the employee's departments (null: the main one).
-/// <see cref="IsVismin"/> marks it VISMIN, so its full approval is copied to the VISMIN recipients.
+/// <see cref="IsVismin"/> marks it VISMIN, so its full approval is copied to <see cref="VisminRecipientUserIds"/>;
+/// both are ignored when the employee may not send the copy.
 /// </summary>
 public sealed record CreateExpenseReportRequest(
     ReportType ReportType,
@@ -177,11 +185,13 @@ public sealed record CreateExpenseReportRequest(
     DateOnly? DateTo,
     decimal RevolvingFundAmount,
     long? DepartmentId = null,
-    bool IsVismin = false);
+    bool IsVismin = false,
+    IReadOnlyList<long>? VisminRecipientUserIds = null);
 
 /// <summary>
 /// <see cref="DepartmentId"/> null keeps the report's department; the main department's ID charges it there.
-/// <see cref="IsVismin"/> null keeps the VISMIN mark (a client that predates it).
+/// <see cref="IsVismin"/> and <see cref="VisminRecipientUserIds"/> null keep the saved values (a client that predates
+/// them); both are kept as saved when the employee may not send the copy.
 /// </summary>
 public sealed record UpdateExpenseReportRequest(
     ReportType ReportType,
@@ -191,7 +201,8 @@ public sealed record UpdateExpenseReportRequest(
     decimal RevolvingFundAmount,
     uint RowVersion,
     long? DepartmentId = null,
-    bool? IsVismin = null);
+    bool? IsVismin = null,
+    IReadOnlyList<long>? VisminRecipientUserIds = null);
 
 /// <summary>Create or replace one cash advance row. <see cref="RowVersion"/> is required on update.</summary>
 public sealed record SaveCashAdvanceLineRequest(

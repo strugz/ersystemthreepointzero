@@ -761,6 +761,7 @@ const fileLabel = computed(() => (report.value?.status === 'Returned' ? 'Re-file
           :report="report"
           :editable="report.canEdit"
           :departments="readiness?.departments ?? []"
+          :can-send-vismin-copy="readiness?.canSendVisminCopy ?? false"
           :saving="savingHeader"
           @save="saveHeader"
         />

@@ -18,6 +18,23 @@ export interface WhatsNewRelease {
 /** Newest first. */
 export const releases: WhatsNewRelease[] = [
   {
+    version: '0.49.0',
+    date: '2026-12-22',
+    slides: [
+      {
+        icon: 'mdi-email-fast-outline',
+        title: 'You choose who gets the VISMIN copy',
+        text: 'If you may send a copy, Report details shows VISMIN report. Turn it on and pick one or more people under Send the R47 copy to: they get an SMS and an email with the R47 when your report is fully approved. If you do not see the switch, it is not set up for you.',
+      },
+      {
+        icon: 'mdi-toggle-switch-outline',
+        title: 'VISMIN copy: on or off, and for whom',
+        text: 'On Rules, Notifications and sign-in, VISMIN copy now lists the employees who can send a copy (pick a Department to shorten the list); they pick the recipients on each report. While it is off, no one sees the VISMIN report switch and no copy is sent.',
+        roles: ['SystemAdministrator'],
+      },
+    ],
+  },
+  {
     version: '0.48.0',
     date: '2026-12-22',
     slides: [

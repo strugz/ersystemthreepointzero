@@ -98,11 +98,11 @@ Sharp screenshots (1920x1080; every video uses them since 2026-11-26)
   the picture, so read box positions off an 800x450 preview. Close that Chrome when done.
 
 Voice: en-US-AndrewNeural, rate -8%. Video: 1280x720 at 5 fps (H.264 CRF 30), mono AAC 32 kbps;
-about 4.7 MB for the 8:56 filing video, 3.0 MB for the 6:06 approving video and 2.0 MB for the 3:56 Finance video and 1.2 MB for the 2:31 Expense Verifier video, 5.9 MB for the 10:46 System Administrator video, 2.4 MB for the 6:26 intro. Keep them small:
+about 5.0 MB for the 9:24 filing video, 3.0 MB for the 6:06 approving video and 2.0 MB for the 3:56 Finance video and 1.2 MB for the 2:31 Expense Verifier video, 6.2 MB for the 11:19 System Administrator video, 2.4 MB for the 6:26 intro. Keep them small:
 users on slow or mobile links download only what they play.
 HD copy (the HD switch under the Help player, fetched only when picked): 1920x1080 at 5 fps (H.264 CRF 22), mono
-AAC 96 kbps; 16.7 MB filing, 10.2 MB approving, 6.7 MB Finance and
-4.1 MB Expense Verifier, 20.5 MB System Administrator and 6.6 MB intro.
+AAC 96 kbps; 17.3 MB filing, 10.2 MB approving, 6.7 MB Finance and
+4.1 MB Expense Verifier, 21.4 MB System Administrator and 6.6 MB intro.
 
 Test data for the approving video (2026-11-24, kept for the Expense Verifier and Finance videos):
 ERF-2026-000005 (approved), -000006 (waiting Level 2), -000007 (waiting Level 1), purpose "TEST ...
@@ -143,3 +143,8 @@ shot f-14 as the Test Finance account (Credit schedule page with a sample Christ
 live schedule stayed unsaved, Tuesday 12:00 cutoff from the old Rules page). Narration names no weekday, since Finance
 sets it. Filing clips from 29, Finance clips from 6, admin clip 32 and the intro's employee slide were read again;
 topics.ts start times were remapped scene by scene.
+VISMIN copy scenes (2026-12-22, ERS 0.49.0): filing shots 03, 03b and 03c re-taken with the Report period box, new 03d
+(VISMIN report, Send the R47 copy to); new admin shots ad-37c and ad-37d (Rules, VISMIN copy card and its Department
+filter). All were taken on the local SPA against a small fake API with made-up people, so nothing was saved or sent and
+the names need no blur (only the email domain in ad-37d is blurred). Filing clip 02 was read again and clip 04 is new;
+admin clips 39 and 40 are new, and later clips were renumbered, not read again.

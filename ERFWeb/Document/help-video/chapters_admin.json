@@ -195,48 +195,58 @@
   "start": 507.0
  },
  {
+  "scene": "ad-37c-rules-vismin.jpg",
+  "caption": "VISMIN copy",
+  "start": 534.7
+ },
+ {
+  "scene": "ad-37d-rules-vismin-employees.jpg",
+  "caption": "VISMIN copy: find employees by department",
+  "start": 556.9
+ },
+ {
   "scene": "ad-38-rules-signin.jpg",
   "caption": "Account email domains",
-  "start": 534.7
+  "start": 568.1
  },
  {
   "scene": "ad-40-r47-designer-grid.jpg",
   "caption": "R47 designer",
-  "start": 542.4
+  "start": 575.7
  },
  {
   "scene": "ad-39-r47-designer.jpg",
   "caption": "Column widths and sizes",
-  "start": 555.5
+  "start": 588.9
  },
  {
   "scene": "ad-41-r47-preview.jpg",
   "caption": "Preview the R47",
-  "start": 563.2
+  "start": 596.5
  },
  {
   "scene": "ad-42-audit.jpg",
   "caption": "Audit log",
-  "start": 577.8
+  "start": 611.2
  },
  {
   "scene": "ad-43-concerns-open.jpg",
   "caption": "Concerns",
-  "start": 590.2
+  "start": 623.6
  },
  {
   "scene": "ad-44-concern-reply.jpg",
   "caption": "Answer as a recipient",
-  "start": 606.0
+  "start": 639.4
  },
  {
   "scene": "ad-45-concern-thread.jpg",
   "caption": "Close a concern",
-  "start": 626.5
+  "start": 659.8
  },
  {
   "scene": "end",
   "caption": "Thank you",
-  "start": 638.0
+  "start": 671.3
  }
 ]

@@ -17,176 +17,181 @@
  {
   "scene": "03c-new-report-department.jpg",
   "caption": "Step 1: Create the report",
-  "start": 43.0
+  "start": 46.2
+ },
+ {
+  "scene": "03d-new-report-vismin.jpg",
+  "caption": "VISMIN report: send a copy of the R47",
+  "start": 60.9
  },
  {
   "scene": "03b-new-report-type.jpg",
   "caption": "Step 1: Create the report",
-  "start": 57.7
+  "start": 86.4
  },
  {
   "scene": "04-editor.jpg",
   "caption": "Your draft report",
-  "start": 62.0
+  "start": 90.7
  },
  {
   "scene": "06-line-categories.jpg",
   "caption": "Step 2: Add expense lines",
-  "start": 73.3
+  "start": 102.0
  },
  {
   "scene": "07-meals.jpg",
   "caption": "Meals",
-  "start": 85.6
+  "start": 114.2
  },
  {
   "scene": "08-line-added.jpg",
   "caption": "After Add line",
-  "start": 101.3
+  "start": 129.9
  },
  {
   "scene": "09-transport.jpg",
   "caption": "Transportation",
-  "start": 115.3
+  "start": 143.9
  },
  {
   "scene": "20-toll.jpg",
   "caption": "Toll",
-  "start": 130.3
+  "start": 158.9
  },
  {
   "scene": "20b-toll-return.jpg",
   "caption": "Toll: the way back",
-  "start": 155.3
+  "start": 183.9
  },
  {
   "scene": "20c-toll-r47.jpg",
   "caption": "Toll on the R47",
-  "start": 178.0
+  "start": 206.7
  },
  {
   "scene": "21-lodging.jpg",
   "caption": "Lodging",
-  "start": 185.6
+  "start": 214.2
  },
  {
   "scene": "22-gas-reason.jpg",
   "caption": "Gas",
-  "start": 202.8
+  "start": 231.4
  },
  {
   "scene": "23-gas.jpg",
   "caption": "Gas",
-  "start": 209.8
+  "start": 238.5
  },
  {
   "scene": "24-vehicle.jpg",
   "caption": "Vehicle emergency",
-  "start": 221.3
+  "start": 250.0
  },
  {
   "scene": "25-representation.jpg",
   "caption": "Representation",
-  "start": 233.6
+  "start": 262.3
  },
  {
   "scene": "26-sponsorship.jpg",
   "caption": "Sponsorship",
-  "start": 244.0
+  "start": 272.6
  },
  {
   "scene": "27-demo.jpg",
   "caption": "Demo",
-  "start": 251.3
+  "start": 280.0
  },
  {
   "scene": "28-others.jpg",
   "caption": "Others",
-  "start": 265.7
+  "start": 294.3
  },
  {
   "scene": "10-same-visit.jpg",
   "caption": "Same visit, other expense",
-  "start": 277.4
+  "start": 306.1
  },
  {
   "scene": "09b-crm-pick.jpg",
   "caption": "From CRM",
-  "start": 293.6
+  "start": 322.3
  },
  {
   "scene": "09c-crm-filled.jpg",
   "caption": "Line filled from CRM",
-  "start": 313.2
+  "start": 341.9
  },
  {
   "scene": "09d-or-vat-service.jpg",
   "caption": "Invoice / OR no., VAT and Service details",
-  "start": 327.5
+  "start": 356.1
  },
  {
   "scene": "11-lines.jpg",
   "caption": "Review your lines",
-  "start": 346.8
+  "start": 375.4
  },
  {
   "scene": "05-cash-advance.jpg",
   "caption": "Step 3: Record the cash advance (Liquidation only)",
-  "start": 359.9
+  "start": 388.6
  },
  {
   "scene": "11b-totals.jpg",
   "caption": "Totals",
-  "start": 376.3
+  "start": 404.9
  },
  {
   "scene": "13-receipts.jpg",
   "caption": "Step 4: Attach receipts",
-  "start": 383.3
+  "start": 411.9
  },
  {
   "scene": "12-checklist.jpg",
   "caption": "Step 5: Check and send the report",
-  "start": 397.3
+  "start": 425.9
  },
  {
   "scene": "14-file-confirm.jpg",
   "caption": "Step 5: Check and send the report",
-  "start": 413.5
+  "start": 442.1
  },
  {
   "scene": "15-my-reports.jpg",
   "caption": "After filing",
-  "start": 426.3
+  "start": 454.9
  },
  {
   "scene": "15b-next-credit.jpg",
   "caption": "After filing: when Finance credits it",
-  "start": 440.3
+  "start": 468.9
  },
  {
   "scene": "16-report-problem.jpg",
   "caption": "Getting help: Report a problem",
-  "start": 465.2
+  "start": 493.8
  },
  {
   "scene": "17-contact-ims.jpg",
   "caption": "Contact IMS",
-  "start": 481.4
+  "start": 510.0
  },
  {
   "scene": "17b-contact-ims-shots.jpg",
   "caption": "Screenshots",
-  "start": 495.0
+  "start": 523.6
  },
  {
   "scene": "18-concerns.jpg",
   "caption": "Follow your concern",
-  "start": 511.0
+  "start": 539.7
  },
  {
   "scene": "end",
   "caption": "Thank you",
-  "start": 527.6
+  "start": 556.2
  }
 ]

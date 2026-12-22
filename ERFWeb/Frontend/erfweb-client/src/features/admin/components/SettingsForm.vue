@@ -51,7 +51,7 @@ const blank = (): SystemSettingsInput => ({
   financeRules: blankFinanceRules(),
   multiDepartment: { byName: 'DepartmentWins', rates: 'MainDepartment' },
   supportConcerns: blankSupportConcerns(),
-  visminCopy: { enabled: false, recipientUserIds: [] },
+  visminCopy: { enabled: false, senderUserIds: [] },
 });
 
 // Same defaults as the server (Domain SupportConcernRouting.Default): off, no recipients.
@@ -261,7 +261,7 @@ const supportError = computed(() => {
 });
 // Same rule as the server (VisminCopyRules).
 const visminError = computed(() =>
-  form.visminCopy.enabled && form.visminCopy.recipientUserIds.length === 0 ? 'Add at least one recipient before switching the VISMIN copy on.' : null,
+  form.visminCopy.enabled && form.visminCopy.senderUserIds.length === 0 ? 'Add at least one employee before switching the VISMIN copy on.' : null,
 );
 const supportLimitError = computed(() => rangeError(form.supportConcerns.dailyLimitPerUser, { min: 1, max: 20 }, 'concerns'));
 const canSubmit = computed(
@@ -308,7 +308,7 @@ function submit() {
     officePhone: form.supportConcerns.officePhone.trim(),
     officeHours: form.supportConcerns.officeHours.trim(),
   };
-  out.visminCopy = { ...form.visminCopy, recipientUserIds: [...form.visminCopy.recipientUserIds] };
+  out.visminCopy = { ...form.visminCopy, senderUserIds: [...form.visminCopy.senderUserIds] };
   emit('submit', out);
 }
 

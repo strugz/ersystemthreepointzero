@@ -1,7 +1,9 @@
 using ERFWeb.Application.Common;
+using ERFWeb.Application.Features.Administration;
 using ERFWeb.Application.Features.Expenses;
 using ERFWeb.Domain;
 using ERFWeb.Domain.Expenses;
+using ERFWeb.Domain.Notifications;
 using ERFWeb.Domain.Scope;
 using ERFWeb.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +21,7 @@ public sealed class ExpenseReportService(
     ITransactionRunner tx,
     IWorkflowAuditWriter audit,
     ReportEditGate gate,
+    ISystemSettingsService settings,
     ExpenseReportDetailLoader loader) : IExpenseReportService
 {
     private const int MaxPurposeLength = 300;
@@ -108,10 +111,10 @@ public sealed class ExpenseReportService(
                 RevolvingFundAmount = ReportWorkflowRules.UsesRevolvingFund(request.ReportType) ? request.RevolvingFundAmount : 0m,
                 CurrentCycle = 1,
                 ChargedDepartmentId = chargedDepartmentId,
-                IsVismin = request.IsVismin,
                 CreatedAt = now,
                 UpdatedAt = now,
             };
+            await ApplyVisminCopyAsync(report, request.IsVismin, request.VisminRecipientUserIds, token);
             db.ExpenseReports.Add(report);
             await db.SaveChangesAsync(token);
 
@@ -145,7 +148,7 @@ public sealed class ExpenseReportService(
             report.DateFrom = request.DateFrom;
             report.DateTo = request.DateTo;
             report.RevolvingFundAmount = ReportWorkflowRules.UsesRevolvingFund(request.ReportType) ? request.RevolvingFundAmount : 0m;
-            report.IsVismin = request.IsVismin ?? report.IsVismin;
+            await ApplyVisminCopyAsync(report, request.IsVismin, request.VisminRecipientUserIds, token);
 
             // Checked only when it changes, so a report whose department is no longer allowed can still be edited
             // (filing tells the employee to change it).
@@ -175,6 +178,38 @@ public sealed class ExpenseReportService(
             await db.SaveWithConcurrencyAsync(token);
             await audit.WriteAsync(new WorkflowAuditEntry("ReportDeleted", reportId, user.UserId, null), token);
         }, ct);
+
+    /// <summary>
+    /// Sets the VISMIN mark and who gets the copy (null keeps the saved value; 400 for picks that cannot get it).
+    /// Changes nothing while the employee may not send the copy: the SPA hides the choice then.
+    /// </summary>
+    private async Task ApplyVisminCopyAsync(ExpenseReport report, bool? isVismin, IReadOnlyList<long>? recipientUserIds, CancellationToken ct)
+    {
+        if (!VisminCopyRules.CanSend(await settings.GetVisminCopyAsync(ct), user.UserId))
+        {
+            return;
+        }
+
+        report.IsVismin = isVismin ?? report.IsVismin;
+        if (!report.IsVismin)
+        {
+            report.VisminRecipientUserIds = [];
+            return;
+        }
+
+        var ids = (recipientUserIds ?? report.VisminRecipientUserIds).Distinct().ToList();
+        if (VisminCopyRules.RecipientsProblem(user.UserId, ids) is { } problem)
+        {
+            throw new ValidationException("visminRecipientUserIds", problem);
+        }
+
+        if (await db.Users.CountAsync(u => ids.Contains(u.Id) && u.IsActive, ct) != ids.Count)
+        {
+            throw new ValidationException("visminRecipientUserIds", "Someone you picked no longer has an active account; pick another person.");
+        }
+
+        report.VisminRecipientUserIds = ids;
+    }
 
     /// <summary>The stored choice for a requested department: null for the main one; 400 for one the employee may not use.</summary>
     private async Task<long?> ChargedDepartmentAsync(long? departmentId, CancellationToken ct)
