@@ -234,8 +234,12 @@ export interface ExpenseReportDetail {
   departmentName?: string | null;
   /** The employee charged it to one of their other departments, whose signatories approve it. */
   chargedToOtherDepartment?: boolean;
-  /** Marked VISMIN: its full approval is copied to the VISMIN recipients. Absent from an older API. */
+  /** Marked VISMIN: its full approval is copied to `visminRecipients`. Absent from an older API. */
   isVismin?: boolean;
+  /** The active accounts picked for the VISMIN copy. */
+  visminRecipients?: CopyRecipient[] | null;
+  /** The Rules page lets this employee send the VISMIN copy. */
+  sendsVisminCopy?: boolean;
   /** Finance credit day (yyyy-MM-dd) set at full approval from the credit schedule; null before it or while it is off. */
   creditDate?: string | null;
 }
@@ -256,6 +260,19 @@ export interface ReportHeaderInput {
   /** One of the employee's departments; null on create is the main one, on update keeps the current one. */
   departmentId?: number | null;
   isVismin: boolean;
+  /** Who gets the VISMIN copy on full approval. */
+  visminRecipientUserIds: number[];
+}
+
+export interface CopyRecipient {
+  userId: number;
+  fullName: string;
+}
+
+/** An active account the employee may pick to get the VISMIN copy. */
+export interface CopyRecipientOption extends CopyRecipient {
+  position: string | null;
+  department: string | null;
 }
 
 /** A department the employee may charge a report to (main first). */
@@ -347,6 +364,8 @@ export interface FilingReadiness {
   fleetCardOtherReasonAllowed?: boolean;
   /** The departments a report may be charged to, main first; more than one only when the account allows it. */
   departments?: ReportDepartmentOption[] | null;
+  /** The VISMIN copy is on and lists this employee: Report details offers the VISMIN report switch. */
+  canSendVisminCopy?: boolean;
 }
 
 export interface RequiredDocument {

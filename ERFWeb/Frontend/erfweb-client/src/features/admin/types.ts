@@ -550,10 +550,10 @@ export interface SystemSettingsInput {
   visminCopy: VisminCopy;
 }
 
-/** Who gets a copy (SMS and email, R47 attached, no link) when a report marked VISMIN is fully approved. */
+/** Which employees may send a copy (SMS and email, R47 attached, no link) of a fully approved VISMIN report. */
 export interface VisminCopy {
   enabled: boolean;
-  recipientUserIds: number[];
+  senderUserIds: number[];
 }
 
 /** One account that receives Contact IMS concerns, by SMS, email or both, for some or all categories. */

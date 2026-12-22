@@ -18,6 +18,12 @@ public sealed class LookupsController(ILookupService lookups, ICreditScheduleRea
     public async Task<ActionResult<IReadOnlyList<WorkWithOptionDto>>> WorkWith([FromQuery] string? search, CancellationToken ct) =>
         Ok(await lookups.WorkWithAsync(search, ct));
 
+    /// <summary>Active accounts the employee may pick to get the VISMIN copy; empty when they may not send one.</summary>
+    [HttpGet("copy-recipients")]
+    [ProducesResponseType<IReadOnlyList<CopyRecipientOptionDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<CopyRecipientOptionDto>>> CopyRecipients([FromQuery] string? search, CancellationToken ct) =>
+        Ok(await lookups.CopyRecipientsAsync(search, ct));
+
     /// <summary>Active departments for pickers (any signed-in user).</summary>
     [HttpGet("departments")]
     [ProducesResponseType<IReadOnlyList<DepartmentOptionDto>>(StatusCodes.Status200OK)]

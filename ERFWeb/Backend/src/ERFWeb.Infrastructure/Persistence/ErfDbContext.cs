@@ -246,6 +246,7 @@ public class ErfDbContext(DbContextOptions<ErfDbContext> options) : DbContext(op
             e.Property(x => x.CurrentCycle).HasDefaultValue(1);
             e.Property(x => x.CreatedAt).HasDefaultValueSql("now()");
             e.Property(x => x.UpdatedAt).HasDefaultValueSql("now()");
+            e.Property(x => x.VisminRecipientUserIds).HasColumnType("bigint[]");
             e.HasIndex(x => x.ReferenceNo).IsUnique();
             e.HasIndex(x => x.EmployeeUserId);
             e.HasIndex(x => x.Status);

@@ -18,6 +18,20 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-22
 
+- **VISMIN copy: on/off, who may send, and the employee picks who gets it** (not yet committed). The **VISMIN report**
+  switch in Report details used to show even while the VISMIN copy was off. **Rules → Notifications and sign-in →
+  VISMIN copy** now has the on/off switch and **Employees who can send a copy** (up to 200; at least one to switch on),
+  in place of the common recipient list (`Notifications.VisminCopy` `senderUserIds`, Domain `VisminCopyRules.CanSend`).
+  Only a listed employee sees **VISMIN report**, and only while it is on; turning it on asks **Send the R47 copy to**:
+  1 to 10 active accounts (`GET /api/lookups/copy-recipients?search=`, first 50 by name, empty for anyone not listed),
+  saved in `expense_reports.vismin_recipient_user_ids` (script `042`, `SchemaVersion.Required` 42). `my-filing-readiness`
+  returns `canSendVisminCopy`; the report returns `visminRecipients` and `sendsVisminCopy`, and shows **VISMIN · copy to
+  <names>** only while a copy would be sent. On full approval `ApprovalService` sends to the picked people, checking
+  again that the copy is on and the employee is still listed; the claimant, approver and signatories are still left out.
+  A setting saved with the old recipient list reads as off until employees are listed, and reports marked before this
+  have no picks, so they send no copy. `maintenance/delete_users_keep_admin.sql` strips deleted accounts from the new
+  column. What's new slides. API 0.31.0, SPA 0.49.0 (minor); apply `042`, deploy backend, then frontend, then list the
+  employees and switch it on.
 - **Help videos: credit schedule** (PR #131). Filing video: checklist and File report shots re-taken with the
   credit-day notice, and a new **After filing: when Finance credits it** scene (Dashboard **Next Finance credit**, See
   schedule) (8:56, `?v=6`); System Administrator video: the Finance rules scene no longer shows the cutoff (10:46,
@@ -1159,6 +1173,7 @@ psql -d erfweb -f Database/038_expense_report_vismin.sql         # expense_repor
 psql -d erfweb -f Database/039_toll_gates.sql                     # toll gates for Toll legs (106 seeded), Invoice/OR no. per toll leg
 psql -d erfweb -f Database/040_toll_rates.sql                     # Class 1 toll matrix filled in on Toll legs (27 seeded, [VERIFY])
 psql -d erfweb -f Database/041_expense_report_credit_date.sql     # expense_reports.credit_date: Finance credit day set at full approval
+psql -d erfweb -f Database/042_expense_report_vismin_recipients.sql # expense_reports.vismin_recipient_user_ids: who the employee picked for the VISMIN copy
 ```
 
 `Database/mdmpi_app/` holds scripts for **MDMPI.App's database** (`mdmpi_app_db`), not for `erms_db`, and they are
@@ -1645,6 +1660,7 @@ other report's ERF number), and filing checks again (`ReportWorkflowRules.Filing
 | `GET/POST /api/reports/{id}/attachments` · `GET …/{aid}/content` · `DELETE …/{aid}` | Receipt scans (`multipart/form-data`, field `file`, optional `documentType`: the code of an active type on **Master data → Document types**, default `Receipt`, else 400; the list returns `documentTypeName`); stored as `bytea` in `receipt_attachments`, not on disk. The browser shrinks JPEG/PNG photos first (`src/shared/images.ts`: longest side 1600 px, JPEG 80 %, EXIF orientation applied, PDFs untouched, original kept if not smaller). On phones and tablets **Take photo** opens the in-app camera (`AppCameraCapture`) |
 | `POST /api/reports/{id}/file` | File / re-file → `ForApproval`; snapshots the approval route into `approval_steps` |
 | `POST /api/reports/{id}/reopen` | Pull a `ForApproval`/`Approved` report back to `New` (supersedes the cycle) |
+| `GET /api/lookups/copy-recipients` | Active accounts a listed employee may pick for the VISMIN copy |
 | `GET /api/lookups/work-with` · `my-rates` · `my-filing-readiness` | Editor lookups (`crmActivitiesAvailable` turns on **From CRM**) |
 | `GET/PUT /api/lookups/my-vehicle` | The signed-in employee's own saved vehicle (`model`, `plateNo`; both empty clears it; plate saved upper-case); audited `Account.VehicleChanged` without the values |
 | `GET /api/reports/{id}/crm-activities?date=YYYY-MM-DD` (report owner) | The owner's CRM activities on the line's date, every status, Completed first and marked when already claimed (see CRM activities on expense lines) |
@@ -2379,10 +2395,11 @@ steps email their own recipients; see **Verification & queries**. The final appr
 users (subject `<ref> fully approved - for Finance`, key `ReportApproved:finance:{reportId}:{cycle}`), leaving out
 any who are the claimant, the approver or a signatory. Reports approved before that can be sent to Finance as one summary
 from **Rules → Notifications and sign-in → Notify Finance of approved reports** (see the 2026-12-16 change log).
-A report marked **VISMIN report** in Report details also, on final approval, texts and emails the accounts on
-**Rules → Notifications and sign-in → VISMIN copy** (subject `<ref> fully approved - VISMIN copy`, key
+A report marked **VISMIN report** in Report details also, on final approval, texts and emails the people its employee
+picked under **Send the R47 copy to**, while **Rules → Notifications and sign-in → VISMIN copy** is on and lists that
+employee (subject `<ref> fully approved - VISMIN copy`, key
 `ReportApproved:vismin:{reportId}:{cycle}`, R47 attached, no report link), leaving out the claimant, the approver
-and the signatories; it is a copy only and changes no routing (see the 2026-12-21 change log).
+and the signatories; it is a copy only and changes no routing (see the 2026-12-22 change log).
 
 Configure the gitignored `appsettings.json` (template in `appsettings.Example.json`); `Security` is `Auto`,
 `None`, `StartTls` or `SslOnConnect`, and `Username` may be empty for a relay that needs no login:

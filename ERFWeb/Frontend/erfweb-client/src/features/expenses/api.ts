@@ -4,6 +4,7 @@ import type {
   Attachment,
   AttachmentDocumentType,
   CashAdvanceLine,
+  CopyRecipientOption,
   CrmActivityPickList,
   DocumentTypeOption,
   EmployeeRates,
@@ -76,6 +77,8 @@ export const expensesApi = {
     const path = `/lookups/work-with${qs({ search })}`;
     return search ? api.get<WorkWithOption[]>(path) : cachedLookup('work-with', undefined, () => api.get<WorkWithOption[]>(path));
   },
+  /** Active accounts the employee may pick for the VISMIN copy (the first 50 by name). */
+  copyRecipients: (search?: string) => api.get<CopyRecipientOption[]>(`/lookups/copy-recipients${qs({ search })}`),
   /** The rates in force on the date (today when omitted), for the report's department; cached per date and department. */
   myRates: (date?: string, departmentId?: number | null) =>
     cachedLookup('my-rates', `${date ?? ''}|${departmentId ?? ''}`, () =>

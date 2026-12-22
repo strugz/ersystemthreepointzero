@@ -282,12 +282,12 @@ public sealed class ApprovalService(
                     DeliveryKey: $"{auditEvent}:finance:{reportId:N}:{report.CurrentCycle}")
                 : null;
 
-            // A VISMIN report's full approval is copied to the Rules page's VISMIN recipients (R47 attached, no link);
+            // A VISMIN report's full approval is copied to the people its employee picked (R47 attached, no link);
             // the claimant, the approver and the signatories already hear through the notice above.
             WorkflowEventNotification? visminNotice = null;
             if (decision.CompletesApproval && report.IsVismin)
             {
-                var visminIds = VisminCopyRules.RecipientsFor(await settings.GetVisminCopyAsync(token), report.IsVismin)
+                var visminIds = VisminCopyRules.RecipientsFor(await settings.GetVisminCopyAsync(token), report.EmployeeUserId, report.IsVismin, report.VisminRecipientUserIds)
                     .Where(id => id != user.UserId && id != report.EmployeeUserId && steps.All(s => s.ApproverUserId != id))
                     .ToList();
                 if (visminIds.Count > 0)

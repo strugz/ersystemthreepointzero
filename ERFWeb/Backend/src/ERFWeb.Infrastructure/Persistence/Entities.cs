@@ -240,8 +240,11 @@ public class ExpenseReport
     /// <summary>The Finance credit day set at full approval from the credit schedule (script 041).</summary>
     public DateOnly? CreditDate { get; set; }
 
-    /// <summary>Marked VISMIN by the employee; a full approval then copies the Rules page's VISMIN recipients (script 038).</summary>
+    /// <summary>Marked VISMIN by the employee; a full approval then goes as a copy to <see cref="VisminRecipientUserIds"/> (script 038).</summary>
     public bool IsVismin { get; set; }
+
+    /// <summary>The accounts the employee picked to get the VISMIN copy (script 042).</summary>
+    public List<long> VisminRecipientUserIds { get; set; } = [];
 
     public DateTimeOffset? ApprovedAt { get; set; }
     public string? CancelNote { get; set; }
