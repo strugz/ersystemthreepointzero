@@ -152,36 +152,41 @@
  {
   "scene": "14-file-confirm.jpg",
   "caption": "Step 5: Check and send the report",
-  "start": 411.2
+  "start": 413.5
  },
  {
   "scene": "15-my-reports.jpg",
   "caption": "After filing",
-  "start": 424.0
+  "start": 426.3
+ },
+ {
+  "scene": "15b-next-credit.jpg",
+  "caption": "After filing: when Finance credits it",
+  "start": 440.3
  },
  {
   "scene": "16-report-problem.jpg",
   "caption": "Getting help: Report a problem",
-  "start": 438.0
+  "start": 465.2
  },
  {
   "scene": "17-contact-ims.jpg",
   "caption": "Contact IMS",
-  "start": 454.2
+  "start": 481.4
  },
  {
   "scene": "17b-contact-ims-shots.jpg",
   "caption": "Screenshots",
-  "start": 467.8
+  "start": 495.0
  },
  {
   "scene": "18-concerns.jpg",
   "caption": "Follow your concern",
-  "start": 483.9
+  "start": 511.0
  },
  {
   "scene": "end",
   "caption": "Thank you",
-  "start": 500.4
+  "start": 527.6
  }
 ]

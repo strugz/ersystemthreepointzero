@@ -93,13 +93,17 @@ SCENES = [
      "Keep the original receipts, as Finance still requires them."),
     ("12-checklist.jpg", "Step 5: Check and send the report",
      "Before filing, review the Before you file checklist and resolve any item that is not checked. The signature item is optional. "
-     "The checklist also shows the Friday on which your report will be processed."),
+     "The checklist also shows the day Finance credits your report, if your approvers fully approve it by the cutoff."),
     ("14-file-confirm.jpg", "Step 5: Check and send the report",
      "When you are ready, select File report. ERFWeb displays the total and the approver. "
      "Select File report to submit it. Once filed, the expenses can no longer be changed."),
     ("15-my-reports.jpg", "After filing",
      "Your reports are listed under My reports. A filed report shows its ERF reference number and the status For Approval. "
      "ERFWeb notifies you by text message and email when the report is approved or returned."),
+    ("15b-next-credit.jpg", "After filing: when Finance credits it",
+     "Finance credits approved reports once a week. The Next Finance credit card on your Dashboard shows the cutoff and the credit day: "
+     "a report fully approved by the cutoff is credited on that week's credit day; approved later, the week after. "
+     "Select See schedule to see the next weeks. In a week with a holiday, Finance may set an earlier cutoff, and the card shows its note."),
     ("16-report-problem.jpg", "Getting help: Report a problem",
      "If something does not work, or you are not sure what to do, contact IMS from inside ERFWeb. "
      "On the page where the problem is, select Report a problem, the speech bubble at the top of the page. "

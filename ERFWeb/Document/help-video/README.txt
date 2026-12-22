@@ -98,11 +98,11 @@ Sharp screenshots (1920x1080; every video uses them since 2026-11-26)
   the picture, so read box positions off an 800x450 preview. Close that Chrome when done.
 
 Voice: en-US-AndrewNeural, rate -8%. Video: 1280x720 at 5 fps (H.264 CRF 30), mono AAC 32 kbps;
-about 4.6 MB for the 8:29 filing video, 3.0 MB for the 6:06 approving video and 1.8 MB for the 3:26 Finance video and 1.2 MB for the 2:31 Expense Verifier video, 5.9 MB for the 10:47 System Administrator video, 2.4 MB for the 6:26 intro. Keep them small:
+about 4.7 MB for the 8:56 filing video, 3.0 MB for the 6:06 approving video and 2.0 MB for the 3:56 Finance video and 1.2 MB for the 2:31 Expense Verifier video, 5.9 MB for the 10:46 System Administrator video, 2.4 MB for the 6:26 intro. Keep them small:
 users on slow or mobile links download only what they play.
 HD copy (the HD switch under the Help player, fetched only when picked): 1920x1080 at 5 fps (H.264 CRF 22), mono
-AAC 96 kbps; 16.1 MB filing, 10.2 MB approving, 6.0 MB Finance and
-4.1 MB Expense Verifier, 20.6 MB System Administrator and 6.6 MB intro.
+AAC 96 kbps; 16.7 MB filing, 10.2 MB approving, 6.7 MB Finance and
+4.1 MB Expense Verifier, 20.5 MB System Administrator and 6.6 MB intro.
 
 Test data for the approving video (2026-11-24, kept for the Expense Verifier and Finance videos):
 ERF-2026-000005 (approved), -000006 (waiting Level 2), -000007 (waiting Level 1), purpose "TEST ...
@@ -136,3 +136,10 @@ again, so all filing and admin chapter times moved a little; the topics in topic
 The Rules card shows the real recipient names and the Open list a real sender, both blurred in redact.py. Delete the
 concern afterwards with Database/maintenance/delete_support_concerns.sql (target reference, SUP-2026-000003).
 The intro's Need help? slide now names Report a problem; Document/ERS Introduction.mp4 was copied again.
+Credit schedule scenes (2026-12-22, ERS 0.48.0, live site, dark theme): filing shots 12 (checklist) and 14 (File report
+dialog, cancelled) on test.employee's existing draft ERF-2026-000042 (left a draft, nothing filed), new 15b (Dashboard
+Next Finance credit card, See schedule open); admin shot ad-29 (Rules, Finance rules card, nothing saved); new Finance
+shot f-14 as the Test Finance account (Credit schedule page with a sample Christmas Day holiday week typed in and not saved; the
+live schedule stayed unsaved, Tuesday 12:00 cutoff from the old Rules page). Narration names no weekday, since Finance
+sets it. Filing clips from 29, Finance clips from 6, admin clip 32 and the intro's employee slide were read again;
+topics.ts start times were remapped scene by scene.

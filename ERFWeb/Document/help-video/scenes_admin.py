@@ -97,9 +97,9 @@ SCENES = [
     ("ad-28-rules-filing.jpg", "Rules: filing",
      "On the Filing and Finance tab, set how old an expense may be, the amount above which a receipt is required, "
      "and the cooling period before a new account can file."),
-    ("ad-29-rules-cutoff.jpg", "Finance rules: cutoff and documents",
-     "The Finance rules set the weekly processing cutoff, and whether a late report is only noticed or also flagged for Finance. "
-     "They also switch Sponsorship and Demo on or off and set the documents they need, such as the attendance sheet form code."),
+    ("ad-29-rules-cutoff.jpg", "Finance rules: documents",
+     "The Finance rules switch Sponsorship and Demo on or off and set the documents they need, such as the attendance sheet form code. "
+     "The weekly credit schedule is not set here: Finance sets it on its own Credit schedule page."),
     ("ad-31-rules-lodging.jpg", "Finance rules: lodging, gas and vehicle",
      "Lodging takes its rate from the rate profile or a flat amount, can refuse a higher amount per night, and can require the hotel receipt. "
      "Gas and vehicle emergency purchases can be checked by an Expense Verifier, by a document, or both."),

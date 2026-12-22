@@ -126,7 +126,7 @@ SCENES = [
         "Record each expense as a separate line: the date, the category, and the amount. E R S applies your rates.",
         "For a client visit, pick the activity from CRM, and the line is filled in for you.",
         "Scan or photograph every receipt and upload it. Keep the originals: you will hand them to Finance.",
-        "The Before you file checklist shows anything still missing, and the Friday on which your report will be processed.",
+        "The Before you file checklist shows anything still missing, and when Finance credits your report if it is approved in time.",
         "Then file the report. Your Level 1 signatory is told at once, and you get a text and an email when it is approved or returned.",
     ], {"hold": 3.0}),
     ("slide:signatory", "Signatories", [

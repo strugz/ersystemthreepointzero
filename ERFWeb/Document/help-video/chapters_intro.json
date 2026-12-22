@@ -32,36 +32,36 @@
  {
   "scene": "slide:signatory",
   "caption": "Signatories",
-  "start": 182.3
+  "start": 182.8
  },
  {
   "scene": "slide:verifier",
   "caption": "Expense Verifier",
-  "start": 221.6
+  "start": 222.0
  },
  {
   "scene": "slide:finance",
   "caption": "Finance",
-  "start": 247.9
+  "start": 248.4
  },
  {
   "scene": "slide:admin",
   "caption": "System Administrator",
-  "start": 283.3
+  "start": 283.8
  },
  {
   "scene": "slide:paper",
   "caption": "Your paper is still needed",
-  "start": 303.7
+  "start": 304.2
  },
  {
   "scene": "slide:help",
   "caption": "Need help?",
-  "start": 347.2
+  "start": 347.6
  },
  {
   "scene": "end",
   "caption": "Reimbursed without delay",
-  "start": 381.1
+  "start": 381.5
  }
 ]

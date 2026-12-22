@@ -18,6 +18,11 @@ SCENES = [
     ("f-12-clear.jpg", "Clear for payment",
      "Select Clear for payment, add a remark if needed, and confirm. Clearing is final: the report leaves the queue "
      "and is shown only when Include cleared is on."),
+    ("f-14-credit-schedule.jpg", "Credit schedule",
+     "Finance sets the weekly credit schedule. On Credit schedule, choose the credit day, and the approval cutoff day and time. "
+     "A report fully approved before the cutoff is credited that week; approved later, the week after. "
+     "For a week with a holiday, select Add holiday week, and set an earlier last approval date and time, with a note for employees. "
+     "Select Save schedule. Employees see it on their Dashboard, and each fully approved report shows its credit day in the queue."),
     ("f-04-report.jpg", "Open the report",
      "Select a report to open it. You see the totals, the report details, the expense lines and the receipts the employee uploaded."),
     ("f-05-verification-card.jpg", "Ask for a line to be verified",
