@@ -16,6 +16,15 @@ See the root `AGENTS.md` and `CLAUDE.md` and the project documentation for the f
 Newest first. Every change to ERFWeb adds a line here and updates the matching section below (and the ERFWeb
 section of the root `CLAUDE.md`) in the same change.
 
+### 2026-12-22
+
+- **Approved-form notice on uploads** (not yet committed). When **Receipts → This file is a** is a form (Activity
+  Request Form, ISO attendance sheet, Job Order (JO), PR Form), the upload card shows an amber notice: upload the
+  approved form only, already signed by the approver, since the Expense Verifier does not check form approvals again.
+  Notice only, nothing is blocked or stored; the form list is fixed in the SPA (`isApprovedForm` in
+  `features/expenses/labels.ts`), so types added on **Master data → Document types** get no notice (user's decision).
+  What's new slide. Frontend only, SPA 0.46.2 (patch).
+
 ### 2026-12-21
 
 - **Guides and Help videos cover toll legs** (PR #124). Employee Filing Guide: the Toll row of the category
@@ -1632,7 +1641,8 @@ Representation. When uploading under **Receipts** the employee picks what the fi
 types on **Master data → Document types**, script `035`: built in are Receipt, Activity Request Form, ISO attendance
 sheet, Food receipt, Lodging receipt, Gas receipt, Vehicle purchase receipt and Job Order (JO), which the rules below
 check, so their code is fixed and they stay active; PR Form and any type the System Administrator adds are labels
-only, nothing requires them); the field is the top row of the upload card and opens a
+only, nothing requires them; a form type (Activity Request Form, ISO attendance sheet, Job Order, PR Form) shows an
+amber notice to upload only the approved, signed form); the field is the top row of the upload card and opens a
 bottom sheet on phones and tablets, a menu on desktop, each type with an icon and its hint; `documentType` (the code) in the upload form, stored in `receipt_attachments.document_type`, NULL for older files = Receipt).
 The document comes first: choosing Sponsorship or Demo in the line dialog shows an amber note with **Upload** until
 the report has that document, **Save** stays off, and the server refuses the line (400 on `category`). Filing checks
