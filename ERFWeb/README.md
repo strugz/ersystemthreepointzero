@@ -18,6 +18,11 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-22
 
+- **Employee Filing Guide: credit schedule** (not yet committed). `Document/ERFWeb Employee Filing Guide.docx` gets a
+  **Credit day** term, the checklist row **Credited … if fully approved by …** (was "Processed on Friday") and a
+  **When Finance credits your report** part under After filing (cutoff on full approval, Dashboard **Next Finance
+  credit** card and **See schedule**, holiday weeks, the report's **Credit day**). No screenshot yet (the card is not
+  deployed). Word and PDF exported. Docs only, no version change.
 - **Finance credit schedule** (PR #129). Finance, not the System Administrator, owns the weekly cutoff:
   new **Credit schedule** page (`/credit-schedule`, Finance only; `GET`/`PUT /api/finance/credit-schedule`,
   `CreditScheduleController`, `CreditScheduleService`) sets the credit day (default Friday), the approval cutoff
