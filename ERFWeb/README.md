@@ -18,7 +18,14 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-22
 
-- **Approved-form notice on uploads** (not yet committed). When **Receipts → This file is a** is a form (Activity
+- **Verification findings reach the employee and Finance, with details** (not yet committed). Every finding
+  (Verified, Verified with note, Not verified) now goes by SMS and email to the requester, the claimant and every
+  active Finance user (before: only the requester, plus the claimant when the request closed; automatic Gas and
+  Vehicle emergency purchase requests are raised by the final approver, so Finance never heard). The text names the
+  verifier, the line (category, particulars, date, amount) and quotes the verifier's remarks last, so a shortened SMS
+  loses only the end of the remarks (Domain `VerificationTexts`). No database script. API 0.29.1 (patch); deploy
+  backend only.
+- **Approved-form notice on uploads** (PR #125). When **Receipts → This file is a** is a form (Activity
   Request Form, ISO attendance sheet, Job Order (JO), PR Form), the upload card shows an amber notice: upload the
   approved form only, already signed by the approver, since the Expense Verifier does not check form approvals again.
   Notice only, nothing is blocked or stored; the form list is fixed in the SPA (`isApprovedForm` in
@@ -2173,7 +2180,7 @@ the finding, and Level 2's decision, but not Finance's reason, the verifier's no
 | --- | --- | --- |
 | Finance raises | Claimant; every active Expense Verifier except one who approved the report | Which line is to be verified; clearance is paused |
 | Pick up | Nobody | — |
-| Finding | Finance requester; also the claimant when it closes the request | Completed (verified / with a note), or not verified and going to Level 2 |
+| Finding | Requester (Finance, or the final approver for an automatic request), claimant and every active Finance user | Verifier, the line (category, particulars, date, amount), the finding, the next step when not verified, and the verifier's remarks (`VerificationTexts`) |
 | Finance queries | The Level 2 Signatory queried | Finance's query note |
 | Level 2 decides | Claimant, Finance requester, verifier | Let through, or returned / rejected with Level 2's reason |
 
