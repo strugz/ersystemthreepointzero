@@ -126,6 +126,12 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, roles: ['Finance'] },
   },
   {
+    path: '/credit-schedule',
+    name: 'credit-schedule',
+    component: () => import('@/views/finance/CreditScheduleView.vue'),
+    meta: { requiresAuth: true, roles: ['Finance'] },
+  },
+  {
     path: '/signatures',
     name: 'signature-approvals',
     component: () => import('@/views/finance/SignatureApprovalsView.vue'),

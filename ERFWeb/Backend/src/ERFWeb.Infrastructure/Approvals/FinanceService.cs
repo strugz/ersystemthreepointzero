@@ -275,7 +275,8 @@ public sealed class FinanceService(
             versions.GetValueOrDefault(x.Report.Id),
             open.GetValueOrDefault(x.Report.Id).Open,
             open.GetValueOrDefault(x.Report.Id).NeedsQuery,
-            x.Report.FiledLate)).ToList();
+            x.Report.FiledLate,
+            x.Report.CreditDate)).ToList();
     }
 
     private async Task<(FinanceTracking Tracking, ExpenseReport Report)> LoadForActionAsync(Guid reportId, CancellationToken ct)

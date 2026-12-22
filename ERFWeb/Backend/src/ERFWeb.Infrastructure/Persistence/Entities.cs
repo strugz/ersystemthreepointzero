@@ -234,8 +234,11 @@ public class ExpenseReport
     public int CurrentCycle { get; set; } = 1;
     public DateTimeOffset? FiledAt { get; set; }
 
-    /// <summary>Last filed after the weekly processing cutoff while the Finance rule flags late reports.</summary>
+    /// <summary>Filed after the old weekly cutoff while that rule flagged late reports; no longer set (script 041).</summary>
     public bool FiledLate { get; set; }
+
+    /// <summary>The Finance credit day set at full approval from the credit schedule (script 041).</summary>
+    public DateOnly? CreditDate { get; set; }
 
     /// <summary>Marked VISMIN by the employee; a full approval then copies the Rules page's VISMIN recipients (script 038).</summary>
     public bool IsVismin { get; set; }

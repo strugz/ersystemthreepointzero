@@ -91,6 +91,7 @@ export function useAppNavigation() {
     }
     if (session.hasRole('Finance')) {
       items.push({ title: 'Finance queue', icon: 'mdi-receipt-text-check-outline', to: { name: 'finance-queue' }, exact: false });
+      items.push({ title: 'Credit schedule', icon: 'mdi-calendar-clock', to: { name: 'credit-schedule' }, exact: false });
       items.push({ title: 'Meal claims', icon: 'mdi-silverware-fork-knife', to: { name: 'daily-meal-claims' }, exact: false });
       items.push({ title: 'Signatures', icon: 'mdi-draw-pen', to: { name: 'signature-approvals' }, exact: false });
     }

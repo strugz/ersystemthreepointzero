@@ -1,5 +1,6 @@
 // Mirrors ERFWeb.Application.Features.Expenses contracts. Enums travel as strings.
 import type { VerificationPanel } from '@/features/verification/types';
+import type { CreditWeek } from '@/shared/creditSchedule';
 
 export type ReportType = 'RevolvingFund' | 'CashAdvanceLiquidation' | 'Reimbursement';
 export type ReportStatus = 'New' | 'ForApproval' | 'Returned' | 'Approved' | 'Rejected';
@@ -235,6 +236,8 @@ export interface ExpenseReportDetail {
   chargedToOtherDepartment?: boolean;
   /** Marked VISMIN: its full approval is copied to the VISMIN recipients. Absent from an older API. */
   isVismin?: boolean;
+  /** Finance credit day (yyyy-MM-dd) set at full approval from the credit schedule; null before it or while it is off. */
+  creditDate?: string | null;
 }
 
 export interface FileReportResult {
@@ -330,12 +333,8 @@ export interface FilingReadiness {
   routingProblem: string | null;
   /** The account is linked to the CRM and the server can reach it: the line editor offers CRM activities. */
   crmActivitiesAvailable: boolean;
-  /** The Friday (yyyy-MM-dd) a report filed now is processed in; null when the weekly cutoff is off. */
-  processingDate?: string | null;
-  /** Filing now misses this week's cutoff; the report goes into the next Friday. A notice only. */
-  pastFilingCutoff?: boolean;
-  /** The cutoff, e.g. "Wednesday 12:00 PM". */
-  filingCutoffText?: string | null;
+  /** The nearest Finance credit week whose approval cutoff is ahead; null when the credit schedule is off. A notice only. */
+  nextCredit?: CreditWeek | null;
   /** Categories switched off on the Rules page; hidden in the line dialog. */
   unavailableCategories?: ExpenseCategory[] | null;
   /** Categories whose lines need a document attached before filing. */

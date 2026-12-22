@@ -1,5 +1,6 @@
 // Mirrors the Finance contracts in ERFWeb.Application.Features.Approvals. Enums travel as strings.
 import type { FinanceStatus, ReportType } from '@/features/expenses/types';
+import type { CreditWeek, Weekday } from '@/shared/creditSchedule';
 
 export interface FinanceQueueItem {
   reportId: string;
@@ -28,8 +29,48 @@ export interface FinanceQueueItem {
   openVerifications: number;
   /** A Not verified finding waits for Finance to query Level 2. */
   needsQuery: boolean;
-  /** Filed after the weekly processing cutoff while the Finance rule flags late reports. */
+  /** Filed after the old weekly cutoff while that rule flagged late reports; no longer set. */
   filedLate?: boolean;
+  /** Credit day (yyyy-MM-dd) set at full approval from the credit schedule; null before it or while it is off. */
+  creditDate?: string | null;
+}
+
+/** A holiday week: that week's last approval date and time; the credit day stays. */
+export interface CutoffOverride {
+  creditDate: string;
+  cutoffDate: string;
+  /** "HH:mm" */
+  cutoffTime: string;
+  note: string | null;
+}
+
+/** Finance's weekly credit schedule (Domain CreditSchedule). */
+export interface CreditSchedule {
+  enabled: boolean;
+  creditWeekday: Weekday;
+  /** On or before the credit day, in the same week. */
+  cutoffWeekday: Weekday;
+  /** "HH:mm", Philippine time. */
+  cutoffTime: string;
+  overrides: CutoffOverride[];
+}
+
+export interface CreditScheduleResponse {
+  schedule: CreditSchedule;
+  upcoming: CreditWeek[];
+  /** False while the schedule still comes from the old Rules page cutoff. */
+  isSaved: boolean;
+  updatedAt: string | null;
+  updatedByName: string | null;
+}
+
+/** What every signed-in user sees. */
+export interface CreditScheduleView {
+  enabled: boolean;
+  creditWeekday: Weekday;
+  /** "Wednesday 12:00 PM" */
+  regularCutoffText: string;
+  weeks: CreditWeek[];
 }
 
 export interface FinanceQueueQuery {

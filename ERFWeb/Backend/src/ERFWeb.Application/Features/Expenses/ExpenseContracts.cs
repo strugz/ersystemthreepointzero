@@ -140,7 +140,8 @@ public sealed record ExpenseReportDetailDto(
     long? DepartmentId = null,
     string? DepartmentName = null,
     bool ChargedToOtherDepartment = false,
-    bool IsVismin = false);
+    bool IsVismin = false,
+    DateOnly? CreditDate = null);
 
 /// <summary>What the viewer may do on the report as an approver. Computed by the same rules the actions enforce.</summary>
 public sealed record ReviewActionsDto(bool CanApprove, bool CanReturn, bool CanReject, bool CanOverride, bool CanAdjustLines);

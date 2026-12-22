@@ -471,7 +471,6 @@ export function rulesSectionOf(field: string): RulesSection {
 }
 
 export type CutoffWeekday = 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday';
-export type LateFilingHandling = 'NoticeOnly' | 'FlagForFinance';
 export type LodgingRateBasis = 'RateProfile' | 'Flat';
 /** How Gas and Vehicle emergency purchase lines are verified: a verifier after approval, a document before filing, both, or neither. */
 export type CategoryVerification = 'None' | 'Person' | 'Document' | 'Both';
@@ -480,13 +479,13 @@ export type WorkWithScope = 'MealsOnly' | 'AllExpenses';
 
 /** Finance rules (Rules page, one JSON row on the server). Each rule answers an open Finance question. */
 export interface FinanceRules {
-  /** Show the weekly processing cutoff notice when filing. */
+  /**
+   * The old Rules page cutoff, no longer edited here: Finance owns the credit schedule. Sent back unchanged, since it
+   * is the schedule's starting value until Finance first saves one.
+   */
   cutoffEnabled: boolean;
-  /** Last weekday on which a report still makes this Friday's processing. */
   cutoffWeekday: CutoffWeekday;
-  /** Local time on that weekday, "HH:mm". */
   cutoffTime: string;
-  lateHandling: LateFilingHandling;
   /** Employees may claim Sponsorship; filing needs an Activity Request Form when required. */
   sponsorshipEnabled: boolean;
   sponsorshipRequiresDocument: boolean;

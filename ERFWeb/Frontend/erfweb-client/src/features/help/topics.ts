@@ -501,9 +501,9 @@ const filingTopics: TopicEntry[] = [
     start: 397.3,
     answer: [
       'Review the Before you file checklist and resolve any item that is not checked. The signature item is optional.',
-      'The checklist also shows the Friday on which your report will be processed.',
+      'The checklist also shows the day Finance credits your report if it is fully approved by the cutoff (see Next Finance credit on your Dashboard).',
     ],
-    keywords: 'before you file checklist cutoff friday signature',
+    keywords: 'before you file checklist cutoff friday credit schedule signature',
   },
   {
     id: 'file-report',
@@ -1167,7 +1167,7 @@ const adminTopics: TopicEntry[] = [
     group: 'Workflow rules',
     question: 'Where are the Finance rules?',
     start: 429.8,
-    answer: ['Rules, Filing and Finance tab: weekly cutoff, Sponsorship, Demo and Representation documents, Lodging, Gas and Vehicle emergency, Fleet card and Work With meals.'],
+    answer: ['Rules, Filing and Finance tab: Sponsorship, Demo and Representation documents, Lodging, Gas and Vehicle emergency, Fleet card and Work With meals.'],
     keywords: 'finance rules cutoff lodging gas fleet card work with',
   },
   {

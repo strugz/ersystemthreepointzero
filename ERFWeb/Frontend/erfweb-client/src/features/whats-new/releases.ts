@@ -18,6 +18,23 @@ export interface WhatsNewRelease {
 /** Newest first. */
 export const releases: WhatsNewRelease[] = [
   {
+    version: '0.48.0',
+    date: '2026-12-22',
+    slides: [
+      {
+        icon: 'mdi-calendar-clock',
+        title: 'When Finance credits your ER',
+        text: 'Your Dashboard has a Next Finance credit card: an ER fully approved by the cutoff (usually Wednesday 12:00 PM) is credited that week\'s credit day (usually Friday); approved later, the next week\'s. In a holiday week Finance may set an earlier cutoff, shown on the card. See schedule lists the next weeks. File early so your approvers have time.',
+      },
+      {
+        icon: 'mdi-calendar-edit',
+        title: 'Credit schedule',
+        text: 'Finance now owns the weekly credit schedule: open Credit schedule to set the credit day, the approval cutoff day and time, and holiday weeks with an earlier last approval date and a note for employees. Fully approved ERs show their credit day in the Finance queue.',
+        roles: ['Finance'],
+      },
+    ],
+  },
+  {
     version: '0.47.1',
     date: '2026-12-22',
     slides: [

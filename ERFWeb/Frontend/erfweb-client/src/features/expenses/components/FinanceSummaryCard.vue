@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { formatDateTime } from '@/shared/format';
+import { creditDayText } from '@/shared/creditSchedule';
 import { financeStatusLabel, financeStatusTone } from '../labels';
 import type { FinanceSummary } from '../types';
 
 // Finance receipt tracking for an approved report, as the employee and approvers see it. The default
 // slot takes Finance's own actions on the review page.
-defineProps<{ finance: FinanceSummary }>();
+defineProps<{ finance: FinanceSummary; creditDate?: string | null }>();
 </script>
 
 <template>
@@ -22,6 +23,9 @@ defineProps<{ finance: FinanceSummary }>();
       <v-alert v-if="finance.underVerification" type="warning" variant="tonal" density="compact" icon="mdi-magnify-scan">
         A line is being verified. Finance clears the report once the check is done.
       </v-alert>
+      <div v-if="creditDate" class="fin__credit">
+        <v-icon icon="mdi-calendar-check-outline" size="16" class="mr-1" />Credit day: <strong>{{ creditDayText(creditDate) }}</strong>
+      </div>
       <div v-if="finance.remarks" class="fin__remarks">{{ finance.remarks }}</div>
       <div class="fin__meta">
         <span v-if="finance.receivedAt">Received {{ formatDateTime(finance.receivedAt) }}</span>
@@ -38,6 +42,9 @@ defineProps<{ finance: FinanceSummary }>();
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+.fin__credit {
+  font-size: 13px;
 }
 .fin__remarks {
   font-size: 13px;

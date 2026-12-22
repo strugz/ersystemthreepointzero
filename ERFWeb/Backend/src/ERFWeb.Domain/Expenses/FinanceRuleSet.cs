@@ -2,16 +2,6 @@ using System.Globalization;
 
 namespace ERFWeb.Domain.Expenses;
 
-/// <summary>What happens to a report filed after the weekly processing cutoff.</summary>
-public enum LateFilingHandling
-{
-    /// <summary>The filer is told which Friday the report goes into; nothing else changes.</summary>
-    NoticeOnly,
-
-    /// <summary>As NoticeOnly, and the report is marked late for Finance.</summary>
-    FlagForFinance,
-}
-
 /// <summary>Where the lodging rate comes from (Finance question 5).</summary>
 public enum LodgingRateBasis
 {
@@ -57,16 +47,13 @@ public sealed record FinanceRuleSet
 {
     public static readonly FinanceRuleSet Default = new();
 
-    /// <summary>Show the weekly processing cutoff notice when filing.</summary>
+    // The weekly cutoff the System Administrator set here before Finance owned the credit schedule
+    // (CreditSchedule). Read only as the schedule's starting value until Finance first saves one.
     public bool CutoffEnabled { get; init; } = true;
 
-    /// <summary>Last weekday (Monday to Friday) on which a report still makes this Friday's processing.</summary>
     public DayOfWeek CutoffWeekday { get; init; } = DayOfWeek.Wednesday;
 
-    /// <summary>Local time on <see cref="CutoffWeekday"/>, "HH:mm" (24-hour).</summary>
     public string CutoffTime { get; init; } = "12:00";
-
-    public LateFilingHandling LateHandling { get; init; } = LateFilingHandling.NoticeOnly;
 
     /// <summary>Employees may claim Sponsorship.</summary>
     public bool SponsorshipEnabled { get; init; } = true;
@@ -148,11 +135,6 @@ public static class FinanceRuleSetRules
         if (ParseTime(rules.CutoffTime) is null)
         {
             errors["financeRules.cutoffTime"] = "Enter a time as HH:mm, for example 12:00.";
-        }
-
-        if (!Enum.IsDefined(rules.LateHandling))
-        {
-            errors["financeRules.lateHandling"] = "Choose Notice only or Flag for Finance.";
         }
 
         if (!Enum.IsDefined(rules.LodgingRateBasis))

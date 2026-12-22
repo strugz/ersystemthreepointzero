@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ERFWeb.Application.Common;
 using ERFWeb.Application.Features.Administration;
+using ERFWeb.Application.Features.Approvals;
 using ERFWeb.Application.Features.Crm;
 using ERFWeb.Application.Features.Entitlements;
 using ERFWeb.Domain.Administration;
@@ -23,6 +24,7 @@ public sealed class LookupService(
     ICrmActivityDirectory crm,
     ITransactionRunner tx,
     IWorkflowAuditWriter audit,
+    ICreditScheduleReader creditSchedule,
     Entitlements.EntitlementContext calendar) : ILookupService
 {
     private const int MaxWorkWithResults = 50;
@@ -130,12 +132,12 @@ public sealed class LookupService(
 
         var crmAvailable = crm.IsConfigured && !string.IsNullOrWhiteSpace(account?.CrmEmployeeId);
         var financeRules = await settings.GetFinanceRulesAsync(ct);
-        var cutoff = FilingCutoffRules.Evaluate(clock.UtcNow, calendar.UtcOffset, financeRules);
+        var credit = (await creditSchedule.UpcomingAsync(1, ct)).Weeks.FirstOrDefault();
         var documents = CategoryDocumentRules.Required(financeRules)
             .Select(d => new RequiredDocumentDto(d.Category, d.DocumentType, d.Label))
             .ToList();
         return new MyFilingReadinessDto(hasSignature, approvers.Count, approvers, coolingElapsed, coolingEndsAt, routing.Problem, crmAvailable,
-            cutoff?.ProcessingDate, cutoff?.IsLate ?? false, cutoff?.CutoffText, CategoryDocumentRules.Disabled(financeRules), documents,
+            credit, CategoryDocumentRules.Disabled(financeRules), documents,
             WorkWithMealRules.Notice(financeRules), FleetCardRules.ReasonsFor(financeRules, account?.HasFleetCard ?? false),
             financeRules.FleetCardOtherReasonAllowed, departments);
     }

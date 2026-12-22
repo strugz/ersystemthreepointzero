@@ -127,10 +127,8 @@ public sealed class ReportFilingService(
             // The department's cost center counts this report's spending; snapshotted so a later move does not shift it.
             report.DepartmentId = MultiDepartmentRules.Effective(report.ChargedDepartmentId, employee.DepartmentId);
             report.FiledAt = now;
-
-            // Finance requirement 1: with "Flag for Finance", a report filed after the weekly cutoff is marked late.
-            report.FiledLate = FilingCutoffRules.FlagAsLate(now, calendar.UtcOffset, financeRules);
             report.ApprovedAt = null;
+            report.CreditDate = null;
             report.CancelNote = null;
             report.UpdatedAt = now;
             await db.SaveWithConcurrencyAsync(token);

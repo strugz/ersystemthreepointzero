@@ -33,6 +33,7 @@ public sealed class ApprovalService(
     IApprovalNotifier notifier,
     IDelegationLookup delegations,
     ISystemSettingsService settings,
+    ICreditScheduleReader creditSchedule,
     VerificationReader verificationReader,
     ILogger<ApprovalService> logger) : IApprovalService
 {
@@ -201,6 +202,7 @@ public sealed class ApprovalService(
                 case ReportStatus.Approved:
                     report.Status = ReportStatus.Approved;
                     report.ApprovedAt = now;
+                    report.CreditDate = await creditSchedule.CreditDateForAsync(now, token);
                     db.FinanceTrackings.Add(new FinanceTracking { ReportId = reportId, Status = FinanceStatus.Pending, CreatedAt = now, UpdatedAt = now });
                     break;
                 case ReportStatus.Returned:

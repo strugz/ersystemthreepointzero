@@ -198,7 +198,7 @@ public sealed class ExportRenderer
         }
 
         header.AddRange(["Receipts status", "Remarks", "Received by", "Received", "Cleared by", "Cleared", "Follow-ups", "Last follow-up",
-            "Attachments", "Open verifications", "Filed late"]);
+            "Attachments", "Open verifications", "Filed late", "Credit date"]);
         return new CsvBuilder().Row([.. header]);
     }
 
@@ -212,7 +212,7 @@ public sealed class ExportRenderer
         }
 
         cells.AddRange([FinanceStatusLabel(i.Status), i.Remarks, i.ReceivedByName, Stamp(i.ReceivedAt), i.ClearedByName, Stamp(i.ClearedAt),
-            i.FollowUpCount, Stamp(i.LastFollowUpAt), i.AttachmentCount, i.OpenVerifications, i.FiledLate]);
+            i.FollowUpCount, Stamp(i.LastFollowUpAt), i.AttachmentCount, i.OpenVerifications, i.FiledLate, i.CreditDate]);
         csv.Row([.. cells]);
     }
 

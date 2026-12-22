@@ -1,7 +1,18 @@
 import { api, apiUrl } from '@/shared/api/client';
+import { cachedLookup, invalidateLookups } from '@/shared/api/lookupCache';
 import type { PagedResult } from '@/features/expenses/types';
 import type { ExportFormat } from '@/shared/download';
-import type { FinanceAging, FinanceQueueItem, FinanceQueueQuery, ReceiptStatus, SignatureReviewItem, SignatureReviewStatus } from './types';
+import type {
+  CreditSchedule,
+  CreditScheduleResponse,
+  CreditScheduleView,
+  FinanceAging,
+  FinanceQueueItem,
+  FinanceQueueQuery,
+  ReceiptStatus,
+  SignatureReviewItem,
+  SignatureReviewStatus,
+} from './types';
 
 const f = (id: string) => `/finance/${encodeURIComponent(id)}`;
 
@@ -40,4 +51,15 @@ export const signatureReviewApi = {
   approve: (userId: number, uploadedAt: string) => api.post<SignatureReviewItem>(`/signatures/${userId}/approve`, { uploadedAt }),
   reject: (userId: number, uploadedAt: string, note: string | null) =>
     api.post<SignatureReviewItem>(`/signatures/${userId}/reject`, { uploadedAt, note }),
+};
+
+// Finance's weekly credit schedule: Finance edits it; everyone reads the next weeks (cached like other lookups).
+export const creditScheduleApi = {
+  get: () => api.get<CreditScheduleResponse>('/finance/credit-schedule'),
+  save: async (schedule: CreditSchedule) => {
+    const saved = await api.put<CreditScheduleResponse>('/finance/credit-schedule', schedule);
+    invalidateLookups('credit-schedule');
+    return saved;
+  },
+  upcoming: () => cachedLookup('credit-schedule', undefined, () => api.get<CreditScheduleView>('/lookups/credit-schedule?weeks=8')),
 };

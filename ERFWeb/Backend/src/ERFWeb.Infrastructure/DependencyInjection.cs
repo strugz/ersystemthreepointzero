@@ -102,6 +102,9 @@ public static class DependencyInjection
         services.AddScoped<IDelegationLookup, DelegationLookup>();
         services.AddScoped<IDelegationService, DelegationService>();
         services.AddScoped<IFinanceService, FinanceService>();
+        services.AddScoped<CreditScheduleService>();
+        services.AddScoped<ICreditScheduleService>(sp => sp.GetRequiredService<CreditScheduleService>());
+        services.AddScoped<ICreditScheduleReader>(sp => sp.GetRequiredService<CreditScheduleService>());
         services.AddScoped<VerificationReader>();
         services.AddScoped<IVerificationService, VerificationService>();
 

@@ -1,3 +1,4 @@
+using ERFWeb.Application.Features.Approvals;
 using ERFWeb.Application.Features.Lookups;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,7 @@ namespace ERFWeb.Api.Controllers;
 [Route("api/lookups")]
 [Authorize]
 [Produces("application/json")]
-public sealed class LookupsController(ILookupService lookups) : ControllerBase
+public sealed class LookupsController(ILookupService lookups, ICreditScheduleReader creditSchedule) : ControllerBase
 {
     /// <summary>Colleagues selectable in the "Work With" picker (active users flagged as work-with enabled).</summary>
     [HttpGet("work-with")]
@@ -52,6 +53,12 @@ public sealed class LookupsController(ILookupService lookups) : ControllerBase
     [ProducesResponseType<EmployeeRatesDto>(StatusCodes.Status200OK)]
     public async Task<ActionResult<EmployeeRatesDto>> MyRates([FromQuery] DateOnly? date, [FromQuery] long? departmentId, CancellationToken ct) =>
         Ok(await lookups.MyRatesAsync(date, departmentId, ct));
+
+    /// <summary>Finance's credit schedule: the regular week and the next weeks whose approval cutoff is ahead (any signed-in user).</summary>
+    [HttpGet("credit-schedule")]
+    [ProducesResponseType<CreditScheduleViewDto>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<CreditScheduleViewDto>> CreditSchedule([FromQuery] int weeks, CancellationToken ct) =>
+        Ok(await creditSchedule.UpcomingAsync(weeks == 0 ? 8 : weeks, ct));
 
     /// <summary>Whether the signed-in employee can file: signature on record and approvers configured (for the report's department when given).</summary>
     [HttpGet("my-filing-readiness")]
