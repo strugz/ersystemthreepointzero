@@ -18,6 +18,13 @@ section of the root `CLAUDE.md`) in the same change.
 
 ### 2026-12-22
 
+- **Help videos: credit schedule** (not yet committed). Filing video: checklist and File report shots re-taken with the
+  credit-day notice, and a new **After filing: when Finance credits it** scene (Dashboard **Next Finance credit**, See
+  schedule) (8:56, `?v=6`); System Administrator video: the Finance rules scene no longer shows the cutoff (10:46,
+  `?v=5`); Finance video: new **Credit schedule** scene (3:56, `?v=3`); Introduction: the Before you file line names the
+  credit day (6:26, `?v=3`; `Document/ERS Introduction.mp4` copied again). New Help topics `credit-schedule` and
+  `finance-credit-schedule`; other start times moved. The 0.48.0 What's new slide no longer says "usually Wednesday"
+  (the live cutoff is Tuesday, set by Finance). Frontend only, SPA 0.48.1 (patch).
 - **Finance credit schedule** (PR #129). Finance, not the System Administrator, owns the weekly cutoff:
   new **Credit schedule** page (`/credit-schedule`, Finance only; `GET`/`PUT /api/finance/credit-schedule`,
   `CreditScheduleController`, `CreditScheduleService`) sets the credit day (default Friday), the approval cutoff

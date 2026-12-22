@@ -30,48 +30,53 @@
   "start": 76.9
  },
  {
+  "scene": "f-14-credit-schedule.jpg",
+  "caption": "Credit schedule",
+  "start": 87.9
+ },
+ {
   "scene": "f-04-report.jpg",
   "caption": "Open the report",
-  "start": 87.9
+  "start": 118.9
  },
  {
   "scene": "f-05-verification-card.jpg",
   "caption": "Ask for a line to be verified",
-  "start": 97.0
+  "start": 128.0
  },
  {
   "scene": "f-06-ask-verify.jpg",
   "caption": "Ask for a line to be verified",
-  "start": 107.6
+  "start": 138.6
  },
  {
   "scene": "f-13-waiting-verifier.jpg",
   "caption": "Follow the verification",
-  "start": 116.7
+  "start": 147.7
  },
  {
   "scene": "f-07-signatures.jpg",
   "caption": "Approve signatures",
-  "start": 146.6
+  "start": 177.5
  },
  {
   "scene": "f-08-meal-claims.jpg",
   "caption": "Meal claims",
-  "start": 165.6
+  "start": 196.5
  },
  {
   "scene": "f-09-summary.jpg",
   "caption": "Expense summary",
-  "start": 176.3
+  "start": 207.3
  },
  {
   "scene": "f-10-budgets.jpg",
   "caption": "Budgets",
-  "start": 189.2
+  "start": 220.2
  },
  {
   "scene": "end",
   "caption": "Thank you",
-  "start": 198.5
+  "start": 229.5
  }
 ]
